@@ -33,6 +33,14 @@ _PAY = [
     (r"\bT\s*/?\s*T\b|telegraphic|bank transfer|wire transfer", "T/T"),
     (r"western union", "Western Union"),
 ]
+# Load index / speed symbol as written after a size: "152/148M" (dual,
+# single/dual fitment), "156/150 L", or a single "152M". The speed
+# letter is required, which is what keeps "315/80" in a size from
+# matching. Speed symbols run A-Z with a few gaps; accept the letters
+# actually used on truck and car tyres.
+_LOAD_INDEX = re.compile(
+    r"\b(1[0-6]\d|170)\s*/\s*(1[0-6]\d|170)\s*([A-NP-Z])\b|"
+    r"\b(1[0-6]\d|170)\s*([A-NP-Z])\b")
 _LEAD = re.compile(r"(?:within|in|before)\s+(\d{1,3})\s*(days|weeks|months)|"
                    r"(?:delivery|shipment|ship)\s+(?:in|by|before)\s+"
                    r"(january|february|march|april|may|june|july|august|"
@@ -67,6 +75,16 @@ def extract(text):
     sizes = find_sizes(text)
     if sizes:
         out["sizes"] = sizes
+    load_index = []
+    for m in _LOAD_INDEX.finditer(text):
+        if m.group(1):
+            v = f"{m.group(1)}/{m.group(2)}{m.group(3)}"
+        else:
+            v = f"{m.group(4)}{m.group(5)}"
+        if v not in load_index:
+            load_index.append(v)
+    if load_index:
+        out["load_index"] = load_index
     qty = []
     for m in _QTY.finditer(text):
         n = m.group("n").lower()

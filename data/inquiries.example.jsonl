@@ -18,3 +18,5 @@
 {"text": "Dear, I want buy tyre for my trucks 22.5 size, how much?", "expected": {}}
 {"text": "Need urgent 12R22.5 18PR, 5x40HQ, CIF Douala, LC 90 days, ship within 20 days", "expected": {"sizes": ["12R22.5"], "quantity": ["5x40HQ"], "port": "Douala", "incoterm": "CIF", "payment": "L/C", "lead_time": "within 20 days"}}
 {"text": "Hello, quotation 315/80R22.5 & 385/65R22.5 to Casablanca, E-mark needed, 2 containers, payment TT 30/70", "expected": {"sizes": ["315/80R22.5", "385/65R22.5"], "quantity": ["2x container"], "port": "Casablanca", "payment": "T/T"}}
+{"text": "Quote 315/80R22.5 152/148M drive pattern, 240 pcs, CIF Mombasa, TT 30% deposit", "expected": {"sizes": ["315/80R22.5"], "load_index": ["152/148M"], "quantity": ["240 pcs"], "port": "Mombasa", "incoterm": "CIF", "payment": "T/T deposit"}}
+{"text": "need 385/65R22.5 160K trailer, 1x40HQ FOB Qingdao, ship within 15 days", "expected": {"sizes": ["385/65R22.5"], "load_index": ["160K"], "quantity": ["1x40HQ"], "incoterm": "FOB", "lead_time": "within 15 days"}}

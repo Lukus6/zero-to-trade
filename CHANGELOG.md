@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.0 - 2026-12-13
+
+Packaging: `pyproject.toml`, so `pip install .` works and installs a
+`tradekit` command (not on PyPI yet). MCP tools now declare themselves
+read-only in their annotations, and arguments are validated against
+the advertised schema before a tool runs: wrong types, unknown
+arguments, oversized text and out-of-range numbers get a plain error.
+Inquiry extraction also reads the load index / speed symbol after a
+size (`152/148M`, `160K`); the eval set grew to 22 inquiries, 86
+labelled values, precision 1.00 / recall 0.99 as before. 8 new tests,
+76 total.
+
 ## 0.3.0 - 2026-12-12
 
 MCP server (`python -m tradekit mcp`): the tools served over the Model

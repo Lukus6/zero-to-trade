@@ -16,6 +16,11 @@ Python 3.10+, standard library only, no network. Clone it and run.
     cd zero-to-trade
     python -m tradekit --help
 
+Or install it, which puts a `tradekit` command on your path:
+
+    pip install .
+    tradekit --help
+
 All sample data in `data/` is made up. Company names are fictional and
 every address ends in `.example`.
 
@@ -64,7 +69,8 @@ numbers below before switching.
     3. When do you need the goods shipped?
 
 It understands the way buyers actually write: `3 x 40 HC`, `CNF`, `LC at
-sight`, `TT 30/70`, `315/80 r22.5`. "22.5 tires" is not read as a quantity.
+sight`, `TT 30/70`, `315/80 r22.5`, and the load index / speed symbol
+after a size (`152/148M`, `160K`). "22.5 tires" is not read as a quantity.
 
 ## quote: EXW to CIF, and what a counter-offer leaves you
 
@@ -148,7 +154,19 @@ Serves six tools over the Model Context Protocol (JSON-RPC on stdio):
 `check_inquiry`, `suggest_hs_code`, `quote_ladder`, `plan_load`,
 `match_buyers`, `size_info`. Point any MCP client at that command.
 Buyer matching takes the profile and buyer list inline as JSON, not
-file paths, so the server cannot be used to read files off disk.
+file paths, so the server cannot be used to read files off disk. Every
+tool declares itself read-only in its annotations, and arguments are
+checked against the advertised schema (types, lengths, ranges) before
+a tool runs.
+
+A client config pointing at a checkout looks like this (adjust the
+path; after `pip install .` the command can just be `tradekit` with
+args `["mcp"]`):
+
+    {"mcpServers": {"tradekit": {
+      "command": "python",
+      "args": ["-m", "tradekit", "mcp"],
+      "cwd": "/path/to/zero-to-trade"}}}
 
 ## How well does it work
 
@@ -167,14 +185,14 @@ Caveat: the same person wrote the rules and the labels, so the rules have
 home advantage. Text search on its own is clearly worse; mixing it in at
 10% only helps as a tie-breaker.
 
-Inquiry extraction, 20 inquiries written the way buyers write, 75
-labelled values: precision 1.00, recall 0.99. These 20 were also used
+Inquiry extraction, 22 inquiries written the way buyers write, 86
+labelled values: precision 1.00, recall 0.99. These were also used
 while writing the patterns, so treat that as a training score, not a
 held-out one. The remaining miss is "40 feet container" with no count.
 
 There is an optional LLM pass in `eval/llm_extract.py`: the model fills
 fields, then every value it returns has to be found in the original text
-or it is thrown away. On the same 20 inquiries it did not beat the regex
+or it is thrown away. On the original 20 inquiries it did not beat the regex
 (details in [eval/RESULTS.md](eval/RESULTS.md)), so it stays off.
 
 ## Tests

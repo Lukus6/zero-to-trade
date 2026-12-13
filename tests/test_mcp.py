@@ -62,6 +62,36 @@ class TestMcp(unittest.TestCase):
         self.assertTrue(r["result"]["isError"])
         self.assertIn("missing argument", r["result"]["content"][0]["text"])
 
+    def test_tools_declare_read_only(self):
+        for t in rpc("tools/list")["result"]["tools"]:
+            self.assertTrue(t["annotations"]["readOnlyHint"])
+            self.assertFalse(t["annotations"]["destructiveHint"])
+            self.assertFalse(t["inputSchema"]["additionalProperties"])
+
+    def test_wrong_type_is_tool_error(self):
+        r = rpc("tools/call", {"name": "check_inquiry",
+                               "arguments": {"text": 42}})
+        self.assertTrue(r["result"]["isError"])
+        self.assertIn("must be a string", r["result"]["content"][0]["text"])
+
+    def test_unknown_argument_is_tool_error(self):
+        r = rpc("tools/call", {"name": "size_info", "arguments": {
+            "size": "12R22.5", "path": "/etc/passwd"}})
+        self.assertTrue(r["result"]["isError"])
+        self.assertIn("unknown argument", r["result"]["content"][0]["text"])
+
+    def test_oversized_text_is_tool_error(self):
+        r = rpc("tools/call", {"name": "check_inquiry",
+                               "arguments": {"text": "x" * 20001}})
+        self.assertTrue(r["result"]["isError"])
+        self.assertIn("too long", r["result"]["content"][0]["text"])
+
+    def test_bool_and_fractional_qty_rejected(self):
+        for qty in (True, 2.5, 0):
+            r = rpc("tools/call", {"name": "quote_ladder", "arguments": {
+                "exw_unit": 118, "qty": qty}})
+            self.assertTrue(r["result"]["isError"], qty)
+
     def test_unknown_method_is_protocol_error(self):
         r = rpc("resources/list")
         self.assertEqual(r["error"]["code"], -32601)

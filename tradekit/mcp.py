@@ -9,8 +9,15 @@ not paths, so the agent cannot read arbitrary files through this server.
 
 Implemented methods: initialize, ping, tools/list, tools/call.
 Notifications (messages without an id) get no reply, per JSON-RPC.
+
+Every tool is a pure function of its arguments: no writes, no network,
+no files. They say so in their annotations (readOnlyHint and friends),
+and arguments are checked against the advertised schema before a tool
+runs, so a client that sends the wrong type or a megabyte of text gets
+a plain error instead of a traceback or a long hang.
 """
 import json
+import math
 import sys
 
 from . import __version__, buyers, hs, inquiry, load, quote, sizes
@@ -27,59 +34,131 @@ def _tool(name, description, properties, required):
             "type": "object",
             "properties": properties,
             "required": required,
+            "additionalProperties": False,
+        },
+        "annotations": {
+            "readOnlyHint": True,
+            "destructiveHint": False,
+            "idempotentHint": True,
+            "openWorldHint": False,
         },
     }
 
 
-_NUM = {"type": "number"}
-_STR = {"type": "string"}
+def _str(max_len):
+    return {"type": "string", "maxLength": max_len}
+
+
+_NUM = {"type": "number", "minimum": 0}
+_TEXT = _str(20000)
 
 TOOLS = [
     _tool("check_inquiry",
           "Score a buyer's inquiry text: sizes, quantity, port, incoterm, "
           "payment and lead time found, what is missing, and follow-up "
           "questions to ask.",
-          {"text": _STR}, ["text"]),
+          {"text": _TEXT}, ["text"]),
     _tool("suggest_hs_code",
           "Suggest 6-digit HS codes (4011-4013) for a tyre or tube from a "
           "plain description. Suggestion only, not a customs ruling.",
-          {"description": _STR}, ["description"]),
+          {"description": _str(2000)}, ["description"]),
     _tool("quote_ladder",
           "EXW to FOB/CFR/CIF unit prices. Shipment costs are totals for "
           "the whole shipment and are spread over qty. insurance_rate is "
           "a fraction, e.g. 0.003.",
-          {"exw_unit": _NUM, "qty": {"type": "integer"},
+          {"exw_unit": _NUM,
+           "qty": {"type": "integer", "minimum": 1, "maximum": 1000000},
            "inland_total": _NUM, "port_total": _NUM,
-           "freight_total": _NUM, "insurance_rate": _NUM},
+           "freight_total": _NUM,
+           "insurance_rate": {"type": "number", "minimum": 0,
+                              "maximum": 0.1}},
           ["exw_unit", "qty"]),
     _tool("plan_load",
           "How many tyres of a size fit in a container (20GP, 40GP, "
           "40HQ), with a weight check when unit_kg is given. Geometry "
           "only unless history (past loads) is supplied.",
-          {"size": _STR, "container": _STR, "unit_kg": _NUM,
-           "history": {"type": "array", "items": {"type": "object"}}},
+          {"size": _str(64), "container": _str(16), "unit_kg": _NUM,
+           "history": {"type": "array", "maxItems": 1000,
+                       "items": {"type": "object"}}},
           ["size", "container"]),
     _tool("match_buyers",
           "Rank buyers for a seller profile. profile and buyers are the "
           "same JSON structures the CLI reads from files. Certificates "
           "are a hard gate; contacts without a source are dropped.",
           {"profile": {"type": "object"},
-           "buyers": {"type": "array", "items": {"type": "object"}},
+           "buyers": {"type": "array", "maxItems": 5000,
+                      "items": {"type": "object"}},
            "mode": {"type": "string", "enum": ["rules", "bm25", "hybrid"]},
-           "top": {"type": "integer"}},
+           "top": {"type": "integer", "minimum": 1, "maximum": 500}},
           ["profile", "buyers"]),
     _tool("size_info",
           "Dimensions of a tyre size and the nearest sizes by width and "
           "overall diameter on the same rim. Nearest by dimensions only, "
           "not a fitment recommendation.",
-          {"size": _STR}, ["size"]),
+          {"size": _str(64)}, ["size"]),
 ]
+
+
+def _check_value(field, value, schema):
+    kind = schema["type"]
+    if kind == "string":
+        if not isinstance(value, str):
+            raise ValueError(f"{field} must be a string")
+        if len(value) > schema.get("maxLength", 1 << 30):
+            raise ValueError(
+                f"{field} is too long (max {schema['maxLength']} chars)")
+        if "enum" in schema and value not in schema["enum"]:
+            raise ValueError(
+                f"{field} must be one of {', '.join(schema['enum'])}")
+    elif kind in ("number", "integer"):
+        # bool is an int subclass; True is not a quantity.
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise ValueError(f"{field} must be a number")
+        if kind == "integer" and not float(value).is_integer():
+            raise ValueError(f"{field} must be a whole number")
+        if not math.isfinite(value):
+            raise ValueError(f"{field} must be finite")
+        if "minimum" in schema and value < schema["minimum"]:
+            raise ValueError(f"{field} must be at least {schema['minimum']}")
+        if "maximum" in schema and value > schema["maximum"]:
+            raise ValueError(f"{field} must be at most {schema['maximum']}")
+    elif kind == "array":
+        if not isinstance(value, list):
+            raise ValueError(f"{field} must be an array")
+        if len(value) > schema.get("maxItems", 1 << 30):
+            raise ValueError(
+                f"{field} has too many items (max {schema['maxItems']})")
+        item = schema.get("items", {})
+        if item.get("type") == "object" and not all(
+                isinstance(x, dict) for x in value):
+            raise ValueError(f"every item of {field} must be an object")
+    elif kind == "object":
+        if not isinstance(value, dict):
+            raise ValueError(f"{field} must be an object")
+
+
+def validate(name, args):
+    """Check arguments against the tool's advertised schema. Raises
+    ValueError with a message the calling agent can act on."""
+    tool = next((t for t in TOOLS if t["name"] == name), None)
+    if tool is None:
+        raise ValueError(f"unknown tool: {name}")
+    if not isinstance(args, dict):
+        raise ValueError("arguments must be an object")
+    schema = tool["inputSchema"]
+    for field in args:
+        if field not in schema["properties"]:
+            raise ValueError(f"unknown argument: {field}")
+    for field in schema["required"]:
+        if field not in args:
+            raise KeyError(field)
+    for field, value in args.items():
+        _check_value(field, value, schema["properties"][field])
 
 
 def call_tool(name, args):
     """Run one tool and return its result as plain data."""
-    if not isinstance(args, dict):
-        raise ValueError("arguments must be an object")
+    validate(name, args)
     if name == "check_inquiry":
         return inquiry.check(args["text"])
     if name == "suggest_hs_code":

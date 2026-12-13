@@ -28,6 +28,21 @@ class InquiryTest(unittest.TestCase):
     def test_hc_means_hq(self):
         self.assertEqual(extract("3 x 40 HC to Jebel Ali")["quantity"], ["3x40HQ"])
 
+    def test_dual_load_index(self):
+        f = extract("315/80R22.5 152/148M, 240 pcs, CIF Mombasa")
+        self.assertEqual(f["load_index"], ["152/148M"])
+        self.assertEqual(f["sizes"], ["315/80R22.5"])
+
+    def test_single_load_index_and_spacing(self):
+        self.assertEqual(extract("385/65R22.5 160K trailer")["load_index"],
+                         ["160K"])
+        self.assertEqual(extract("156/150 L drive")["load_index"],
+                         ["156/150L"])
+
+    def test_size_is_not_a_load_index(self):
+        self.assertNotIn("load_index", extract("price for 315/80R22.5"))
+        self.assertNotIn("load_index", extract("12R22.5 18PR, 200 pcs"))
+
     def test_complete_has_no_draft(self):
         self.assertIsNone(reply_draft("2x40HQ 12R22.5 FOB Lagos TT shipment within 10 days"))
 

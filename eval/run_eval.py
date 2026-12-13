@@ -44,7 +44,9 @@ def _pairs(d):
 def eval_extract():
     tp = fp = fn = 0
     misses = []
+    rows = 0
     for line in open("data/inquiries.example.jsonl"):
+        rows += 1
         row = json.loads(line)
         got = _pairs(inquiry.extract(row["text"]))
         want = _pairs(row["expected"])
@@ -57,7 +59,7 @@ def eval_extract():
             misses.append(("extra", m, row["text"][:60]))
     p = tp / (tp + fp) if tp + fp else 0
     r = tp / (tp + fn) if tp + fn else 0
-    return p, r, tp, fp, fn, misses
+    return p, r, tp, fp, fn, misses, rows
 
 
 if __name__ == "__main__":
@@ -65,8 +67,8 @@ if __name__ == "__main__":
     print(f"  {'mode':<8} P@5    nDCG@10")
     for mode, (p5, nd) in eval_match().items():
         print(f"  {mode:<8} {p5:.2f}   {nd:.3f}")
-    p, r, tp, fp, fn, misses = eval_extract()
-    print(f"\ninquiry extraction (20 inquiries, {tp + fn} labelled values)")
+    p, r, tp, fp, fn, misses, rows = eval_extract()
+    print(f"\ninquiry extraction ({rows} inquiries, {tp + fn} labelled values)")
     print(f"  precision {p:.2f}  recall {r:.2f}  (tp {tp}, fp {fp}, fn {fn})")
     for kind, (field, val), text in misses:
         print(f"  {kind:<6} {field}={val!r}  <- {text}")

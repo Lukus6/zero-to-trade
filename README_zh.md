@@ -10,6 +10,11 @@
     cd zero-to-trade
     python -m tradekit --help
 
+也可以安装，装完多一个 `tradekit` 命令：
+
+    pip install .
+    tradekit --help
+
 `data/` 里的示例数据都是编的，公司名是虚构的，所有地址都以 `.example` 结尾。
 
 ## match：按你的公司给买家排序
@@ -106,7 +111,16 @@
 把六个工具按 MCP 协议（stdio 上的 JSON-RPC）对外提供：
 `check_inquiry`、`suggest_hs_code`、`quote_ladder`、`plan_load`、
 `match_buyers`、`size_info`。买家匹配的数据直接以 JSON 传入、不读
-文件路径，服务端读不到磁盘上的文件。
+文件路径，服务端读不到磁盘上的文件。每个工具在 annotations 里声明
+只读，入参先按声明的 schema 校验（类型、长度、范围）再执行。
+
+客户端配置指向本地仓库时这样写（路径改成自己的；`pip install .`
+之后 command 可以直接写 `tradekit`、args 写 `["mcp"]`）：
+
+    {"mcpServers": {"tradekit": {
+      "command": "python",
+      "args": ["-m", "tradekit", "mcp"],
+      "cwd": "/path/to/zero-to-trade"}}}
 
 ## 效果怎么样
 
@@ -122,9 +136,9 @@
 
 说明：规则和标注是同一个人写的，规则有主场优势。单靠文本检索明显更差，按 10% 混进去只在分数打平时起作用。
 
-询盘抽取：20 条按买家口吻写的询盘，共 75 个标注值，精确率 1.00，召回率 0.99。这 20 条在写抽取用的正则时也用过，所以这算训练集成绩，不是留出集成绩。唯一漏掉的是没写数量的 "40 feet container"。
+询盘抽取：22 条按买家口吻写的询盘，共 86 个标注值，精确率 1.00，召回率 0.99。这些在写抽取用的正则时也用过，所以这算训练集成绩，不是留出集成绩。唯一漏掉的是没写数量的 "40 feet container"。
 
-`eval/llm_extract.py` 里有一个可选的 LLM 步骤：模型填字段，返回的每个值都必须能在原文里找到，找不到就丢弃。在同样 20 条询盘上它没比正则强（详见 [eval/RESULTS.md](eval/RESULTS.md)），所以默认关闭。
+`eval/llm_extract.py` 里有一个可选的 LLM 步骤：模型填字段，返回的每个值都必须能在原文里找到，找不到就丢弃。在最初 20 条询盘上它没比正则强（详见 [eval/RESULTS.md](eval/RESULTS.md)），所以默认关闭。
 
 ## 测试
 
