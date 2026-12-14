@@ -52,7 +52,7 @@
     2. What payment terms do you normally use (for example 30% T/T deposit, balance against B/L copy)?
     3. When do you need the goods shipped?
 
-它能看懂买家平时的写法：`3 x 40 HC`、`CNF`、`LC at sight`、`TT 30/70`、`315/80 r22.5`。"22.5 tires" 不会被当成数量。
+它能看懂买家平时的写法：`3 x 40 HC`、`CNF`、`LC at sight`、`TT 30/70`、`315/80 r22.5`、规格后面的载重指数（`152/148M`、`160K`），还有买家点名的认证（SONCAP、INMETRO、GCC、SASO、ECE/E-mark、DOT 等），认证名和 `match` 硬门槛用的是同一套写法。"22.5 tires" 不会被当成数量。
 
 ## quote：从 EXW 算到 CIF，以及还价后还剩多少利润
 
@@ -122,6 +122,10 @@
       "args": ["-m", "tradekit", "mcp"],
       "cwd": "/path/to/zero-to-trade"}}}
 
+客户端连不上时先跑 `tradekit mcp --self-check`：它自己走一遍
+initialize、tools/list 和每个工具各调一次，逐行打印 ok/FAIL，
+能分清是服务端坏了还是客户端配置写错了。
+
 ## 效果怎么样
 
 `python eval/run_eval.py` 一秒内重跑下面所有结果。
@@ -136,7 +140,7 @@
 
 说明：规则和标注是同一个人写的，规则有主场优势。单靠文本检索明显更差，按 10% 混进去只在分数打平时起作用。
 
-询盘抽取：22 条按买家口吻写的询盘，共 86 个标注值，精确率 1.00，召回率 0.99。这些在写抽取用的正则时也用过，所以这算训练集成绩，不是留出集成绩。唯一漏掉的是没写数量的 "40 feet container"。
+询盘抽取：24 条按买家口吻写的询盘，共 103 个标注值，精确率 1.00，召回率 0.99。这些在写抽取用的正则时也用过，所以这算训练集成绩，不是留出集成绩。唯一漏掉的是没写数量的 "40 feet container"。
 
 `eval/llm_extract.py` 里有一个可选的 LLM 步骤：模型填字段，返回的每个值都必须能在原文里找到，找不到就丢弃。在最初 20 条询盘上它没比正则强（详见 [eval/RESULTS.md](eval/RESULTS.md)），所以默认关闭。
 

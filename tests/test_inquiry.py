@@ -43,6 +43,18 @@ class InquiryTest(unittest.TestCase):
         self.assertNotIn("load_index", extract("price for 315/80R22.5"))
         self.assertNotIn("load_index", extract("12R22.5 18PR, 200 pcs"))
 
+    def test_certificates_in_text_order(self):
+        f = extract("need 315/80R22.5 SASO and GCC, SONCAP too")
+        self.assertEqual(f["certificates"], ["SASO", "GCC", "SONCAP"])
+
+    def test_emark_is_ece_and_dot_needs_uppercase(self):
+        self.assertEqual(extract("E-mark needed")["certificates"], ["ECE"])
+        self.assertEqual(extract("295/75R22.5 DOT")["certificates"], ["DOT"])
+        self.assertNotIn("certificates", extract("price dot com catalogue"))
+
+    def test_no_certificate_no_field(self):
+        self.assertNotIn("certificates", extract("quote 12R22.5 CIF Lagos"))
+
     def test_complete_has_no_draft(self):
         self.assertIsNone(reply_draft("2x40HQ 12R22.5 FOB Lagos TT shipment within 10 days"))
 

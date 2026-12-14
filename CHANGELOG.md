@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.0 - 2026-12-14
+
+Inquiry extraction now reads certificates the buyer names (SONCAP,
+INMETRO, GCC, SASO, INEN, PSQCA, ECE/E-mark, DOT) under the same
+canonical names `match` uses for its certificate hard gate, in the
+order they appear in the text. The eval set grew to 24 inquiries, 103
+labelled values, precision 1.00 / recall 0.99 as before.
+`tradekit mcp --self-check` runs initialize, tools/list and one call
+per tool and prints ok/FAIL, so a broken client config can be told
+apart from a broken server.
+5 new tests, 81 total.
+
 ## 0.4.0 - 2026-12-13
 
 Packaging: `pyproject.toml`, so `pip install .` works and installs a

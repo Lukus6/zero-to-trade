@@ -96,6 +96,13 @@ class TestMcp(unittest.TestCase):
         r = rpc("resources/list")
         self.assertEqual(r["error"]["code"], -32601)
 
+    def test_self_check_covers_every_tool(self):
+        steps = mcp.self_check()
+        self.assertTrue(all(ok for _, ok, _ in steps), steps)
+        self.assertEqual([n for n, _, _ in steps],
+                         ["initialize", "tools/list"] +
+                         [t["name"] for t in mcp.TOOLS])
+
     def test_serve_round_trip_and_parse_error(self):
         inp = io.StringIO(
             '{"jsonrpc":"2.0","id":1,"method":"ping"}\n'

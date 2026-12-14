@@ -29,6 +29,12 @@ class TestCliErrors(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("315/80R22.5", out)
 
+    def test_mcp_self_check_command(self):
+        code, out, _ = run(["mcp", "--self-check"])
+        self.assertEqual(code, 0)
+        self.assertIn("ok   initialize", out)
+        self.assertNotIn("FAIL", out)
+
     def test_counter_qty_must_be_positive(self):
         with self.assertRaises(ValueError):
             quote.counter(135, "CIF", 104, 0)

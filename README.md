@@ -70,7 +70,10 @@ numbers below before switching.
 
 It understands the way buyers actually write: `3 x 40 HC`, `CNF`, `LC at
 sight`, `TT 30/70`, `315/80 r22.5`, and the load index / speed symbol
-after a size (`152/148M`, `160K`). "22.5 tires" is not read as a quantity.
+after a size (`152/148M`, `160K`), and certificates the buyer names
+(SONCAP, INMETRO, GCC, SASO, ECE/E-mark, DOT and a few more), under
+the same names `match` uses for its certificate gate. "22.5 tires" is
+not read as a quantity.
 
 ## quote: EXW to CIF, and what a counter-offer leaves you
 
@@ -168,6 +171,10 @@ args `["mcp"]`):
       "args": ["-m", "tradekit", "mcp"],
       "cwd": "/path/to/zero-to-trade"}}}
 
+If a client cannot connect, `tradekit mcp --self-check` runs
+initialize, tools/list and one call per tool and prints ok/FAIL per
+step, which separates a broken server from a wrong client config.
+
 ## How well does it work
 
 `python eval/run_eval.py` reruns everything below in under a second.
@@ -185,7 +192,7 @@ Caveat: the same person wrote the rules and the labels, so the rules have
 home advantage. Text search on its own is clearly worse; mixing it in at
 10% only helps as a tie-breaker.
 
-Inquiry extraction, 22 inquiries written the way buyers write, 86
+Inquiry extraction, 24 inquiries written the way buyers write, 103
 labelled values: precision 1.00, recall 0.99. These were also used
 while writing the patterns, so treat that as a training score, not a
 held-out one. The remaining miss is "40 feet container" with no count.

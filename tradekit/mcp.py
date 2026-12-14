@@ -55,7 +55,7 @@ _TEXT = _str(20000)
 TOOLS = [
     _tool("check_inquiry",
           "Score a buyer's inquiry text: sizes, quantity, port, incoterm, "
-          "payment and lead time found, what is missing, and follow-up "
+          "payment, lead time and certificates found, what is missing, and "
           "questions to ask.",
           {"text": _TEXT}, ["text"]),
     _tool("suggest_hs_code",
@@ -235,6 +235,50 @@ def handle(msg):
             result["structuredContent"] = data
         return _result(msg_id, result)
     return _error(msg_id, -32601, f"method not found: {method}")
+
+
+_SELF_CHECK_ARGS = {
+    "check_inquiry": {"text": "quote 12R22.5 1x40HQ CIF Lagos TT"},
+    "suggest_hs_code": {"description": "new truck tyre 315/80R22.5"},
+    "quote_ladder": {"exw_unit": 118, "qty": 240, "freight_total": 4200},
+    "plan_load": {"size": "315/80R22.5", "container": "40HQ"},
+    "match_buyers": {
+        "profile": {"categories": ["TBR"], "sizes": ["12R22.5"],
+                    "certs": [], "markets": ["Nigeria"]},
+        "buyers": [{"name": "Example Buyer", "country": "Nigeria",
+                    "categories": ["TBR"], "sizes": ["12R22.5"],
+                    "certs_required": [], "description": "truck tyres",
+                    "contacts": []}]},
+    "size_info": {"size": "12R22.5"},
+}
+
+
+def self_check():
+    """Run initialize, tools/list and one call per tool through handle().
+
+    Returns [(step, ok, detail)]. This is what a user runs when their
+    MCP client cannot connect: it separates "server is broken" from
+    "client config is wrong" without needing a client at all.
+    """
+    steps = []
+    r = handle({"jsonrpc": "2.0", "id": 1, "method": "initialize",
+                "params": {"protocolVersion": DEFAULT_PROTOCOL}})
+    ok = bool(r and r.get("result", {}).get("serverInfo"))
+    steps.append(("initialize", ok,
+                  r["result"]["protocolVersion"] if ok else str(r)))
+    r = handle({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
+    names = [t["name"] for t in r["result"]["tools"]] if r else []
+    steps.append(("tools/list", names == [t["name"] for t in TOOLS],
+                  ", ".join(names)))
+    for name in names:
+        r = handle({"jsonrpc": "2.0", "id": 3, "method": "tools/call",
+                    "params": {"name": name,
+                               "arguments": _SELF_CHECK_ARGS[name]}})
+        result = (r or {}).get("result", {})
+        ok = not result.get("isError", True)
+        detail = "" if ok else result.get("content", [{}])[0].get("text", "")
+        steps.append((name, ok, detail))
+    return steps
 
 
 def serve(stdin=None, stdout=None):

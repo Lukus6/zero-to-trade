@@ -41,6 +41,21 @@ _PAY = [
 _LOAD_INDEX = re.compile(
     r"\b(1[0-6]\d|170)\s*/\s*(1[0-6]\d|170)\s*([A-NP-Z])\b|"
     r"\b(1[0-6]\d|170)\s*([A-NP-Z])\b")
+# Certificates a buyer names in the inquiry. Canonical names match the
+# certs / certs_required vocabulary match uses, so an extracted value can
+# go straight into that hard gate. "E-mark" is the ECE approval mark, so
+# it canonicalises to ECE. DOT is uppercase-only: lowercase "dot" is
+# ordinary English. JS (Jordan) is left out, too ambiguous as a word.
+_CERTS = [
+    (r"\bSONCAP\b", "SONCAP", re.I),
+    (r"\bINMETRO\b", "INMETRO", re.I),
+    (r"\bGCC\b", "GCC", re.I),
+    (r"\bSASO\b", "SASO", re.I),
+    (r"\bINEN\b", "INEN", re.I),
+    (r"\bPSQCA\b", "PSQCA", re.I),
+    (r"\bE[-\s]?mark\b|\bECE\b", "ECE", re.I),
+    (r"\bD\.?O\.?T\.?\b", "DOT", 0),
+]
 _LEAD = re.compile(r"(?:within|in|before)\s+(\d{1,3})\s*(days|weeks|months)|"
                    r"(?:delivery|shipment|ship)\s+(?:in|by|before)\s+"
                    r"(january|february|march|april|may|june|july|august|"
@@ -85,6 +100,16 @@ def extract(text):
             load_index.append(v)
     if load_index:
         out["load_index"] = load_index
+    certs = []
+    hits = []
+    for pat, label, flags in _CERTS:
+        for m in re.finditer(pat, text, flags):
+            hits.append((m.start(), label))
+    for _, label in sorted(hits):
+        if label not in certs:
+            certs.append(label)
+    if certs:
+        out["certificates"] = certs
     qty = []
     for m in _QTY.finditer(text):
         n = m.group("n").lower()

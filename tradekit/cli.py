@@ -114,7 +114,14 @@ def cmd_size(a):
 
 
 def cmd_mcp(a):
+    if a.self_check:
+        steps = mcp.self_check()
+        for name, ok, detail in steps:
+            print(f"{'ok  ' if ok else 'FAIL'} {name}"
+                  + (f"  {detail}" if detail else ""))
+        return 0 if all(ok for _, ok, _ in steps) else 1
     mcp.serve()
+    return 0
 
 
 def cmd_pi(a):
@@ -181,13 +188,16 @@ def main(argv=None):
     z.set_defaults(fn=cmd_size)
 
     s2 = sub.add_parser("mcp", help="serve the tools over MCP (stdio)")
+    s2.add_argument("--self-check", action="store_true",
+                    help="run initialize, tools/list and one call per "
+                         "tool, print ok/FAIL, then exit")
     s2.set_defaults(fn=cmd_mcp)
 
     a = p.parse_args(argv)
     if a.cmd == "quote" and a.offer is None and a.exw is None:
         p.error("quote needs --exw or --offer")
     try:
-        a.fn(a)
+        return a.fn(a) or 0
     except FileNotFoundError as e:
         print(f"error: no such file: {e.filename}", file=sys.stderr)
         return 2
@@ -201,7 +211,6 @@ def main(argv=None):
     except (ValueError, OSError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 2
-    return 0
 
 
 if __name__ == "__main__":
