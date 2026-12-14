@@ -1,0 +1,18 @@
+{"buyers": [
+  {"id": 1, "name": "Kilima Truck Parts", "country": "Kenya", "channel": "website"},
+  {"id": 2, "name": "Lagos Fleet Supply", "country": "Nigeria", "channel": "instagram"},
+  {"id": 3, "name": "Andes Bus Co", "country": "Ecuador", "channel": "website"},
+  {"id": 4, "name": "Dar Tyre Traders", "country": "Tanzania", "channel": "trade_fair"},
+  {"id": 5, "name": "Mombasa Haulage", "country": "Kenya", "channel": "instagram"},
+  {"id": 6, "name": "Quiet Buyer Ltd", "country": "Ghana", "channel": null}],
+ "inquiries": [
+  {"id": 1, "buyer_id": 1, "month": "2026-10", "stage": "won", "qty_pcs": 900, "amount_usd": 61200},
+  {"id": 2, "buyer_id": 1, "month": "2026-11", "stage": "quoted", "qty_pcs": 450, "amount_usd": 31000},
+  {"id": 3, "buyer_id": 2, "month": "2026-10", "stage": "lost", "qty_pcs": 300, "amount_usd": 19800},
+  {"id": 4, "buyer_id": 2, "month": "2026-11", "stage": "won", "qty_pcs": 500, "amount_usd": 33500},
+  {"id": 5, "buyer_id": 3, "month": "2026-11", "stage": "negotiating", "qty_pcs": 500, "amount_usd": null},
+  {"id": 6, "buyer_id": 4, "month": "2026-11", "stage": "inquiry", "qty_pcs": null, "amount_usd": null},
+  {"id": 7, "buyer_id": 5, "month": "2026-11", "stage": "quoted", "qty_pcs": 240, "amount_usd": 15900},
+  {"id": 8, "buyer_id": 5, "month": "2026-12", "stage": "won", "qty_pcs": 240, "amount_usd": 16200},
+  {"id": 9, "buyer_id": 3, "month": "2026-12", "stage": "quoted", "qty_pcs": 500, "amount_usd": 34800},
+  {"id": 10, "buyer_id": 99, "month": "2026-12", "stage": "inquiry", "qty_pcs": 100, "amount_usd": 7000}]}

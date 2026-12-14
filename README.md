@@ -149,6 +149,27 @@ on the same rim so the two spellings can be compared. Nearest by
 dimensions only: load index and rim width still have to match, so it is
 not a substitution ruling.
 
+## query: SQL analytics over your inquiries
+
+    $ python -m tradekit query data/query.example.json --report channel
+    [channel]
+      channel=instagram  buyers=2  inquiries=4  quoted_plus=3  won=2  win_pct=50.0  won_usd=49700.0  win_rank=1
+      channel=website    buyers=2  inquiries=4  quoted_plus=4  won=1  win_pct=25.0  won_usd=61200.0  win_rank=2
+
+Loads buyers and inquiries JSON into SQLite (standard library, in
+memory) and answers the weekly questions with real SQL, not Python
+loops: `funnel` (current-stage distribution, CTE), `channel`
+(multi-table join + GROUP BY + RANK window: which channel brings
+buyers who actually win), `monthly` (CTE + LAG window: month-over-month
+inquiry volume), `tiers` (per-buyer aggregation + CASE tiering +
+RANK/NTILE), and `quality` (nulls, duplicates, orphan buyer ids,
+unknown stages, won-without-amount -- run this before trusting any
+number above). `--explain` prints the EXPLAIN QUERY PLAN for the
+channel join, which uses the `idx_inq_month_stage` index instead of
+scanning. Stage means where an inquiry sits now, not how far it ever
+got, so funnel percentages are shares of the total. Sample data is
+fictional, like everything in `data/`.
+
 ## mcp: let an agent call the tools
 
     $ python -m tradekit mcp

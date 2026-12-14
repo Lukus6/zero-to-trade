@@ -3,7 +3,7 @@ import argparse
 import json
 import sys
 
-from . import buyers, hs, inquiry, load, mcp, pi, quote, sizes
+from . import buyers, hs, inquiry, load, mcp, pi, query, quote, sizes
 
 
 def _json(path):
@@ -124,6 +124,28 @@ def cmd_mcp(a):
     return 0
 
 
+def cmd_query(a):
+    data = _json(a.file)
+    if a.explain:
+        con = query.connect(data)
+        for line in query.explain(con):
+            print(line)
+        con.close()
+        return
+    r = query.report(data, a.report)
+    if a.json:
+        print(json.dumps(r, indent=2, ensure_ascii=False))
+        return
+    for name, rows in r.items():
+        print(f"[{name}]")
+        if isinstance(rows, dict):
+            for k, v in rows.items():
+                print(f"  {k}: {v}")
+        else:
+            for row in rows:
+                print("  " + "  ".join(f"{k}={v}" for k, v in row.items()))
+
+
 def cmd_pi(a):
     html = pi.render(_json(a.order))
     if a.out:
@@ -186,6 +208,16 @@ def main(argv=None):
     z.add_argument("size")
     z.add_argument("--json", action="store_true")
     z.set_defaults(fn=cmd_size)
+
+    y = sub.add_parser("query", help="SQL analytics: funnel/channel/monthly/tiers/quality")
+    y.add_argument("file", help="JSON {buyers: [...], inquiries: [...]}")
+    y.add_argument("--report", default="all",
+                   choices=["all", "funnel", "channel", "monthly",
+                            "tiers", "quality"])
+    y.add_argument("--explain", action="store_true",
+                   help="print EXPLAIN QUERY PLAN for the channel join")
+    y.add_argument("--json", action="store_true")
+    y.set_defaults(fn=cmd_query)
 
     s2 = sub.add_parser("mcp", help="serve the tools over MCP (stdio)")
     s2.add_argument("--self-check", action="store_true",

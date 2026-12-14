@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.0 - 2026-12-14
+
+New `query` command: SQL analytics over buyers/inquiries JSON in
+SQLite (standard library only). Five reports -- funnel (CTE), channel
+(join + GROUP BY + RANK), monthly (CTE + LAG month-over-month), tiers
+(CASE + RANK/NTILE), quality (null/duplicate/orphan/anomaly checks) --
+plus `--explain` showing the channel join uses an index. Fictional
+sample in `data/query.example.json`. 9 new tests, 90 total.
+
 ## 0.5.0 - 2026-12-14
 
 Inquiry extraction now reads certificates the buyer names (SONCAP,

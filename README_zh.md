@@ -104,6 +104,19 @@
 条胎）。`size` 打印宽度、外径和同轮辋上最接近的尺寸及差值。只是尺寸
 接近，载重指数和轮辋宽度还得对上，不能直接当替代。
 
+## query：用 SQL 分析询盘数据
+
+    $ python -m tradekit query data/query.example.json --report channel
+
+把买家和询盘 JSON 灌进 SQLite（只用标准库，内存运行），用真 SQL
+回答每周都要问的问题：`funnel` 当前阶段分布（CTE）、`channel`
+渠道效果（多表 join + GROUP BY + RANK 窗口函数）、`monthly`
+月环比（CTE + LAG）、`tiers` 客户分层（聚合 + CASE + RANK/NTILE）、
+`quality` 数据质量校验（空值、重复、孤儿外键、异常阶段、赢单无金额，
+看任何数字前先跑它）。`--explain` 打印渠道 join 的
+EXPLAIN QUERY PLAN，走 `idx_inq_month_stage` 索引不全表扫。
+样例数据为虚构。
+
 ## mcp：让 AI Agent 直接调用
 
     $ python -m tradekit mcp
