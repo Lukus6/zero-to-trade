@@ -2551,6 +2551,363 @@ feat("效率","⬆️","回顶部","长页面一键回顶",`
  <p>页面滚过 600px 后右下角出现「↑ 回顶部」按钮。</p>
  <div class="row"><button class="btn" onclick="window.scrollTo({top:0,behavior:'smooth'})">现在回顶部</button></div>`);
 
+/* ============ 第六批 40 条 ============ */
+feat("客户管理","🗂️","分组视图","按阶段/国家/分级分组",`
+ <div class="row">${["stage","country","grade"].map((k,i)=>
+  `<button class="chip" data-grp="${k}">${["按阶段","按国家","按分级"][i]}</button>`).join("")}</div>${tplOut("grpOut")}`,
+ el=>{el.querySelectorAll("[data-grp]").forEach(b=>b.onclick=()=>{const k=b.dataset.grp;
+   const by={};customers.forEach(c=>{const key=c[k]||"未填";by[key]=by[key]||[];by[key].push(c);});
+   el.querySelector("#grpOut").innerHTML=Object.entries(by).map(([key,list])=>
+    `<h2 style="margin:12px 0 4px">${esc(key)}（${list.length}）</h2>`+
+    list.map(c=>`<button class="mapcust" data-jump="${c.id}"><span><b>${esc(c.company)}</b></span><span class="meta">${esc(c.stage)}</span></button>`).join("")).join("");
+   el.querySelectorAll("[data-jump]").forEach(x=>x.onclick=()=>jumpToCust(+x.dataset.jump));});});
+feat("客户管理","⚠️","流失预警","久没动+逾期客户",()=>{
+ const rows=customers.filter(c=>c.stage!=="已成交"&&c.stage!=="已流失").map(c=>{
+   const last=c.log&&c.log.length?c.log[c.log.length-1].t:null;
+   const days=last?Math.floor((new Date(todayStr())-new Date(last))/864e5):999;
+   const due=dueInfo(c);return{c,days,over:due&&due.cls==="over"};})
+  .filter(r=>r.days>14||r.over).sort((a,b)=>b.days-a.days);
+ return rows.length?rows.map(r=>`<button class="mapcust" data-jump="${r.c.id}">
+  <span><b>${esc(r.c.company)}</b></span>
+  <span class="pill over">${r.days>900?"无跟进记录":r.days+" 天没动"}${r.over?" · 已逾期":""}</span></button>`).join("")
+  :`<p class="meta">没有流失预警客户。</p>`;},
+ el=>{el.querySelectorAll("[data-jump]").forEach(x=>x.onclick=()=>jumpToCust(+x.dataset.jump));});
+feat("复盘","💎","客户价值排行","按成交/报价/跟进排",()=>{
+ const quotes=store.get("quotes",[]);
+ const rows=customers.map(c=>({c,
+   score:(c.stage==="已成交"?100:0)+quotes.filter(q=>String(q.cust)===String(c.id)).length*20+(c.log||[]).length*2}))
+  .sort((a,b)=>b.score-a.score);
+ return `<table><tr><th>客户</th><th>阶段</th><th>价值分</th></tr>
+ ${rows.map(r=>`<tr><td>${esc(r.c.company)}</td><td>${esc(r.c.stage)}</td><td>${r.score}</td></tr>`).join("")}</table>
+ <p class="note">分=成交100+报价次数×20+跟进条数×2，只看本机记录。</p>`;});
+feat("客户管理","🎉","首单纪念","首单日期记录",custPick("fdCust")+`
+ <label style="margin-top:8px">首单日期<input id="fdDate" type="date" value="${todayStr()}"></label>
+ <div class="row" style="margin-top:10px"><button class="btn" id="fdSave">记录首单</button></div><div id="fdList" style="margin-top:10px"></div>`,
+ el=>{const render=()=>{const rows=customers.filter(c=>c.firstOrder);
+   el.querySelector("#fdList").innerHTML=rows.length?rows.map(c=>{
+     const days=Math.floor((new Date(todayStr())-new Date(c.firstOrder))/864e5);
+     return `<p style="margin:6px 0">🎉 <b>${esc(c.company)}</b> 首单 ${c.firstOrder}，合作 ${days} 天</p>`;}).join("")
+    :`<p class="meta">还没记录首单。</p>`;};
+  render();
+  el.querySelector("#fdSave").onclick=()=>{const c=customers.find(x=>x.id==el.querySelector("#fdCust").value);
+   if(!c)return;c.firstOrder=el.querySelector("#fdDate").value;
+   c.log=c.log||[];c.log.push({t:c.firstOrder,text:"首单纪念日"});
+   save();renderCrm();render();toast("首单已记录");};});
+feat("客户管理","🎛️","客户偏好","沟通偏好记录",custPick("prCust")+`
+ <label style="margin-top:8px">偏好<textarea id="prText" placeholder="如 只用 WhatsApp、周五不回、喜欢混柜"></textarea></label>
+ <div class="row" style="margin-top:10px"><button class="btn" id="prSave">保存偏好</button></div>`,
+ el=>{const render=()=>{const c=customers.find(x=>x.id==el.querySelector("#prCust").value);
+   el.querySelector("#prText").value=c?(c.preference||""):"";};
+  el.querySelector("#prCust").onchange=render;render();
+  el.querySelector("#prSave").onclick=()=>{const c=customers.find(x=>x.id==el.querySelector("#prCust").value);
+   if(!c)return;c.preference=el.querySelector("#prText").value.trim();save();toast("偏好已保存");};});
+feat("报价成交","🕘","历史成交价","成交价记录查询",`
+ <div class="grid"><label>客户<select id="hpCust">${custOpts()}</select></label>
+ <label>规格<input id="hpSize" value="315/80R22.5"></label>
+ <label>成交价 $<input id="hpPrice" type="number"></label></div>
+ <div class="row" style="margin-top:10px"><button class="btn" id="hpSave">记录成交价</button></div><div id="hpList" style="margin-top:10px"></div>`,
+ el=>{const render=()=>{const rows=store.get("dealPrices",[]);
+   el.querySelector("#hpList").innerHTML=rows.length?`<table><tr><th>日期</th><th>客户</th><th>规格</th><th>成交价</th></tr>
+    ${rows.map(r=>`<tr><td>${r.t}</td><td>${esc(r.company)}</td><td>${esc(r.size)}</td><td>$${r.price}</td></tr>`).join("")}</table>`
+    :`<p class="meta">还没记录成交价。成交一单记一条，下次报价有锚。</p>`;};
+  render();
+  el.querySelector("#hpSave").onclick=()=>{const c=customers.find(x=>x.id==el.querySelector("#hpCust").value);
+   const price=+el.querySelector("#hpPrice").value;if(!price){toast("先填成交价");return;}
+   store.set("dealPrices",[{t:todayStr(),company:c?c.company:"",size:el.querySelector("#hpSize").value,price},
+    ...store.get("dealPrices",[])]);render();toast("已记录");};});
+feat("报价成交","🎯","目标价倒算","客户目标价倒算成本空间",`
+ <div class="grid"><label>客户目标价 FOB $<input id="tgPrice" type="number" value="200"></label>
+ <label>汇率<input id="tgRate" type="number" value="7.15" step="0.01"></label>
+ <label>内陆+港杂摊销 ¥<input id="tgInland" type="number" value="30"></label>
+ <label>目标利润 ¥<input id="tgProfit" type="number" value="50"></label></div>
+ <div class="row" style="margin-top:10px"><button class="btn" id="tgGo">倒算</button></div>${tplOut("tgOut")}`,
+ el=>{el.querySelector("#tgGo").onclick=()=>{const g=id=>+el.querySelector(id).value||0;
+  const budget=g("#tgPrice")*g("#tgRate")-g("#tgInland")-g("#tgProfit");
+  el.querySelector("#tgOut").innerHTML=`<p class="verdict">退税后成本必须 ≤ ¥${fmt(budget,0)}/条，才能接这个目标价。</p>
+  <p class="note">倒算：目标价×汇率 − 摊销 − 目标利润。成本压不到这个数就别接，或换规格/数量谈。</p>`;};});
+feat("报价成交","🤝","佣金计算","FOBC/CIFC 佣金价",`
+ <div class="grid"><label>净价 $<input id="cmNet" type="number" value="200"></label>
+ <label>佣金率 %<input id="cmRate" type="number" value="5"></label>
+ <label>数量<input id="cmQty" type="number" value="300"></label></div>
+ <div class="row" style="margin-top:10px"><button class="btn" id="cmGo">算含佣价</button></div>${tplOut("cmOut")}`,
+ el=>{el.querySelector("#cmGo").onclick=()=>{const g=id=>+el.querySelector(id).value||0;
+  const gross=g("#cmNet")/(1-g("#cmRate")/100);
+  el.querySelector("#cmOut").innerHTML=`<p class="verdict">含佣价 $${fmt(gross)}/条，佣金 $${fmt(gross-g("#cmNet"))}/条，整票佣金 $${fmt((gross-g("#cmNet"))*g("#cmQty"),0)}。</p>
+  <p class="note">含佣价 = 净价 ÷ (1 − 佣金率)，不是净价加佣金率。</p>`;};});
+feat("报价成交","🧾","退税预估","整票退税金额",`
+ <div class="grid"><label>含税价 ¥/条<input id="rbPrice" type="number" value="1450"></label>
+ <label>退税率 %<input id="rbRate" type="number" value="13"></label>
+ <label>数量<input id="rbQty" type="number" value="300"></label></div>
+ <div class="row" style="margin-top:10px"><button class="btn" id="rbGo">预估退税</button></div>${tplOut("rbOut")}`,
+ el=>{el.querySelector("#rbGo").onclick=()=>{const g=id=>+el.querySelector(id).value||0;
+  const unit=g("#rbPrice")/1.13*g("#rbRate")/100;
+  el.querySelector("#rbOut").innerHTML=`<p class="verdict">每条退税 ¥${fmt(unit)}，整票约 ¥${fmt(unit*g("#rbQty"),0)}。</p>
+  <p class="note">退税=含税价÷1.13×退税率。实际到账看单证和收汇，预估不当承诺。</p>`;};});
+feat("报价成交","🧮","综合成本卡","一单成本全摊清",`
+ <div class="grid"><label>退税后成本 ¥<input id="ccNet" type="number" value="1280"></label>
+ <label>内陆+港杂 ¥<input id="ccInland" type="number" value="30"></label>
+ <label>海运摊销 ¥<input id="ccFreight" type="number" value="67"></label>
+ <label>保险摊销 ¥<input id="ccIns" type="number" value="5"></label>
+ <label>证书摊销 ¥<input id="ccCert" type="number" value="10"></label>
+ <label>资金成本 ¥<input id="ccFund" type="number" value="15"></label></div>
+ <div class="row" style="margin-top:10px"><button class="btn" id="ccGo">算综合成本</button></div>${tplOut("ccOut")}`,
+ el=>{el.querySelector("#ccGo").onclick=()=>{const g=id=>+el.querySelector(id).value||0;
+  const total=g("#ccNet")+g("#ccInland")+g("#ccFreight")+g("#ccIns")+g("#ccCert")+g("#ccFund");
+  el.querySelector("#ccOut").innerHTML=`<p class="verdict">综合成本 ¥${fmt(total,0)}/条。</p>
+  <p class="note">报价低于这个数就是亏。证书和资金成本最容易漏。</p>`;};});
+feat("订单履约","📋","备货清单","备货进度勾选",`
+ <label>订单<input id="stOrder" placeholder="如 Kilima 300 条"></label>
+ <div id="stList" style="margin-top:10px"></div>`,
+ el=>{const items=["原料/胎胚到位","生产排期确认","质检","包装唛头","装柜预约","单证准备"];
+  const done=store.get("stockChecks",{});
+  el.querySelector("#stList").innerHTML=items.map(i=>
+   `<label style="display:block;margin:7px 0;font-size:14.5px;color:var(--ink)">
+    <input type="checkbox" data-st="${esc(i)}" ${done[i]?"checked":""} style="width:auto;margin-right:8px">${esc(i)}</label>`).join("");
+  el.querySelectorAll("[data-st]").forEach(cb=>cb.onchange=()=>{done[cb.dataset.st]=cb.checked;
+   store.set("stockChecks",done);});});
+feat("订单履约","🏭","库存记录","规格库存增减",`
+ <div class="grid"><label>规格<input id="ivSize" value="315/80R22.5"></label>
+ <label>库存（条）<input id="ivQty" type="number"></label></div>
+ <div class="row" style="margin-top:10px"><button class="btn" id="ivSave">更新库存</button></div><div id="ivList" style="margin-top:10px"></div>`,
+ el=>{const render=()=>{const rows=store.get("inventory",{});
+   el.querySelector("#ivList").innerHTML=Object.keys(rows).length?
+    `<table><tr><th>规格</th><th>库存</th><th>更新</th></tr>
+     ${Object.entries(rows).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="${v.qty<50?"warn":""}">${v.qty}</td><td>${v.t}</td></tr>`).join("")}</table>`
+    :`<p class="meta">还没库存记录。</p>`;};
+  render();
+  el.querySelector("#ivSave").onclick=()=>{const size=el.querySelector("#ivSize").value.trim(),
+   qty=+el.querySelector("#ivQty").value;if(!size||isNaN(qty)){toast("规格和库存必填");return;}
+   const rows=store.get("inventory",{});rows[size]={qty,t:todayStr()};
+   store.set("inventory",rows);render();toast("库存已更新");};});
+feat("订单履约","🚚","发货批次","分批出运记录",`
+ <div class="grid"><label>客户<select id="shCust">${custOpts()}</select></label>
+ <label>批次说明<input id="shNote" placeholder="如 第1柜 300条 ETD 12-20"></label></div>
+ <div class="row" style="margin-top:10px"><button class="btn" id="shSave">记批次</button></div><div id="shList" style="margin-top:10px"></div>`,
+ el=>{const render=()=>{const rows=store.get("shipments",[]);
+   el.querySelector("#shList").innerHTML=rows.length?rows.map(r=>
+    `<p style="margin:6px 0">${r.t} <b>${esc(r.company)}</b> ${esc(r.note)}</p>`).join("")
+    :`<p class="meta">还没有发货批次。</p>`;};
+  render();
+  el.querySelector("#shSave").onclick=()=>{const c=customers.find(x=>x.id==el.querySelector("#shCust").value);
+   const note=el.querySelector("#shNote").value.trim();if(!note){toast("先写批次说明");return;}
+   store.set("shipments",[{t:todayStr(),company:c?c.company:"",note},...store.get("shipments",[])]);
+   render();toast("批次已记");};});
+searchFeat("订单履约","📍","物流轨迹入口","集装箱跟踪公开入口",q=>
+ linkBtn("https://www.maersk.com/tracking/","马士基跟踪")+
+ linkBtn("https://www.google.com/search?q="+q+"+container+tracking","Google 搜跟踪"));
+feat("订单履约","🛃","清关状态","清关节点记录",custPick("cuCust")+`
+ <label style="margin-top:8px">清关状态<select id="cuStage">
+ ${["未到港","已到港待清关","清关中","查验中","已放行","已提货"].map(s=>`<option>${s}</option>`).join("")}</select></label>
+ <div class="row" style="margin-top:10px"><button class="btn" id="cuSave">保存状态</button></div>`,
+ el=>{const render=()=>{const c=customers.find(x=>x.id==el.querySelector("#cuCust").value);
+   if(c&&c.customsStage)el.querySelector("#cuStage").value=c.customsStage;};
+  el.querySelector("#cuCust").onchange=render;render();
+  el.querySelector("#cuSave").onclick=()=>{const c=customers.find(x=>x.id==el.querySelector("#cuCust").value);
+   if(!c)return;c.customsStage=el.querySelector("#cuStage").value;
+   c.log=c.log||[];c.log.push({t:todayStr(),text:"清关状态："+c.customsStage});
+   save();renderCrm();toast("清关状态已保存");};});
+feat("话术模板","🎯","阶段话术推荐","按客户阶段推话术",custPick("srCust")+`
+ <div class="row" style="margin-top:10px"><button class="btn" id="srGo">推荐话术</button></div>${tplOut("srOut")}`,
+ el=>{el.querySelector("#srGo").onclick=()=>{const c=customers.find(x=>x.id==el.querySelector("#srCust").value)||{};
+  const T={"新线索":"Hi, we supply truck tyres with mixed-container loading. Share your sizes and quantity, I will quote today.",
+   "已联系":"Hi, following up — please confirm sizes, quantity and destination port so I can send an exact price.",
+   "已报价":"Hi, the quotation is valid for 7 days. Any questions on price, loading or payment?",
+   "谈判中":"Hi, I can improve the price if quantity increases to a full container. What target works for you?",
+   "已成交":"Hi, your container is on schedule. I will update you at loading and sailing.",
+   "已流失":"Hi, closing the old quotation for now. If you need tyres later, just reply with sizes and quantity."};
+  showTpl(el.querySelector("#srOut"),T[c.stage]||T["新线索"]);};});
+searchFeat("沟通","✏️","语法检查入口","英文语法公开工具入口",q=>
+ linkBtn("https://www.grammarly.com/","Grammarly")+
+ linkBtn("https://languagetool.org/","LanguageTool"));
+searchFeat("沟通","🌐","翻译入口","公开翻译入口",q=>
+ linkBtn("https://translate.google.com/","Google 翻译")+
+ linkBtn("https://www.deepl.com/translator","DeepL"));
+feat("沟通","🎙️","语音转文字说明","浏览器能力说明",`
+ <p>「语音记跟进」用浏览器自带语音识别（Chrome 支持），转文字后存到客户跟进记录。</p>
+ <p class="note">不支持的浏览器会明说，不装。录音不上传到工作台服务器——没有服务器。</p>`);
+searchFeat("沟通","📹","视频会议入口","公开会议入口",q=>
+ linkBtn("https://meet.google.com/","Google Meet")+
+ linkBtn("https://zoom.us/join","Zoom"));
+feat("复盘","🗓️","周报","本周跟进/报价汇总",()=>{
+ const since=todayStr(-7);
+ const logs=customers.flatMap(c=>(c.log||[]).filter(l=>l.t>=since));
+ const quotes=store.get("quotes",[]).filter(q=>q.t>=since);
+ const due=customers.filter(c=>{const d=dueInfo(c);return d&&d.cls==="over";});
+ return `<table>
+ <tr><td>本周跟进记录</td><td>${logs.length} 条</td></tr>
+ <tr><td>本周报价</td><td>${quotes.length} 次</td></tr>
+ <tr><td>逾期未跟</td><td class="${due.length?"bad":"ok"}">${due.length} 个</td></tr>
+ <tr><td>已成交客户</td><td>${customers.filter(c=>c.stage==="已成交").length} 个</td></tr></table>`;});
+feat("复盘","🎯","目标进度","月目标完成度",`
+ <div class="grid"><label>月成交目标（单）<input id="glTarget" type="number" value="4"></label></div>
+ <div class="row" style="margin-top:10px"><button class="btn" id="glGo">看进度</button></div>${tplOut("glOut")}`,
+ el=>{el.querySelector("#glGo").onclick=()=>{const target=+el.querySelector("#glTarget").value||1;
+  const won=customers.filter(c=>c.stage==="已成交").length;
+  el.querySelector("#glOut").innerHTML=`<div class="funnel"><div class="frow"><span>成交</span>
+   <div class="bar"><i style="width:${Math.min(100,won/target*100)}%"></i></div><b>${won}/${target}</b></div></div>
+   <p class="note">按已成交客户数算，目标自己定。</p>`;};});
+feat("复盘","📈","增长曲线","近 6 月跟进量",()=>{
+ const months=[];const now=new Date();
+ for(let i=5;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1);
+   months.push(d.toISOString().slice(0,7));}
+ const counts=months.map(ym=>customers.flatMap(c=>c.log||[]).filter(l=>l.t.startsWith(ym)).length);
+ const max=Math.max(1,...counts);
+ return `<div class="funnel">${months.map((ym,i)=>
+  `<div class="frow"><span>${ym}</span><div class="bar"><i style="width:${counts[i]/max*100}%"></i></div><b>${counts[i]}</b></div>`).join("")}</div>
+  <p class="note">按跟进记录条数，记录越全曲线越真。</p>`;});
+feat("复盘","⏱️","成交周期","建档到成交天数",()=>{
+ const rows=customers.filter(c=>c.stage==="已成交"&&c.log&&c.log.length)
+  .map(c=>({c,days:Math.floor((new Date(c.log[c.log.length-1].t)-new Date(c.log[0].t))/864e5)}));
+ return rows.length?`<p class="verdict">平均成交周期 ${fmt(rows.reduce((s,r)=>s+r.days,0)/rows.length,0)} 天</p>
+  <table>${rows.map(r=>`<tr><td>${esc(r.c.company)}</td><td>${r.days} 天</td></tr>`).join("")}</table>`
+  :`<p class="meta">还没有已成交客户，算不了周期。</p>`;});
+feat("复盘","🔥","产品热度","询盘规格频次",()=>{
+ const by={};customers.forEach(c=>findSizes((c.note||"")+" "+(c.demand||""))
+   .forEach(s=>by[s]=(by[s]||0)+1));
+ const rows=Object.entries(by).sort((a,b)=>b[1]-a[1]);
+ return rows.length?`<table><tr><th>规格</th><th>出现客户数</th></tr>
+  ${rows.map(([k,n])=>`<tr><td>${k}</td><td>${n}</td></tr>`).join("")}</table>`
+  :`<p class="meta">客户备注里还没规格，记了才统计得出。</p>`;});
+feat("工具箱","🌊","花纹图鉴","常见花纹用途",`
+ <table><tr><th>花纹类型</th><th>适合</th></tr>
+ <tr><td>纵向条纹（高速）</td><td>长途高速，省油</td></tr>
+ <tr><td>横向块状（驱动）</td><td>驱动轮，抓地</td></tr>
+ <tr><td>混合花纹</td><td>中短途综合路况</td></tr>
+ <tr><td>矿山深花纹</td><td>矿区/工地，抗刺扎</td></tr>
+ <tr><td>全钢雪地</td><td>寒冷地区冬季</td></tr></table>
+ <p class="note">具体花纹名各品牌不同，按路况选类型再对品牌目录。</p>`);
+feat("工具箱","🏋️","载重指数表","指数对应公斤",()=>{
+ const T=[[120,1400],[126,1700],[132,2000],[136,2240],[140,2500],[144,2800],[146,3000],
+ [148,3150],[150,3350],[152,3550],[154,3750],[156,4000],[158,4250],[160,4500]];
+ return `<table><tr><th>载重指数</th><th>单胎最大载重 kg</th></tr>
+ ${T.map(r=>`<tr><td>${r[0]}</td><td>${r[1].toLocaleString()}</td></tr>`).join("")}</table>
+ <p class="note">双胎并装时指数通常低一档，看胎侧标注。</p>`;});
+feat("工具箱","🚀","速度级别表","级别对应最高速度",()=>{
+ const T=[["F",80],["G",90],["J",100],["K",110],["L",120],["M",130],["N",140],["P",150],["Q",160],["R",170],["S",180],["T",190],["H",210]];
+ return `<table><tr><th>速度级别</th><th>最高速度 km/h</th></tr>
+ ${T.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</table>`;});
+feat("工具箱","🇺🇸","DOT 解读","胎侧 DOT 编号怎么看",`
+ <p><b>DOT</b> 后面跟工厂代码、规格代码，最后 4 位是生产周/年：如 <b>2426</b> = 2026 年第 24 周。</p>
+ <p>出口美国必须有 DOT 标识；查生产日期看最后 4 位，别发库存老胎。</p>`);
+feat("工具箱","📜","证书速查","主要市场证书",()=>{
+ return `<table><tr><th>国家</th><th>证书</th></tr>
+ ${Object.entries(CERT_RULES).map(([en,cert])=>`<tr><td>${esc((MAP_C.find(c=>c[0]===en)||[])[1]||en)}</td><td>${esc(cert)}</td></tr>`).join("")}</table>
+ <p class="note">已知规则汇总，办之前核最新要求；没列的国家暂无数据。</p>`;});
+feat("效率","🕘","搜索历史","最近搜过什么",()=>{
+ const rows=store.get("searchHistory",[]);
+ return rows.length?rows.map(r=>`<p style="margin:6px 0">${esc(r)}</p>`).join("")
+  :`<p class="meta">还没搜索记录。全局搜索会自动记。</p>`;});
+(function(){const gs=$("#globalSearch");
+ if(gs)gs.addEventListener("change",()=>{const q=gs.value.trim();if(!q)return;
+   store.set("searchHistory",[q,...store.get("searchHistory",[]).filter(x=>x!==q)].slice(0,20));});})();
+feat("效率","💾","草稿自动保存","表单草稿存本机",`
+ <p>客户表单、询盘文本输入时自动存草稿，刷新不丢；提交后清除。</p>
+ <p class="meta" id="draftState"></p>`,
+ el=>{const d=store.get("drafts",{});
+  el.querySelector("#draftState").textContent=Object.keys(d).length?
+   "现有草稿："+Object.keys(d).join("、"):"现在没有草稿。";});
+(function(){document.addEventListener("input",e=>{
+ const t=e.target;if(!t.id&&!t.name)return;
+ const key=(t.form?t.form.id:"")+"/"+(t.id||t.name);
+ if(/custForm|inqForm/.test(key)){const d=store.get("drafts",{});
+   d[key]=t.value;store.set("drafts",d);}});
+ const d=store.get("drafts",{});
+ Object.entries(d).forEach(([key,val])=>{const [formId,name]=key.split("/");
+   const f=document.getElementById(formId);
+   const input=f&&(f.elements[name]||document.getElementById(name));
+   if(input&&!input.value)input.value=val;});})();
+feat("工具箱","🖼️","图片压缩","压缩后下载",`
+ <label>选图片<input type="file" id="icImg" accept="image/*"></label>
+ <div class="row" style="margin-top:10px"><button class="btn" id="icGo">压缩到宽 1200 并下载</button></div>
+ <p class="meta" id="icNote"></p>`,
+ el=>{el.querySelector("#icGo").onclick=async()=>{const f=el.querySelector("#icImg").files[0];
+  if(!f){toast("先选图片");return;}
+  const bmp=await createImageBitmap(f);const scale=Math.min(1,1200/bmp.width);
+  const cv=document.createElement("canvas");cv.width=bmp.width*scale;cv.height=bmp.height*scale;
+  cv.getContext("2d").drawImage(bmp,0,0,cv.width,cv.height);
+  const a=document.createElement("a");a.href=cv.toDataURL("image/jpeg",0.8);
+  a.download="compressed.jpg";a.click();
+  el.querySelector("#icNote").textContent=`原图 ${(f.size/1024).toFixed(0)}KB，压缩后约 ${(a.href.length*3/4/1024).toFixed(0)}KB。`;};});
+feat("客户管理","🗑️","批量删除导出","批量删/导出选中",`
+ <div>${customers.map(c=>`<label style="display:block;margin:6px 0;font-size:14px;color:var(--ink)">
+  <input type="checkbox" data-bd="${c.id}" style="width:auto;margin-right:8px">${esc(c.company)}</label>`).join("")}</div>
+ <div class="row" style="margin-top:10px">
+ <button class="btn ghost sm" id="bdExport">导出选中 JSON</button>
+ <button class="btn danger sm" id="bdDel">删除选中（进回收站）</button></div>`,
+ el=>{const picked=()=>[...el.querySelectorAll("[data-bd]:checked")].map(cb=>+cb.dataset.bd);
+  el.querySelector("#bdExport").onclick=()=>{const ids=picked();
+   dl("customers-selected.json",JSON.stringify(customers.filter(c=>ids.includes(c.id)),null,2),"application/json");};
+  el.querySelector("#bdDel").onclick=()=>{const ids=picked();if(!ids.length){toast("先勾客户");return;}
+   if(!confirm("删除选中的 "+ids.length+" 个客户？进回收站可恢复。"))return;
+   store.set("trash",[...customers.filter(c=>ids.includes(c.id)),...store.get("trash",[])].slice(0,50));
+   customers=customers.filter(c=>!ids.includes(c.id));save();renderCrm();toast("已批量删除");};});
+feat("系统","📜","操作日志","最近操作记录",()=>{
+ const rows=store.get("opLog",[]);
+ return rows.length?rows.slice(0,30).map(r=>`<p style="margin:5px 0">${esc(r)}</p>`).join("")
+  :`<p class="meta">还没操作日志。</p>`;});
+(function(){const _save=save;
+ save=function(){_save();
+   const log=store.get("opLog",[]);
+   log.unshift(todayStr()+" 保存客户数据（"+customers.length+" 个客户）");
+   localStorage.setItem("ztt_opLog",JSON.stringify(log.slice(0,100)));};})();
+feat("增长","❓","帮助中心","常见问题",`
+ <p><b>数据丢了怎么办？</b>先看回收站，再导入最近的全量备份。</p>
+ <p><b>换手机怎么办？</b>旧设备导出全量备份，新设备导入恢复。</p>
+ <p><b>报价为什么除以 1.13？</b>退税按不含税价算，先除掉 13% 增值税。</p>
+ <p><b>地图客户没上图？</b>国家名改成英文或中文标准名。</p>
+ <p><b>能多人用吗？</b>单机版不能真协作，说明在「多人协作说明」。</p>`);
+feat("效率","🧩","快捷入口自定义","首页快捷工具排序",`
+ <p class="note" style="margin-top:0">选 4 个最常用的功能放首页快捷区。</p>
+ <div id="qeList">${FEATS.slice(0,40).map(f=>
+  `<label style="display:block;margin:6px 0;font-size:14px;color:var(--ink)">
+   <input type="checkbox" data-qe="${f.id}" style="width:auto;margin-right:8px">${f.ic} ${f.name}</label>`).join("")}</div>
+ <div class="row" style="margin-top:10px"><button class="btn" id="qeSave">保存到首页</button></div>`,
+ el=>{const cur=store.get("quickEntries",[]);
+  el.querySelectorAll("[data-qe]").forEach(cb=>cb.checked=cur.includes(cb.dataset.qe));
+  el.querySelector("#qeSave").onclick=()=>{
+   const ids=[...el.querySelectorAll("[data-qe]:checked")].map(cb=>cb.dataset.qe).slice(0,4);
+   store.set("quickEntries",ids);renderQuickEntries();toast("首页快捷入口已更新");};});
+function renderQuickEntries(){
+ const ids=store.get("quickEntries",[]);
+ let box=$("#quickEntries");
+ if(!box){$("#toolGrid").insertAdjacentHTML("afterend",
+   `<div class="grid tools" id="quickEntries" style="margin-top:12px"></div>`);box=$("#quickEntries");}
+ box.innerHTML=ids.map(id=>FEATS.find(f=>f.id===id)).filter(Boolean).map(f=>
+  `<button class="tool" data-qf="${f.id}"><span class="ic">${f.ic}</span><b>${f.name}</b><span>${f.desc}</span></button>`).join("");
+ box.querySelectorAll("[data-qf]").forEach(b=>b.onclick=()=>{show("more");openFeat(b.dataset.qf);});
+}
+renderQuickEntries();
+feat("系统","🔔","通知中心","到期/沉睡/备份汇总",()=>{
+ const due=customers.filter(c=>{const d=dueInfo(c);return d&&(d.cls==="over"||d.label==="今天跟进");});
+ const stale=customers.filter(isStale);
+ const last=store.get("lastBackup","");
+ const bkDays=last?Math.floor((new Date(todayStr())-new Date(last))/864e5):null;
+ return `<p style="margin:6px 0">📅 今日待跟进 ${due.length} 个</p>
+ <p style="margin:6px 0">💤 沉睡客户 ${stale.length} 个</p>
+ <p style="margin:6px 0">💾 ${bkDays===null?"还没备份过":bkDays>7?"已 "+bkDays+" 天没备份":"备份正常"}</p>
+ <p class="note">打开工作台时到期客户会弹窗提醒。</p>`;});
+feat("系统","🩺","数据体检","查缺字段/重复",()=>{
+ const issues=[];
+ customers.forEach(c=>{if(!c.country)issues.push(c.company+" 没填国家");
+   if(!c.channel&&!c.whatsapp&&!c.email)issues.push(c.company+" 没联系方式");
+   if(!c.next&&c.stage!=="已成交"&&c.stage!=="已流失")issues.push(c.company+" 没下次跟进日期");});
+ const names={};customers.forEach(c=>{const k=c.company.toLowerCase();
+   names[k]=(names[k]||0)+1;});
+ Object.entries(names).filter(([,n])=>n>1).forEach(([k])=>issues.push("同名客户重复："+k));
+ return issues.length?issues.map(i=>`<p style="margin:6px 0">⚠️ ${esc(i)}</p>`).join("")
+  :`<p class="verdict ok">体检通过，客户数据没明显缺口。</p>`;});
+feat("复盘","🎆","年度回顾","今年数据汇总",()=>{
+ const y=todayStr().slice(0,4);
+ const logs=customers.flatMap(c=>c.log||[]).filter(l=>l.t.startsWith(y));
+ const quotes=store.get("quotes",[]).filter(q=>q.t.startsWith(y));
+ const profits=store.get("profits",[]).filter(r=>r.t.startsWith(y));
+ return `<table>
+ <tr><td>${y} 年跟进记录</td><td>${logs.length} 条</td></tr>
+ <tr><td>报价次数</td><td>${quotes.length} 次</td></tr>
+ <tr><td>已成交客户</td><td>${customers.filter(c=>c.stage==="已成交").length} 个</td></tr>
+ <tr><td>记录利润</td><td>¥${fmt(profits.reduce((s,r)=>s+r.amt,0),0)}</td></tr></table>
+ <p class="note">只统计本机记录，记多少算多少。</p>`;});
+
 renderCrm();
 </script>
 </body>
