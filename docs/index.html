@@ -37,7 +37,7 @@ main{max-width:1060px;margin:0 auto;padding:16px 14px 96px}
 .stat.hot b{color:var(--bad)}
 h2{font-size:16px;margin:0 0 10px}
 h2 .sub{color:var(--muted);font-size:12.5px;font-weight:400;margin-left:6px}
-.tools{grid-template-columns:repeat(3,1fr)}
+.tools{grid-template-columns:repeat(4,1fr)}
 @media(max-width:640px){.tools{grid-template-columns:repeat(2,1fr)}}
 .tool{text-align:left;border:1px solid var(--line);background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;cursor:pointer;font:inherit;color:inherit;transition:transform .15s ease,border-color .15s ease}
 .tool:hover{transform:translateY(-2px);border-color:#bcd2ff}
@@ -103,6 +103,15 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:4px}
 .apps a{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 6px;border:1px solid var(--line);border-radius:14px;background:var(--card,#fff);color:inherit;text-decoration:none;font-size:13px}
 .apps a:active{transform:scale(.97)}
 .apps .ic{font-size:22px;line-height:1}
+.mapwrap{position:relative}
+.mapwrap svg{width:100%;height:auto;display:block;background:linear-gradient(180deg,#eef4fb,#e3edf7);border-radius:12px}
+.mapwrap path{stroke:#fff;stroke-width:.8;cursor:pointer;transition:fill .15s ease,opacity .15s ease}
+.mapwrap path:hover,.mapwrap path.sel{stroke:var(--ink);stroke-width:1.6}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-top:10px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.mapcust{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 12px;font:inherit;cursor:pointer;margin-top:8px}
+.mapcust:active{transform:scale(.99)}
+.cust.flash{outline:2px solid var(--brand)}
 @media(min-width:861px){main{padding-bottom:40px}nav.tabs{top:0;bottom:auto;border-top:0;border-bottom:1px solid var(--line)}header{margin-top:57px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style>
@@ -162,7 +171,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:4px}
     <h2 id="custFormTitle">新客户</h2>
     <form id="custForm"><div class="grid">
       <label>公司名*<input name="company" required placeholder="如 Kilima Truck Parts"></label>
-      <label>国家<input name="country" placeholder="如 Kenya"></label>
+      <label>国家<input name="country" list="countryList" placeholder="如 Kenya / 肯尼亚"><datalist id="countryList"></datalist></label>
       <label>联系人<input name="contact" placeholder="姓名 / 职位"></label>
       <label>联系方式<input name="channel" placeholder="邮箱 / WhatsApp"></label>
       <label>WhatsApp 号码<input name="whatsapp" placeholder="如 +254 700 000 000" inputmode="tel"></label>
@@ -186,6 +195,22 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:4px}
   <p class="note">数据只存本机浏览器，不上传。阶段：新线索 → 已联系 → 已报价 → 谈判中 → 已成交 / 已流失。</p>
 </section>
 
+<!-- ============ 世界地图 ============ -->
+<section class="view" id="view-map">
+  <div class="card">
+    <h2>客户地图<span class="sub">鼠标移到（手机点按）哪个国家，就看这个国家有哪些客户</span></h2>
+    <div class="mapwrap" id="mapWrap"></div>
+    <div class="legend">
+      <span><i style="background:#12b76a"></i>有已成交</span>
+      <span><i style="background:#2e90fa"></i>在跟（颜色越深客户越多）</span>
+      <span><i style="background:#98a2b3"></i>只有沉睡 / 已流失</span>
+      <span><i style="background:#d7dee8"></i>暂无客户</span>
+    </div>
+    <div id="mapPanel" style="margin-top:12px"><p class="meta" style="margin:0">移到或点一个国家看客户。地图是简化轮廓，只认位置；客户国家在「客户」页编辑时填英文或中文名都能对上。</p></div>
+    <p class="note" id="mapUnmatched"></p>
+  </div>
+</section>
+
 <footer>zero-to-trade · 代码是 AI 写的，规则和验收来自真实外贸业务 · 示例数据全部虚构</footer>
 </main>
 
@@ -193,6 +218,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:4px}
   <button data-view="home" class="on"><span class="ic">⌂</span>工作台</button>
   <button data-view="tools"><span class="ic">🧮</span>工具</button>
   <button data-view="crm"><span class="ic">👥</span>客户</button>
+  <button data-view="map"><span class="ic">🌍</span>地图</button>
 </div></nav>
 <div class="toast" id="toast"></div>
 
@@ -542,7 +568,12 @@ function seed(){return[
  {id:1,company:"Kilima Truck Parts（示例）",country:"Kenya",contact:"采购经理",channel:"sales@kilimatruckparts.example",stage:"已报价",next:todayStr(0),note:"315/80R22.5 + 12R22.5 混柜，CIF Mombasa，已报价等回复",log:[{t:todayStr(-3),text:"发出 CIF 报价，有效期 7 天"}]},
  {id:2,company:"Dar Tyre Centre（示例）",country:"Tanzania",contact:"老板",channel:"+255 700 000 000（示例号码）",whatsapp:"+255700000000",stage:"已联系",next:todayStr(-2),note:"要 12R22.5，先问数量和目的港",log:[{t:todayStr(-5),text:"首次联系，对方问价格"}]},
  {id:3,company:"Gulf Fleet Trading（示例）",country:"UAE",contact:"",channel:"sales@gulffleet.example",stage:"新线索",next:todayStr(1),note:"展会名录来的，GCC 已有",log:[]},
- {id:4,company:"Apapa Wheels Ltd（示例）",country:"Nigeria",contact:"进口部",channel:"sales@apapawheelsltd.example",stage:"谈判中",next:todayStr(3),note:"SONCAP 已有，卡在付款方式：对方要远期信用证",log:[{t:todayStr(-1),text:"谈付款方式，未定"}]}];}
+ {id:4,company:"Apapa Wheels Ltd（示例）",country:"Nigeria",contact:"进口部",channel:"sales@apapawheelsltd.example",stage:"谈判中",next:todayStr(3),note:"SONCAP 已有，卡在付款方式：对方要远期信用证",log:[{t:todayStr(-1),text:"谈付款方式，未定"}]},
+ {id:5,company:"Riyadh Road Tyres（示例）",country:"Saudi Arabia",contact:"采购",channel:"sales@riyadhroad.example",stage:"已成交",next:"",note:"首柜已发，SASO 齐，谈第二柜",log:[{t:todayStr(-20),text:"定金到账，排单"}]},
+ {id:6,company:"Santos Cargo Pneus（示例）",country:"Brazil",contact:"进口部",channel:"sales@santoscargo.example",stage:"已报价",next:todayStr(2),note:"295/80R22.5，INMETRO 已有，等还价",log:[{t:todayStr(-2),text:"发出 FOB 报价"}]},
+ {id:7,company:"Accra Fleet Parts（示例）",country:"Ghana",contact:"老板",channel:"sales@accrafleet.example",stage:"已联系",next:todayStr(-9),note:"问过价后没回，沉睡待唤醒",log:[{t:todayStr(-21),text:"发了价格表，未回复"}]},
+ {id:8,company:"Saigon Truck Service（示例）",country:"Vietnam",contact:"",channel:"sales@saigontruck.example",stage:"新线索",next:todayStr(1),note:"名录来的，先问规格数量目的港",log:[]},
+ {id:9,company:"Manzanillo Cargo（示例）",country:"Mexico",contact:"采购经理",channel:"sales@manzanillocargo.example",stage:"已联系",next:todayStr(4),note:"要 11R22.5，先确认数量",log:[{t:todayStr(-4),text:"首次联系，对方要规格表"}]}];}
 let customers;
 try{customers=JSON.parse(localStorage.getItem(LS_KEY))||null;}catch(e){customers=null;}
 if(!Array.isArray(customers)){customers=seed();save();}
@@ -574,7 +605,7 @@ function contactBtns(c){
 }
 function custCard(c,compact){
   const due=dueInfo(c);
-  return `<div class="card cust"><div class="avatar">${esc((c.company||"?").trim()[0]||"?")}</div>
+  return `<div class="card cust" id="cust-${c.id}"><div class="avatar">${esc((c.company||"?").trim()[0]||"?")}</div>
   <div class="grow"><b>${esc(c.company)}</b>
     <span class="pill">${esc(c.stage)}</span>${due?`<span class="pill ${due.cls}">${due.label}</span>`:""}
     ${isStale(c)?`<span class="pill over">沉睡 ${Math.floor((new Date(todayStr())-new Date(c.log[c.log.length-1].t))/864e5)} 天</span>`:""}
@@ -618,7 +649,7 @@ function renderCrm(){
   $("#custList").innerHTML=rows.length?rows.map(c=>custCard(c,false)).join("")
     :`<div class="card"><p class="meta" style="margin:0">这个阶段还没有客户。</p></div>`;
   $$("#custList [data-act]").forEach(b=>b.onclick=()=>custAction(b.dataset.act,+b.dataset.id));
-  renderHome();
+  renderHome();renderMap();
 }
 function custAction(act,id){
   const c=customers.find(x=>x.id===id);if(!c)return;
@@ -672,6 +703,141 @@ $("#importFile").onchange=e=>{const file=e.target.files[0];if(!file)return;
   .catch(()=>toast("导入失败：不是有效的备份文件"));};
 $("#seedBtn").onclick=()=>{if(confirm("恢复示例客户会覆盖当前列表，继续？")){
   customers=seed();save();renderCrm();toast("已恢复示例客户");}};
+/* ============ 世界地图客户视图（简化轮廓，离线内嵌） ============ */
+const MAP_C=[
+["Canada","加拿大",[[-141,70],[-125,71],[-110,68],[-95,69],[-85,66],[-80,62],[-78,58],[-65,50],[-60,46],[-67,45],[-71,45],[-76,43],[-79,43],[-83,46],[-89,48],[-95,49],[-123,49],[-132,54],[-141,60]]],
+["USA","美国",[[-125,49],[-95,49],[-89,48],[-83,46],[-79,43],[-76,43],[-71,45],[-67,45],[-70,42],[-74,40],[-76,35],[-80,32],[-81,26],[-84,30],[-89,30],[-94,29],[-97,26],[-99,26],[-104,29],[-108,32],[-114,33],[-117,33],[-122,37],[-124,42]]],
+["Mexico","墨西哥",[[-117,33],[-114,33],[-108,32],[-104,29],[-99,26],[-97,26],[-94,18],[-91,19],[-90,21],[-87,21],[-88,16],[-92,15],[-95,16],[-102,18],[-105,20],[-110,24],[-114,29]]],
+["Panama","巴拿马",[[-83,9],[-77,7],[-77,9],[-80,10],[-83,10]]],
+["Colombia","哥伦比亚",[[-77,7],[-75,10],[-72,12],[-68,11],[-70,7],[-70,1],[-74,-2],[-77,1],[-77,4]]],
+["Ecuador","厄瓜多尔",[[-80,1],[-77,1],[-75,-2],[-77,-4],[-80,-3],[-81,-1]]],
+["Peru","秘鲁",[[-81,-4],[-77,-4],[-74,-2],[-70,-4],[-69,-10],[-70,-18],[-75,-15],[-77,-12],[-80,-6]]],
+["Brazil","巴西",[[-74,-2],[-70,1],[-67,5],[-62,8],[-55,6],[-50,0],[-44,-3],[-35,-8],[-39,-15],[-40,-21],[-48,-26],[-54,-30],[-57,-34],[-58,-30],[-62,-22],[-65,-15],[-69,-10],[-70,-4]]],
+["Chile","智利",[[-70,-18],[-70,-30],[-71,-37],[-73,-44],[-74,-50],[-71,-54],[-68,-50],[-68,-40],[-69,-30],[-69,-20]]],
+["Argentina","阿根廷",[[-58,-30],[-57,-34],[-62,-39],[-65,-41],[-65,-45],[-67,-50],[-68,-54],[-71,-54],[-68,-50],[-68,-40],[-69,-30],[-65,-22],[-62,-22]]],
+["UK","英国",[[-5,50],[-3,53],[-5,55],[-3,58],[-1,57],[1,52],[1,51]]],
+["France","法国",[[-5,48],[-2,50],[2,51],[6,50],[8,49],[7,44],[3,43],[0,44],[-2,44],[-2,47]]],
+["Spain","西班牙",[[-9,44],[-2,44],[3,42],[3,39],[0,38],[-2,37],[-6,36],[-9,37],[-9,43]]],
+["Germany","德国",[[6,54],[8,55],[14,54],[14,51],[12,49],[8,49],[6,50],[6,52]]],
+["Netherlands","荷兰",[[3,51],[5,53],[7,53],[7,52],[5,51]]],
+["Poland","波兰",[[14,54],[19,55],[23,54],[24,50],[20,49],[15,51],[14,52]]],
+["Italy","意大利",[[7,44],[10,46],[14,46],[13,42],[15,40],[18,40],[16,38],[15,40],[12,42],[8,44]]],
+["Ukraine","乌克兰",[[22,48],[28,45],[32,46],[38,47],[40,49],[35,50],[30,52],[24,52],[22,50]]],
+["Russia","俄罗斯",[[28,66],[30,70],[45,68],[60,69],[75,72],[90,75],[105,77],[120,73],[140,72],[160,70],[178,66],[170,60],[158,52],[142,50],[135,45],[127,50],[110,52],[90,50],[75,51],[60,51],[50,51],[40,50],[32,55],[30,60]]],
+["Turkey","土耳其",[[26,42],[30,42],[36,42],[42,42],[44,38],[38,37],[36,36],[30,36],[27,37],[26,39]]],
+["Saudi Arabia","沙特阿拉伯",[[35,29],[39,32],[43,32],[48,30],[50,26],[55,24],[59,22],[55,17],[48,14],[43,12],[39,20],[35,28]]],
+["UAE","阿联酋",[[51,25],[56.5,26.5],[56,23],[52,23]]],
+["Qatar","卡塔尔",[[50.7,26.2],[51.6,25.2],[51,24.4],[50.6,25]]],
+["Oman","阿曼",[[56,26],[59,22],[57,19],[55,17],[52,15],[53,16],[55,22],[56,24]]],
+["Iraq","伊拉克",[[39,37],[44,37],[48,30],[47,29],[43,32],[39,32]]],
+["Iran","伊朗",[[44,38],[48,39],[54,38],[58,35],[61,30],[57,27],[51,28],[48,30],[47,32],[44,35]]],
+["Jordan","约旦",[[35,32],[39,32],[39,29],[35,29]]],
+["Egypt","埃及",[[25,32],[30,31],[32,31],[34,28],[35,24],[33,22],[25,22]]],
+["Morocco","摩洛哥",[[-10,31],[-6,35],[-2,35],[-2,32],[-6,28],[-10,29]]],
+["Algeria","阿尔及利亚",[[-2,35],[3,37],[8,37],[10,34],[9,30],[6,25],[3,20],[-3,20],[-6,25],[-2,32]]],
+["Libya","利比亚",[[10,34],[15,32],[20,32],[25,32],[25,22],[19,20],[15,23],[10,30]]],
+["Sudan","苏丹",[[22,22],[25,22],[33,22],[36,18],[38,15],[35,12],[30,10],[24,12],[22,16]]],
+["Ethiopia","埃塞俄比亚",[[33,14],[38,15],[43,12],[43,8],[40,4],[36,5],[33,8]]],
+["Kenya","肯尼亚",[[34,5],[42,5],[42,-1],[40,-5],[38,-3],[34,-1],[34,3]]],
+["Tanzania","坦桑尼亚",[[30,-1],[34,-1],[38,-3],[40,-5],[40,-10],[36,-12],[32,-9],[30,-5]]],
+["Uganda","乌干达",[[30,4],[34,4],[34,-1],[30,-1],[29,1]]],
+["Nigeria","尼日利亚",[[3,6],[6,4],[9,4],[13,7],[15,11],[12,13],[8,13],[4,10],[3,7]]],
+["Ghana","加纳",[[-3,5],[1,5],[1,7],[0,10],[-3,10]]],
+["Ivory Coast","科特迪瓦",[[-8,5],[-3,5],[-3,10],[-6,10],[-8,7]]],
+["Cameroon","喀麦隆",[[9,4],[13,7],[15,11],[14,10],[13,4],[10,2],[9,4]]],
+["Angola","安哥拉",[[12,-5],[13,-10],[12,-17],[14,-17],[17,-15],[18,-10],[16,-6]]],
+["DRC","刚果（金）",[[12,-5],[16,-6],[22,-4],[28,-3],[30,-5],[28,-10],[24,-12],[18,-10],[13,-8]]],
+["Zambia","赞比亚",[[22,-10],[28,-10],[32,-9],[33,-13],[30,-16],[25,-17],[22,-15]]],
+["Senegal","塞内加尔",[[-17,15],[-12,15],[-12,12],[-16,12]]],
+["South Africa","南非",[[17,-29],[20,-35],[27,-34],[32,-29],[31,-25],[28,-22],[22,-22],[19,-26]]],
+["Mozambique","莫桑比克",[[33,-12],[36,-12],[40,-10],[41,-15],[38,-20],[35,-24],[32,-27],[31,-25],[33,-18]]],
+["China","中国",[[75,39],[80,45],[85,48],[90,48],[96,50],[105,50],[115,50],[122,53],[127,50],[122,45],[122,38],[120,32],[118,26],[110,20],[106,22],[100,22],[97,28],[92,28],[85,30],[78,33]]],
+["India","印度",[[68,24],[72,20],[73,16],[76,10],[78,8],[80,13],[85,19],[88,22],[92,22],[95,28],[90,28],[85,27],[80,30],[75,32],[70,28]]],
+["Pakistan","巴基斯坦",[[61,25],[66,25],[70,28],[74,32],[72,35],[68,35],[64,30],[61,28]]],
+["Bangladesh","孟加拉国",[[88,22],[92,22],[92,26],[88,26]]],
+["Myanmar","缅甸",[[92,22],[95,28],[98,28],[100,24],[98,16],[95,16],[93,20]]],
+["Thailand","泰国",[[98,16],[100,24],[103,20],[105,16],[102,12],[100,7],[98,10]]],
+["Vietnam","越南",[[102,22],[106,22],[109,15],[107,9],[104,8],[103,12],[102,18]]],
+["Malaysia","马来西亚",[[[100,6],[103,2],[104,1],[101,3],[99,6]],[[109,1],[113,4],[117,5],[119,0],[114,-3],[110,-2]]]],
+["Indonesia","印度尼西亚",[[[95,5],[100,0],[104,-4],[106,-6],[102,-3],[97,2]],[[106,-6],[114,-7],[114,-9],[106,-8]],[[131,-1],[136,-2],[141,-3],[141,-8],[136,-7],[132,-4]]]],
+["Philippines","菲律宾",[[[120,18],[122,16],[122,12],[121,10],[120,13],[119,16]],[[122,8],[126,9],[126,6],[122,6]]]],
+["Japan","日本",[[130,31],[133,34],[137,35],[140,36],[141,40],[142,44],[140,42],[139,38],[135,34],[131,32]]],
+["South Korea","韩国",[[126,38],[129,38],[129,35],[126,35]]],
+["Kazakhstan","哈萨克斯坦",[[50,51],[60,51],[75,51],[85,50],[87,48],[80,45],[75,42],[68,42],[55,45],[50,48]]],
+["Sri Lanka","斯里兰卡",[[79.7,9.8],[81.9,8.5],[80.9,5.9],[79.8,7]]],
+["Australia","澳大利亚",[[113,-22],[114,-28],[115,-34],[118,-35],[124,-33],[130,-32],[136,-35],[140,-38],[145,-38],[150,-37],[153,-30],[153,-25],[150,-22],[146,-19],[142,-11],[142,-15],[140,-18],[136,-15],[132,-11],[126,-14],[122,-17],[117,-20]]],
+["New Zealand","新西兰",[[167,-46],[170,-44],[173,-41],[176,-38],[178,-37],[175,-37],[173,-39],[170,-43],[168,-46]]]];
+const MAP_ALIAS={"unitedstates":"USA","america":"USA","美国":"USA","unitedkingdom":"UK","britain":"UK","england":"UK","英国":"UK",
+"unitedarabemirates":"UAE","emirates":"UAE","阿联酋":"UAE","沙特":"Saudi Arabia","saudi":"Saudi Arabia",
+"côted'ivoire":"Ivory Coast","cotedivoire":"Ivory Coast","korea":"South Korea","韩国":"South Korea",
+"türkiye":"Turkey","turkiye":"Turkey","土耳其":"Turkey","俄罗斯":"Russia","vietnam":"Vietnam","越南":"Vietnam",
+"congo":"DRC","刚果金":"DRC","刚果（金）":"DRC","南非":"South Africa","肯尼亚":"Kenya","坦桑尼亚":"Tanzania",
+"尼日利亚":"Nigeria","加纳":"Ghana","巴西":"Brazil","墨西哥":"Mexico","印度":"India","巴基斯坦":"Pakistan",
+"孟加拉":"Bangladesh","印度尼西亚":"Indonesia","印尼":"Indonesia","马来西亚":"Malaysia","泰国":"Thailand",
+"菲律宾":"Philippines","日本":"Japan","澳大利亚":"Australia","澳洲":"Australia","中国":"China","埃及":"Egypt",
+"摩洛哥":"Morocco","阿尔及利亚":"Algeria","利比亚":"Libya","苏丹":"Sudan","埃塞俄比亚":"Ethiopia",
+"乌干达":"Uganda","喀麦隆":"Cameroon","安哥拉":"Angola","赞比亚":"Zambia","塞内加尔":"Senegal",
+"莫桑比克":"Mozambique","加拿大":"Canada","巴拿马":"Panama","哥伦比亚":"Colombia","厄瓜多尔":"Ecuador",
+"秘鲁":"Peru","智利":"Chile","阿根廷":"Argentina","法国":"France","西班牙":"Spain","德国":"Germany",
+"荷兰":"Netherlands","波兰":"Poland","意大利":"Italy","乌克兰":"Ukraine","卡塔尔":"Qatar","阿曼":"Oman",
+"伊拉克":"Iraq","伊朗":"Iran","约旦":"Jordan","缅甸":"Myanmar","哈萨克斯坦":"Kazakhstan",
+"斯里兰卡":"Sri Lanka","新西兰":"New Zealand","科特迪瓦":"Ivory Coast"};
+const normC=s=>(s||"").toLowerCase().replace(/[\s.\-_]/g,"");
+const MAP_BY_KEY={};
+MAP_C.forEach(([en,zh])=>{MAP_BY_KEY[normC(en)]=en;MAP_BY_KEY[normC(zh)]=en;});
+Object.entries(MAP_ALIAS).forEach(([k,v])=>MAP_BY_KEY[normC(k)]=v);
+function custCountry(c){return MAP_BY_KEY[normC(c.country)]||null;}
+const proj=([lon,lat])=>((lon+180)/360*1000).toFixed(1)+","+((90-lat)/180*500).toFixed(1);
+function mapPath(pts){const polys=Array.isArray(pts[0][0])?pts:[pts];
+  return polys.map(p=>"M"+p.map(proj).join("L")+"Z").join("");}
+let mapSel=null;
+function countryFill(list){
+  if(!list.length)return"#d7dee8";
+  if(list.some(c=>c.stage==="已成交"))return"#12b76a";
+  const active=list.filter(c=>c.stage!=="已成交"&&c.stage!=="已流失"&&!isStale(c));
+  if(active.length)return active.length>=3?"#175cd3":active.length===2?"#2e90fa":"#84caff";
+  return"#98a2b3";}
+function renderMap(){
+  const wrap=$("#mapWrap");if(!wrap)return;
+  const by={};MAP_C.forEach(([en])=>by[en]=[]);
+  const unmatched={};
+  customers.forEach(c=>{const k=custCountry(c);
+    if(k)by[k].push(c);else if(c.country)unmatched[c.country]=(unmatched[c.country]||0)+1;});
+  wrap.innerHTML=`<svg viewBox="0 0 1000 500" role="img" aria-label="世界客户地图">`+
+    MAP_C.map(([en,zh,pts])=>`<path data-country="${en}" d="${mapPath(pts)}" fill="${countryFill(by[en])}" class="${mapSel===en?"sel":""}"><title>${zh} ${en}：${by[en].length} 个客户</title></path>`).join("")+`</svg>`;
+  $$("#mapWrap path").forEach(p=>{
+    const pick=()=>selectCountry(p.dataset.country,by);
+    p.addEventListener("mouseenter",pick);
+    p.addEventListener("click",pick);});
+  const un=Object.entries(unmatched);
+  $("#mapUnmatched").textContent=un.length?
+    "未上图（国家名没对上地图，改成英文或中文标准名即可）："+un.map(([k,n])=>`${k}（${n}）`).join("、"):"";
+  if(mapSel&&by[mapSel])showCountryPanel(mapSel,by[mapSel]);
+}
+function selectCountry(en,by){
+  mapSel=en;
+  $$("#mapWrap path").forEach(p=>p.classList.toggle("sel",p.dataset.country===en));
+  showCountryPanel(en,by[en]||[]);
+}
+function showCountryPanel(en,list){
+  const zh=(MAP_C.find(c=>c[0]===en)||[])[1]||"";
+  const sorted=[...list].sort((a,b)=>(a.next||"9999").localeCompare(b.next||"9999"));
+  $("#mapPanel").innerHTML=`<b>${esc(zh)} ${esc(en)}</b><span class="meta"> · ${list.length} 个客户</span>`+
+    (sorted.length?sorted.map(c=>`<button class="mapcust" data-jump="${c.id}">
+      <span><b>${esc(c.company)}</b><br><span class="meta">${esc(c.stage)}${isStale(c)?" · 沉睡":""}</span></span>
+      <span class="meta">${c.next?"下次跟进 "+esc(c.next):"无跟进日期"}</span></button>`).join("")
+    :`<p class="meta" style="margin:6px 0 0">暂无客户。</p>`);
+  $$("#mapPanel [data-jump]").forEach(b=>b.onclick=()=>jumpToCust(+b.dataset.jump));
+}
+function jumpToCust(id){
+  stageFilter="全部";
+  $$("#stageChips .chip").forEach(x=>x.classList.toggle("on",x.dataset.stage==="全部"));
+  $("#crmSearch").value="";renderCrm();show("crm");
+  const el=$("#cust-"+id);
+  if(el){el.scrollIntoView({behavior:"smooth",block:"center"});
+    el.classList.add("flash");setTimeout(()=>el.classList.remove("flash"),1600);}
+}
+$("#countryList").innerHTML=MAP_C.map(([en,zh])=>`<option value="${en}">${zh}</option>`).join("");
 renderCrm();
 </script>
 </body>
