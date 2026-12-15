@@ -91,7 +91,7 @@ td:last-child,th:last-child{text-align:right;font-variant-numeric:tabular-nums}
 details{margin-top:10px}
 summary{cursor:pointer;color:var(--brand);font-size:13.5px}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(255,255,255,.92);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-nav.tabs .wrap{max-width:1060px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr)}
+nav.tabs .wrap{max-width:1060px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
 nav.tabs button{appearance:none;border:0;background:none;font:inherit;font-size:12.5px;color:var(--muted);padding:9px 0 7px;cursor:pointer}
 nav.tabs button .ic{display:block;font-size:21px;line-height:1.15}
 nav.tabs button.on{color:var(--brand);font-weight:700}
@@ -113,6 +113,16 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:4px}
 .mapcust:active{transform:scale(.99)}
 .cust.flash{outline:2px solid var(--brand)}
 @media(min-width:861px){main{padding-bottom:40px}nav.tabs{top:0;bottom:auto;border-top:0;border-bottom:1px solid var(--line)}header{margin-top:57px}}
+.modal{position:fixed;inset:0;background:rgba(10,15,26,.45);z-index:40;display:grid;place-items:center;padding:16px}
+.modalcard{background:var(--card);border-radius:16px;padding:18px;max-width:440px;width:100%;max-height:85vh;overflow:auto}
+body.dark{--bg:#0d1420;--card:#16202f;--ink:#e8eef7;--muted:#93a4bb;--line:#26344a}
+body.dark input,body.dark select,body.dark textarea{background:#0f1928;color:var(--ink)}
+body.dark .chip{background:#16202f;color:var(--ink)}
+body.dark nav.tabs{background:rgba(13,20,32,.94)}
+body.fs-lg{font-size:17px}body.fs-xl{font-size:19px}
+#backTop{position:fixed;right:14px;bottom:92px;z-index:25;display:none}
+.featgrid{grid-template-columns:repeat(4,1fr)}@media(max-width:640px){.featgrid{grid-template-columns:repeat(2,1fr)}}
+@media print{header,nav.tabs,footer,.toast{display:none!important}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style>
 </head>
@@ -211,6 +221,16 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:4px}
   </div>
 </section>
 
+<section class="view" id="view-more">
+  <div class="card" style="margin-bottom:12px">
+    <h2>工具箱<span class="sub">低频功能都在这里，首页只留高频</span></h2>
+    <input id="featSearch" placeholder="搜功能，如 报价 / 话术 / 地图" style="margin:0">
+    <div class="chips" id="featGroups" style="margin-top:10px"></div>
+  </div>
+  <div class="grid tools featgrid" id="featGrid"></div>
+  <div id="featPanel" style="margin-top:12px"></div>
+</section>
+
 <footer>zero-to-trade · 代码是 AI 写的，规则和验收来自真实外贸业务 · 示例数据全部虚构</footer>
 </main>
 
@@ -219,8 +239,9 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:4px}
   <button data-view="tools"><span class="ic">🧮</span>工具</button>
   <button data-view="crm"><span class="ic">👥</span>客户</button>
   <button data-view="map"><span class="ic">🌍</span>地图</button>
+  <button data-view="more"><span class="ic">🧰</span>更多</button>
 </div></nav>
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast"></div><button class="btn ghost sm" id="backTop">↑ 回顶部</button>
 
 <script>
 "use strict";
@@ -968,6 +989,353 @@ function jumpToCust(id){
     el.classList.add("flash");setTimeout(()=>el.classList.remove("flash"),1600);}
 }
 $("#countryList").innerHTML=MAP_C.map(([en,zh])=>`<option value="${en}">${zh}</option>`).join("");
+/* ============ 工具箱框架（低频功能收二级菜单，首页只留高频） ============ */
+const store={get(k,d){try{const v=JSON.parse(localStorage.getItem("ztt_"+k));return v??d;}catch(e){return d;}},
+ set(k,v){localStorage.setItem("ztt_"+k,JSON.stringify(v));}};
+function dl(name,content,type="text/plain"){const a=document.createElement("a");
+ a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),2000);}
+function copyText(t){navigator.clipboard.writeText(t).then(()=>toast("已复制")).catch(()=>toast("复制失败，长按手动复制"));}
+const custOpts=(sel="")=>customers.map(c=>`<option value="${c.id}"${String(c.id)===String(sel)?" selected":""}>${esc(c.company)}（${esc(c.country||"")}）</option>`).join("");
+const FEATS=[];let featGroup="全部";
+function feat(group,ic,name,desc,html,init){FEATS.push({id:"f"+FEATS.length,group,ic,name,desc,html,init});}
+function renderMore(){
+ const q=($("#featSearch")?.value||"").toLowerCase();
+ const groups=["全部",...new Set(FEATS.map(f=>f.group))];
+ $("#featGroups").innerHTML=groups.map(g=>`<button class="chip${g===featGroup?" on":""}" data-g="${g}">${g}</button>`).join("");
+ $$("#featGroups .chip").forEach(c=>c.onclick=()=>{featGroup=c.dataset.g;renderMore();});
+ const favs=store.get("favs",[]),recent=store.get("recent",[]);
+ const list=FEATS.filter(f=>(featGroup==="全部"||f.group===featGroup)&&(!q||(f.name+f.desc+f.group).toLowerCase().includes(q)));
+ const card=f=>`<button class="tool feat" data-f="${f.id}"><span class="ic">${f.ic}</span><b>${f.name}</b><span>${f.desc}</span></button>`;
+ $("#featGrid").innerHTML=(featGroup==="全部"&&!q&&recent.length?
+   `<h2 style="grid-column:1/-1;margin:2px 0 0">最近使用</h2>`+recent.slice(0,4).map(id=>FEATS.find(f=>f.id===id)).filter(Boolean).map(card).join("")+
+   (favs.length?`<h2 style="grid-column:1/-1;margin:8px 0 0">收藏</h2>`+favs.map(id=>FEATS.find(f=>f.id===id)).filter(Boolean).map(card).join(""):"")+
+   `<h2 style="grid-column:1/-1;margin:8px 0 0">全部功能（${FEATS.length}）</h2>`:"")+list.map(card).join("");
+ $$("#featGrid .feat").forEach(b=>b.onclick=()=>openFeat(b.dataset.f));
+}
+function openFeat(id){
+ const f=FEATS.find(x=>x.id===id);if(!f)return;
+ store.set("recent",[id,...store.get("recent",[]).filter(x=>x!==id)].slice(0,8));
+ const favs=store.get("favs",[]);
+ $("#featPanel").innerHTML=`<div class="card"><h2>${f.ic} ${f.name}<span class="sub">${f.desc}</span>
+  <button class="btn plain sm" id="favBtn" style="float:right">${favs.includes(id)?"★ 已收藏":"☆ 收藏"}</button></h2>
+  <div id="featBody">${typeof f.html==="function"?f.html():f.html}</div></div>`;
+ $("#favBtn").onclick=()=>{const v=store.get("favs",[]);
+  store.set("favs",v.includes(id)?v.filter(x=>x!==id):[...v,id]);openFeat(id);renderMore();};
+ if(f.init)f.init($("#featBody"));
+ $("#featPanel").scrollIntoView({behavior:"smooth",block:"start"});
+}
+const tplOut=(id)=>`<div class="result on" id="${id}" style="border:0"></div>`;
+function showTpl(el,text){el.innerHTML=`<textarea readonly style="min-height:150px">${esc(text)}</textarea>
+ <div class="row" style="margin-top:8px"><button class="btn ghost sm" data-copy>复制</button>
+ <a class="btn ghost sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(text)}">发到 WhatsApp</a></div>
+ <p class="note">模板+规则生成，不是 AI，发出前自己过一遍。</p>`;
+ el.querySelector("[data-copy]").onclick=()=>copyText(text);}
+const linkBtn=(href,label)=>`<a class="btn ghost sm" target="_blank" rel="noopener" href="${href}">${label}</a>`;
+
+renderMore();/* ============ 第一批 20 条 ============ */
+/* 1 CSV 导入导出+模板 2 到期提醒 3 分级 4 询盘建档 5 唤醒话术 */
+(function(){
+ const grid=$("#custForm .grid");
+ grid.insertAdjacentHTML("beforeend",`
+ <label>客户分级<select name="grade"><option value="">未分级</option><option>A</option><option>B</option><option>C</option></select></label>
+ <label>标签（逗号分隔）<input name="tags" placeholder="如 车队,价格敏感"></label>
+ <label>关键人<input name="keyperson" placeholder="拍板的人是谁"></label>
+ <label>生日/纪念日<input name="birthday" type="date"></label>
+ <label>信用评级<select name="credit"><option value="">未评</option><option>好</option><option>中</option><option>差</option></select></label>
+ <label>来源<input name="source" placeholder="展会/社媒/转介绍/官网"></label>
+ <label>丢单原因<input name="lostreason" placeholder="已流失时填"></label>
+ <label>黑名单<select name="blacklist"><option value="">否</option><option value="1">是，黑名单</option></select></label>`);
+ const extra=["grade","tags","keyperson","birthday","credit","source","lostreason","blacklist"];
+ const _open=openCustForm;
+ openCustForm=function(c){_open(c);const f=$("#custForm");
+   extra.forEach(k=>{if(f.elements[k])f.elements[k].value=(c&&c[k])||"";});};
+ $("#custForm").addEventListener("submit",()=>{const f=$("#custForm");
+   const vals={};extra.forEach(k=>vals[k]=f.elements[k].value.trim());
+   setTimeout(()=>{const name=f.elements.company.value.trim().toLowerCase();
+     const c=customers.find(x=>x.company.toLowerCase()===name);
+     if(c){Object.assign(c,vals);save();renderCrm();}},0);});
+ const _card=custCard;
+ custCard=function(c,compact){let h=_card(c,compact);
+   const pills=[c.grade?`<span class="pill ok">${c.grade} 级</span>`:"",
+     c.blacklist?`<span class="pill over">黑名单</span>`:"",
+     c.credit?`<span class="pill grey">信用${esc(c.credit)}</span>`:"",
+     c.tags?String(c.tags).split(/[,，]/).filter(Boolean).map(t=>`<span class="pill grey">${esc(t.trim())}</span>`).join(""):""].join("");
+   if(pills)h=h.replace(`<span class="pill">${esc(c.stage)}</span>`,`<span class="pill">${esc(c.stage)}</span>${pills}`);
+   return h;};
+ /* 到期提醒：打开弹今日待跟 */
+ const due=customers.filter(c=>{const d=dueInfo(c);return d&&(d.cls==="over"||d.label==="今天跟进");});
+ const bday=customers.filter(c=>c.birthday&&c.birthday.slice(5)===todayStr().slice(5));
+ if((due.length||bday.length)&&store.get("dueShown","")!==todayStr()){
+   store.set("dueShown",todayStr());
+   setTimeout(()=>{const m=document.createElement("div");m.className="modal";
+     m.innerHTML=`<div class="modalcard"><h2>今日待跟进 ${due.length} 个</h2>
+     ${due.map(c=>`<p style="margin:6px 0"><b>${esc(c.company)}</b> <span class="pill ${dueInfo(c).cls}">${dueInfo(c).label}</span></p>`).join("")}
+     ${bday.map(c=>`<p style="margin:6px 0">🎂 今天是 ${esc(c.company)} 联系人生日/纪念日</p>`).join("")}
+     <div class="row" style="margin-top:12px"><button class="btn" id="dueGo">去跟进</button>
+     <button class="btn plain" id="dueClose">知道了</button></div></div>`;
+     document.body.appendChild(m);
+     m.querySelector("#dueClose").onclick=()=>m.remove();
+     m.querySelector("#dueGo").onclick=()=>{m.remove();show("crm");};},600);}
+ /* CSV */
+ const row=$("#exportBtn").parentElement;
+ row.insertAdjacentHTML("beforeend",`
+  <button class="btn ghost sm" id="csvOut">导出 Excel(CSV)</button>
+  <label class="btn ghost sm" style="cursor:pointer">导入 CSV<input type="file" id="csvIn" accept=".csv" hidden></label>
+  <button class="btn plain sm" id="csvTpl">CSV 模板</button>`);
+ const cols=["company","country","contact","channel","whatsapp","email","stage","next","note","grade","tags","source"];
+ const csvEsc=v=>`"${String(v??"").replace(/"/g,'""')}"`;
+ $("#csvOut").onclick=()=>{dl("customers.csv","﻿"+cols.join(",")+"\n"+
+   customers.map(c=>cols.map(k=>csvEsc(c[k])).join(",")).join("\n"),"text/csv");toast("CSV 已导出，Excel 能直接开");};
+ $("#csvTpl").onclick=()=>dl("customers-template.csv","﻿"+cols.join(",")+"\n"+
+   cols.map(k=>csvEsc({company:"Example Tyres Ltd",country:"Kenya",stage:"新线索",next:todayStr(3)}[k]||"")).join(","),"text/csv");
+ $("#csvIn").onchange=e=>{const f=e.target.files[0];if(!f)return;
+   f.text().then(t=>{const lines=t.replace(/^﻿/,"").trim().split(/\r?\n/);
+     const head=lines[0].split(",").map(s=>s.trim());
+     let n=0;lines.slice(1).forEach(line=>{const cells=line.match(/("([^"]|"")*"|[^,]*)/g).filter((_,i)=>i%2===0)
+       .map(s=>s.replace(/^"|"$/g,"").replace(/""/g,'"'));
+       const o={};head.forEach((h,i)=>o[h]=cells[i]||"");
+       if(o.company){customers.unshift({id:Date.now()+n,log:[{t:todayStr(),text:"CSV 导入建档"}],
+         stage:STAGES.includes(o.stage)?o.stage:"新线索",...o});n++;}});
+     save();renderCrm();toast("CSV 导入 "+n+" 个客户");}).catch(()=>toast("导入失败：文件格式不对"));};
+})();
+/* 4 询盘一键建档 + 5 唤醒 */
+feat("客户管理","📥","询盘一键建档","粘贴询盘原文，自动拆公司/国家/规格",`
+ <label>询盘原文<textarea id="fInqText" placeholder="把客户邮件/WhatsApp 原文粘进来"></textarea></label>
+ <div class="row" style="margin-top:10px"><button class="btn" id="fInqGo">拆解并建档</button></div>${tplOut("fInqOut")}`,
+ el=>{el.querySelector("#fInqGo").onclick=()=>{
+   const t=el.querySelector("#fInqText").value;if(!t.trim()){toast("先粘询盘原文");return;}
+   const sizes=findSizes(t);
+   const country=(MAP_C.find(([en,zh])=>t.toLowerCase().includes(en.toLowerCase())||t.includes(zh))||[])[0]||"";
+   const email=(t.match(/[\w.+-]+@[\w-]+\.[\w.]+/)||[])[0]||"";
+   const phone=(t.match(/\+?\d[\d\s-]{7,}\d/)||[])[0]||"";
+   const qty=(t.match(/(\d+)\s*(pcs|pieces|units|条|柜|containers?|x\s*40|40HQ|40GP|20GP)/i)||[])[0]||"";
+   const company=email?email.split("@")[1].split(".")[0]:"待确认公司";
+   customers.unshift({id:Date.now(),company:company+"（询盘建档，待确认）",country,
+     contact:"",channel:email||phone,whatsapp:phone,email,stage:"新线索",next:todayStr(1),
+     note:[sizes.join(" "),qty].filter(Boolean).join(" · "),
+     log:[{t:todayStr(),text:"询盘一键建档："+t.slice(0,120)}]});
+   save();renderCrm();
+   el.querySelector("#fInqOut").innerHTML=`<p class="verdict">已建档：国家 ${esc(country||"没拆出")}，规格 ${esc(sizes.join(" ")||"没拆出")}，数量 ${esc(qty||"没拆出")}。</p>
+   <p class="note">公司名是按邮箱域名猜的，去「客户」页改成真名再跟进。</p>`;};});
+feat("客户管理","⏰","沉睡客户唤醒","超 30 天没动，生成英文唤醒信",()=>{
+ const stale=customers.filter(c=>c.stage!=="已成交"&&c.stage!=="已流失"&&c.log&&c.log.length&&
+   (new Date(todayStr())-new Date(c.log[c.log.length-1].t))/864e5>30);
+ return stale.length?stale.map(c=>`<div class="row" style="justify-content:space-between;margin:8px 0">
+   <span><b>${esc(c.company)}</b> <span class="meta">${esc(c.country||"")} · 沉睡 ${Math.floor((new Date(todayStr())-new Date(c.log[c.log.length-1].t))/864e5)} 天</span></span>
+   <button class="btn ghost sm" data-wake="${c.id}">生成唤醒信</button></div>`).join("")+tplOut("wakeOut")
+  :`<p class="meta">没有沉睡超 30 天的客户。</p>`;},
+ el=>{el.querySelectorAll("[data-wake]").forEach(b=>b.onclick=()=>{
+   const c=customers.find(x=>x.id==b.dataset.wake);
+   showTpl(el.querySelector("#wakeOut"),
+`Hi ${c.contact||"there"},
+
+It has been a while since we last talked about ${c.note?c.note.split("，")[0]:"truck tyres"}. Prices and freight have moved since then, so I can refresh the quotation for you this week if you are still planning to order.
+
+No pressure at all — just reply with the sizes and quantity you need, and I will send an updated price the same day.
+
+Best regards`);});});
+/* 6-10 报价成交 */
+(function(){
+ const qf=$("#quoteForm .grid");
+ qf.insertAdjacentHTML("beforeend",`
+  ${field("利润红线（元/条，低于标红）","floor",50)}
+  <label>报价给哪个客户<select name="qcust"><option value="">不记客户</option></select></label>
+  <label>报价抬头（公司名）<input name="letterhead" type="text" placeholder="Your Company Ltd"></label>`);
+ const sel=qf.querySelector("[name=qcust]");
+ const fillSel=()=>{const v=sel.value;sel.innerHTML=`<option value="">不记客户</option>`+custOpts(v);};
+ fillSel();setInterval(fillSel,5000);
+ $("#quoteForm").insertAdjacentHTML("beforeend",`<div class="row" style="margin-top:8px">
+   <button class="btn ghost sm" type="button" id="fxBtn">更新汇率（公开接口）</button>
+   <span class="meta" id="fxNote">汇率手填中</span></div>`);
+ $("#fxBtn").onclick=async()=>{const note=$("#fxNote");note.textContent="正在拉汇率…";
+   try{const r=await fetch("https://api.frankfurter.app/latest?from=USD&to=CNY");
+     const j=await r.json();const rate=j.rates.CNY;
+     $("#quoteForm [name=rate]").value=rate.toFixed(4);
+     note.textContent=`已更新：1 USD = ${rate.toFixed(4)} CNY（${j.date}，Frankfurter 公开接口）`;
+     store.set("fx",{rate,date:j.date});}
+   catch(e){const old=store.get("fx",null);
+     note.textContent="接口拉不到，继续用手填汇率"+(old?`（上次自动值 ${old.rate}，${old.date}）`:"");}};
+ $("#quoteForm").addEventListener("submit",e=>{const f=new FormData(e.target),g=k=>parseFloat(f.get(k))||0;
+   const price=g("price"),qty=g("qty"),rate=g("rate");if(price<=0||qty<=0||rate<=0)return;
+   const net=price-price/1.13*(g("rebate")/100),fobCny=net+g("inland")/qty,fob=fobCny/rate;
+   const cfr=fob+g("freight")/qty,cif=cfr/(1-1.1*g("ins")/100);
+   const target=g("target"),profit=target>0?target*rate-fobCny:null,floor=g("floor");
+   const rec={t:todayStr(),cust:f.get("qcust")||"",qty,fob:+fob.toFixed(2),cfr:+cfr.toFixed(2),
+     cif:+cif.toFixed(2),rate,valid:todayStr(7),letterhead:f.get("letterhead")||""};
+   store.set("quotes",[rec,...store.get("quotes",[])].slice(0,200));
+   setTimeout(()=>{const out=$("#quoteOut");
+     out.insertAdjacentHTML("beforeend",`
+     ${profit!==null&&profit<floor?`<p class="verdict bad">⚠️ 利润红线：还价利润 ¥${fmt(profit)}/条，低于红线 ¥${floor}，别接或换条件。</p>`:""}
+     <div class="row" style="margin-top:10px">
+       <button class="btn ghost sm" type="button" id="quotePdf">报价单 PDF（打印）</button>
+       <button class="btn ghost sm" type="button" id="quotePi">生成 PI</button></div>`);
+     $("#quotePdf").onclick=()=>printDoc("Quotation 报价单",rec.letterhead,`
+       <table><tr><td>FOB</td><td>$${rec.fob}/pc</td></tr><tr><td>CFR</td><td>$${rec.cfr}/pc</td></tr>
+       <tr><td>CIF</td><td>$${rec.cif}/pc</td></tr><tr><td>Quantity</td><td>${qty} pcs</td></tr>
+       <tr><td>Valid until</td><td>${rec.valid}</td></tr></table>`);
+     $("#quotePi").onclick=()=>{const c=customers.find(x=>String(x.id)===String(rec.cust));
+       printDoc("Proforma Invoice 形式发票",rec.letterhead,`
+       <table><tr><td>Buyer</td><td>${esc(c?c.company:"")}</td></tr>
+       <tr><td>Unit price (CIF)</td><td>$${rec.cif}/pc</td></tr>
+       <tr><td>Quantity</td><td>${qty} pcs</td></tr>
+       <tr><td>Total amount</td><td>$${fmt(rec.cif*qty)}</td></tr>
+       <tr><td>Payment</td><td>30% T/T deposit, balance against B/L copy</td></tr>
+       <tr><td>Valid until</td><td>${rec.valid}</td></tr></table>
+       <p>金额由报价现算，发出前核对规格、目的港和付款条件。</p>`);};
+   },0);});
+})();
+function printDoc(title,letterhead,body){
+ const w=window.open("","_blank");
+ w.document.write(`<html><head><title>${esc(title)}</title><style>
+ body{font-family:sans-serif;padding:40px;color:#111}h1{font-size:22px}
+ table{width:100%;border-collapse:collapse;margin-top:16px}td{border:1px solid #ccc;padding:9px}
+ td:last-child{text-align:right}.lh{font-size:15px;color:#444;border-bottom:2px solid #111;padding-bottom:10px}
+ </style></head><body><div class="lh">${esc(letterhead||"")}</div><h1>${esc(title)}</h1>${body}
+ <p style="color:#666;font-size:12px">Generated by zero-to-trade workbench · ${todayStr()}</p>
+ <script>window.print()<\/script></body></html>`);w.document.close();}
+feat("报价成交","🕘","报价历史","每客户历次报价，可查可删",()=>{
+ const qs=store.get("quotes",[]);
+ return qs.length?`<table><tr><th>日期</th><th>客户</th><th>FOB</th><th>CIF</th><th>有效期</th><th></th></tr>
+  ${qs.map((q,i)=>{const c=customers.find(x=>String(x.id)===String(q.cust));
+   const left=Math.round((new Date(q.valid)-new Date(todayStr()))/864e5);
+   return `<tr><td>${q.t}</td><td>${esc(c?c.company:"—")}</td><td>$${q.fob}</td><td>$${q.cif}</td>
+   <td class="${left<0?"bad":left<=2?"warn":""}">${q.valid}${left<0?" 已过期":" 剩"+left+"天"}</td>
+   <td><button class="btn plain sm" data-delq="${i}">删</button></td></tr>`;}).join("")}</table>`
+  :`<p class="meta">还没有报价记录。去「工具-报价计算」算一次，选上客户就会记在这里。</p>`;},
+ el=>{el.querySelectorAll("[data-delq]").forEach(b=>b.onclick=()=>{
+   const qs=store.get("quotes",[]);qs.splice(+b.dataset.delq,1);store.set("quotes",qs);openFeat(FEATS.find(f=>f.name==="报价历史").id);});});
+/* 11-14 模板生成（写明模板） */
+const custPick=(id)=>`<label>选客户<select id="${id}">${custOpts()}</select></label>`;
+feat("话术模板","✉️","开发信生成","模板+规则生成，不装 AI",custPick("ceCust")+`
+ <label style="margin-top:8px">主推规格<input id="ceSize" value="315/80R22.5 / 12R22.5"></label>
+ <div class="row" style="margin-top:10px"><button class="btn" id="ceGo">生成开发信</button></div>${tplOut("ceOut")}`,
+ el=>{el.querySelector("#ceGo").onclick=()=>{const c=customers.find(x=>x.id==el.querySelector("#ceCust").value)||{};
+  showTpl(el.querySelector("#ceOut"),
+`Subject: Truck tyre supply for ${c.company||"your company"} — ${el.querySelector("#ceSize").value}
+
+Hi ${c.contact||"there"},
+
+We supply truck and bus tyres (${el.querySelector("#ceSize").value}) to distributors and fleets in ${c.country||"your market"}. Mixed-container loading is available, and we can quote FOB / CFR / CIF with a clear validity date.
+
+If you share the sizes and quantity you usually order, I will send a quotation the same day — no obligation.
+
+Best regards`);};});
+feat("话术模板","💬","询盘回复草稿","模板生成，三件套缺啥问啥",`
+ <label>客户询盘<textarea id="irText" placeholder="粘贴询盘原文"></textarea></label>
+ <div class="row" style="margin-top:10px"><button class="btn" id="irGo">生成回复草稿</button></div>${tplOut("irOut")}`,
+ el=>{el.querySelector("#irGo").onclick=()=>{const t=el.querySelector("#irText").value;
+  const sizes=findSizes(t),hasQty=/\d+\s*(pcs|pieces|units|条|containers?|40HQ|40GP|20GP)/i.test(t);
+  const port=(t.match(/(?:to|port of|destination[: ]+)\s*([A-Z][a-zA-Z ]{2,20})/)||[])[1]||"";
+  const missing=[!sizes.length&&"the exact tyre sizes",!hasQty&&"the quantity",!port&&"the destination port"].filter(Boolean);
+  showTpl(el.querySelector("#irOut"),missing.length?
+`Hi, thanks for your inquiry.
+
+To give you an exact price, could you confirm ${missing.join(", ")}? Once I have these, I will send the quotation the same day.
+
+Best regards`:
+`Hi, thanks for your inquiry on ${sizes.join(", ")} to ${port.trim()}.
+
+I am preparing the quotation now and will send it today with price validity and loading details.
+
+Best regards`);};});
+feat("客户管理","🔎","客户背调卡","公开信息搜索入口，不编数据",custPick("ddCust")+`
+ <div class="row" style="margin-top:10px" id="ddLinks"></div>
+ <p class="note">只给公开搜索入口，查到什么以对方公开页面为准，这里不生成背调结论。</p>`,
+ el=>{const render=()=>{const c=customers.find(x=>x.id==el.querySelector("#ddCust").value)||{};
+   const q=encodeURIComponent((c.company||"")+" "+(c.country||""));
+   el.querySelector("#ddLinks").innerHTML=
+    linkBtn("https://www.google.com/search?q="+q,"Google 搜公司")+
+    linkBtn("https://www.linkedin.com/search/results/companies/?keywords="+encodeURIComponent(c.company||""),"LinkedIn 公司")+
+    linkBtn("https://www.google.com/search?q="+q+"+import+customs+data","海关数据线索")+
+    linkBtn("https://www.facebook.com/search/pages?q="+encodeURIComponent(c.company||""),"Facebook 主页");};
+  el.querySelector("#ddCust").onchange=render;render();});
+feat("话术模板","🤝","谈判话术库","贵 / 再想想 / 竞品便宜",`
+ <div class="row">${["太贵了","再想想","竞品更便宜","要更长账期"].map((s,i)=>`<button class="chip" data-neg="${i}">${s}</button>`).join("")}</div>${tplOut("negOut")}`,
+ el=>{const T=[
+`I understand price matters. Our quote includes [certificate / mixed loading / validity] which the cheaper offer may not. If you can increase the quantity to a full container, I can rework the unit price. What target price works on your side?`,
+`Of course, take your time. The quotation is valid until [date] because freight changes weekly. If anything is unclear — sizes, loading, payment — tell me and I will clarify today.`,
+`Thanks for telling me. Please check whether their price includes the same certificate, tyre weight and warranty. If you share their specification, I will compare item by item and see where I can match.`,
+`For a first order we work with 30% deposit and balance against B/L copy. After the first container, we can discuss better terms based on the payment record.`];
+  el.querySelectorAll("[data-neg]").forEach(b=>b.onclick=()=>showTpl(el.querySelector("#negOut"),T[+b.dataset.neg]));});
+/* 15-16 地图市场信息 + 新市场推荐 */
+const CERT_RULES={"Nigeria":"SONCAP 认证（出口前须办）","Saudi Arabia":"SASO / SABER 平台注册","Brazil":"INMETRO 认证",
+"United Arab Emirates":"GCC 认证","Kenya":"KEBS PVoC 预检","Tanzania":"TBS PVoC 预检","Uganda":"UNBS PVoC 预检",
+"Ghana":"GSA 认证","Egypt":"GOEIC 工厂注册","Algeria":"进口许可证 + 质量证书","Morocco":"CMIM 认证（部分产品）",
+"India":"BIS 认证（轮胎在强制目录）","Indonesia":"SNI 认证","Malaysia":"SIRIM 认证（部分轮胎）",
+"Philippines":"ICC 认证","Vietnam":"CR 认证（部分轮胎）","Mexico":"NOM 认证","Colombia":"进口登记 + 技术法规",
+"South Africa":"NRCS 强制规范","Ethiopia":"ECAE 认证","Pakistan":"PSQCA 认证","Bangladesh":"BSTI 认证",
+"Russia":"EAC 认证","Ukraine":"UA 认证","Turkey":"TSE 认证","United States of America":"DOT 标识",
+"European Union":"ECE 认证","United Kingdom":"UKCA 标识","Australia":"ADR 标准","Japan":"JIS 标准"};
+(function(){const _show=showCountryPanel;
+ showCountryPanel=function(en,list){_show(en,list);
+   const cert=CERT_RULES[en];
+   $("#mapPanel").insertAdjacentHTML("beforeend",
+    `<p class="note">市场信息：${cert?("证书要求——"+esc(cert)+"（已知规则，办之前再核最新要求）"):"暂无已核实的证书规则数据，不编，成交前查目的国官方要求。"}</p>`);};})();
+feat("地图市场","🧭","新市场推荐","无客户国家，按证书门槛标注依据",()=>{
+ const have=new Set(customers.map(c=>custCountry(c)).filter(Boolean));
+ const rows=Object.entries(CERT_RULES).filter(([en])=>!have.has(en));
+ return `<p class="note" style="margin-top:0">依据：这些国家有明确证书规则、且你还没有客户。证书齐了就是护城河；没依据的国家不标推荐。</p>
+ <table><tr><th>国家</th><th>证书门槛</th></tr>
+ ${rows.map(([en,cert])=>{const zh=(MAP_C.find(c=>c[0]===en)||[])[1]||"";
+  return `<tr><td>${esc(zh)} ${esc(en)}</td><td>${esc(cert)}</td></tr>`;}).join("")}</table>`;});
+/* 17 全局搜索 18 备份强化 19 PWA 20 双语 */
+(function(){
+ const home=$("#view-home");
+ home.insertAdjacentHTML("afterbegin",`<div class="card" style="margin-bottom:12px">
+  <input id="globalSearch" placeholder="🔍 全局搜索：客户 / 工具 / 功能" style="margin:0">
+  <div id="globalOut"></div></div>`);
+ $("#globalSearch").oninput=e=>{const q=e.target.value.trim().toLowerCase(),out=$("#globalOut");
+   if(!q){out.innerHTML="";return;}
+   const cs=customers.filter(c=>[c.company,c.country,c.contact,c.note,c.tags].join(" ").toLowerCase().includes(q)).slice(0,5);
+   const ts=TOOLS.filter(t=>(t.name+t.desc).toLowerCase().includes(q));
+   const fs=FEATS.filter(f=>(f.name+f.desc+f.group).toLowerCase().includes(q)).slice(0,8);
+   out.innerHTML=(cs.map(c=>`<button class="mapcust" data-gcust="${c.id}"><span><b>${esc(c.company)}</b></span><span class="meta">${esc(c.country||"")} · ${esc(c.stage)}</span></button>`).join("")+
+    ts.map(t=>`<button class="mapcust" data-gtool="${t.id}"><span>${t.ic} <b>${t.name}</b></span><span class="meta">工具</span></button>`).join("")+
+    fs.map(f=>`<button class="mapcust" data-gfeat="${f.id}"><span>${f.ic} <b>${f.name}</b></span><span class="meta">${f.group}</span></button>`).join(""))||
+    `<p class="meta" style="margin:8px 0 0">没搜到，换个词试试。</p>`;
+   out.querySelectorAll("[data-gcust]").forEach(b=>b.onclick=()=>jumpToCust(+b.dataset.gcust));
+   out.querySelectorAll("[data-gtool]").forEach(b=>b.onclick=()=>show("tools",b.dataset.gtool));
+   out.querySelectorAll("[data-gfeat]").forEach(b=>b.onclick=()=>{show("more");openFeat(b.dataset.gfeat);});};
+})();
+feat("系统","💾","数据备份与恢复","全量导出/导入；真云同步边界写明",`
+ <p class="note" style="margin-top:0">边界：这是静态页、没有后端账号，做不了真云同步。能做的是全量备份文件：导出一份 JSON，存网盘/发自己邮箱，换设备导入恢复。</p>
+ <div class="row"><button class="btn" id="bkOut">导出全量备份</button>
+ <label class="btn ghost" style="cursor:pointer">导入恢复<input type="file" id="bkIn" accept=".json" hidden></label></div>
+ <p class="meta" id="bkNote"></p>`,
+ el=>{const note=el.querySelector("#bkNote");
+  const last=store.get("lastBackup","");
+  note.textContent=last?("上次备份："+last):"还没备份过，建议现在导一份。";
+  el.querySelector("#bkOut").onclick=()=>{const data={customers};
+    Object.keys(localStorage).filter(k=>k.startsWith("ztt_")).forEach(k=>data[k]=localStorage.getItem(k));
+    dl("zero-to-trade-backup-"+todayStr()+".json",JSON.stringify(data,null,2),"application/json");
+    store.set("lastBackup",todayStr());note.textContent="上次备份："+todayStr();toast("全量备份已导出");};
+  el.querySelector("#bkIn").onchange=e=>{const f=e.target.files[0];if(!f)return;
+    f.text().then(t=>{const data=JSON.parse(t);
+      if(Array.isArray(data.customers)){customers=data.customers;save();}
+      Object.entries(data).forEach(([k,v])=>{if(k.startsWith("ztt_"))localStorage.setItem(k,v);});
+      renderCrm();toast("已恢复备份");}).catch(()=>toast("导入失败：不是备份文件"));};});
+(function(){ /* PWA + 双语 + 深色/字号入口在系统区 */
+ const head=document.head;
+ head.insertAdjacentHTML("beforeend",`<link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">`);
+ if("serviceWorker" in navigator&&location.protocol==="https:")
+   navigator.serviceWorker.register("sw.js").catch(()=>{});
+ const gh=document.querySelector("header .gh");
+ gh.insertAdjacentHTML("beforebegin",`<button class="gh" id="langBtn" style="background:none;cursor:pointer;font:inherit">EN</button>`);
+ const I18N={"工作台":"Home","工具":"Tools","客户":"Customers","地图":"Map","更多":"More",
+  "AI 外贸工作台":"AI Trade Workbench","今日待跟进":"Due today","销售漏斗":"Sales funnel",
+  "快捷工具":"Quick tools","常用 App":"Apps","客户地图":"Customer map"};
+ let lang=store.get("lang","zh");
+ const apply=()=>{document.querySelectorAll("nav.tabs button,header h1,#view-home h2,#view-map h2").forEach(el=>{
+    el.childNodes.forEach(n=>{if(n.nodeType===3){const t=n.textContent.trim();
+      if(lang==="en"&&I18N[t])n.textContent=n.textContent.replace(t,I18N[t]);
+      if(lang==="zh"){const zh=Object.keys(I18N).find(k=>I18N[k]===t);if(zh)n.textContent=n.textContent.replace(t,zh);}}});});
+   $("#langBtn").textContent=lang==="en"?"中文":"EN";};
+ $("#langBtn").onclick=()=>{lang=lang==="en"?"zh":"en";store.set("lang",lang);apply();};
+ if(lang==="en")setTimeout(apply,300);
+})();
+
 renderCrm();
 </script>
 </body>
