@@ -1336,6 +1336,315 @@ feat("系统","💾","数据备份与恢复","全量导出/导入；真云同步
  if(lang==="en")setTimeout(apply,300);
 })();
 
+/* ============ 第二批 30 条 ============ */
+const searchFeat=(group,ic,name,desc,links)=>feat(group,ic,name,desc,`
+ <label>关键词<input id="sfQ" placeholder="如 truck tyre importer Kenya"></label>
+ <div class="row" style="margin-top:10px" id="sfLinks"></div>`,
+ el=>{const render=()=>{const q=encodeURIComponent(el.querySelector("#sfQ").value||"truck tyre importer");
+   el.querySelector("#sfLinks").innerHTML=links(q);};
+  el.querySelector("#sfQ").oninput=render;render();});
+searchFeat("获客","📒","海关数据查询入口","公开海关数据站搜索入口，不编数据",q=>
+ linkBtn("https://www.google.com/search?q="+q+"+customs+import+data","Google 海关线索")+
+ linkBtn("https://www.importyeti.com/search?q="+q,"ImportYeti")+
+ linkBtn("https://www.volza.com/p/search?q="+q,"Volza"));
+feat("获客","🎴","展会名片录入","拍照存图+手填；浏览器 OCR 视设备支持",`
+ <label>名片照片<input type="file" id="cardImg" accept="image/*"></label>
+ <div id="cardPreview" style="margin:8px 0"></div>
+ <div class="grid"><label>公司<input id="cardCompany"></label><label>国家<input id="cardCountry"></label>
+ <label>联系人<input id="cardContact"></label><label>邮箱/WhatsApp<input id="cardChannel"></label></div>
+ <div class="row" style="margin-top:10px"><button class="btn" id="cardSave">存为客户</button>
+ <span class="meta" id="ocrNote"></span></div>`,
+ el=>{let imgData="";
+  el.querySelector("#ocrNote").textContent=("TextDetector" in window)?
+   "这台设备支持浏览器 OCR，选图后自动试识别。":"这台浏览器不支持 OCR，拍照存图后手填下面四项。";
+  el.querySelector("#cardImg").onchange=async e=>{const f=e.target.files[0];if(!f)return;
+   imgData=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f);});
+   el.querySelector("#cardPreview").innerHTML=`<img src="${imgData}" style="max-width:100%;border-radius:12px">`;
+   if("TextDetector" in window){try{const bmp=await createImageBitmap(f);
+     const texts=await new TextDetector().detect(bmp);
+     const all=texts.map(t=>t.rawValue).join("\n");
+     const email=(all.match(/[\w.+-]+@[\w-]+\.[\w.]+/)||[])[0]||"";
+     el.querySelector("#cardChannel").value=email;
+     el.querySelector("#cardCompany").value=all.split("\n")[0]||"";
+     toast("OCR 识别完成，核对后再存");}catch(err){toast("OCR 没识别出来，手填吧");}}};
+  el.querySelector("#cardSave").onclick=()=>{const company=el.querySelector("#cardCompany").value.trim();
+   if(!company){toast("先填公司名");return;}
+   customers.unshift({id:Date.now(),company,country:el.querySelector("#cardCountry").value.trim(),
+    contact:el.querySelector("#cardContact").value.trim(),channel:el.querySelector("#cardChannel").value.trim(),
+    stage:"新线索",next:todayStr(2),source:"展会名片",note:"展会名片录入",
+    log:[{t:todayStr(),text:"展会名片建档"+(imgData?"（照片已存本机）":"")}]});
+   if(imgData){const imgs=store.get("cardImgs",{});imgs[customers[0].id]=imgData;store.set("cardImgs",imgs);}
+   save();renderCrm();toast("名片已存为客户");};});
+searchFeat("获客","🕵️","竞品经销商挖掘入口","搜竞品品牌+经销商，公开入口",q=>
+ linkBtn("https://www.google.com/search?q="+q+"+distributor+dealer","Google 经销商")+
+ linkBtn("https://www.facebook.com/search/pages?q="+q,"Facebook 主页")+
+ linkBtn("https://www.linkedin.com/search/results/companies/?keywords="+q,"LinkedIn 公司"));
+feat("获客","💼","领英建联话术","模板生成，连接备注 200 字内",custPick("liCust")+`
+ <div class="row" style="margin-top:10px"><button class="btn" id="liGo">生成话术</button></div>${tplOut("liOut")}`,
+ el=>{el.querySelector("#liGo").onclick=()=>{const c=customers.find(x=>x.id==el.querySelector("#liCust").value)||{};
+  showTpl(el.querySelector("#liOut"),
+`连接备注（200字内）：
+Hi ${c.contact||"there"}, I supply truck tyres to distributors in ${c.country||"your market"} and would like to connect. Happy to share sizes, loading and price validity whenever useful.
+
+通过后首条私信：
+Thanks for connecting. We currently supply 315/80R22.5 and 12R22.5 with mixed-container loading. If you share your usual sizes and quantity, I can send a quotation the same day.`);};});
+feat("获客","🔍","谷歌搜索指令生成器","site:/intitle: 指令拼装",`
+ <div class="grid"><label>产品词<input id="gsProd" value="truck tyre"></label>
+ <label>国家/城市<input id="gsPlace" value="Kenya"></label>
+ <label>客户类型<select id="gsType"><option>importer</option><option>distributor</option><option>wholesaler</option><option>fleet</option></select></label></div>
+ <div class="row" style="margin-top:10px"><button class="btn" id="gsGo">生成指令</button></div>${tplOut("gsOut")}`,
+ el=>{el.querySelector("#gsGo").onclick=()=>{const p=el.querySelector("#gsProd").value,
+   pl=el.querySelector("#gsPlace").value,t=el.querySelector("#gsType").value;
+  const cmds=[`"${p}" ${t} ${pl} contact email`,`intitle:${t} "${p}" ${pl}`,
+   `"${p}" ${pl} "WhatsApp"`,`site:facebook.com "${p}" ${pl}`,`site:linkedin.com/company "${p}" ${pl}`,
+   `"${p}" ${t} ${pl} -alibaba -made-in-china`];
+  el.querySelector("#gsOut").innerHTML=cmds.map(c=>`<div class="row" style="justify-content:space-between;margin:6px 0">
+   <code style="word-break:break-all">${esc(c)}</code>
+   ${linkBtn("https://www.google.com/search?q="+encodeURIComponent(c),"去搜")}</div>`).join("");};});
+/* 沟通 */
+const TZ={"Kenya":"Africa/Nairobi","Tanzania":"Africa/Dar_es_Salaam","Uganda":"Africa/Kampala","Nigeria":"Africa/Lagos",
+"Ghana":"Africa/Accra","Saudi Arabia":"Asia/Riyadh","United Arab Emirates":"Asia/Dubai","Brazil":"America/Sao_Paulo",
+"Mexico":"America/Mexico_City","Vietnam":"Asia/Ho_Chi_Minh","India":"Asia/Kolkata","Pakistan":"Asia/Karachi",
+"Indonesia":"Asia/Jakarta","Malaysia":"Asia/Kuala_Lumpur","Philippines":"Asia/Manila","Thailand":"Asia/Bangkok",
+"South Africa":"Africa/Johannesburg","Egypt":"Africa/Cairo","Turkey":"Europe/Istanbul","Russia":"Europe/Moscow",
+"United States of America":"America/New_York","United Kingdom":"Europe/London","Germany":"Europe/Berlin",
+"Australia":"Australia/Sydney","Japan":"Asia/Tokyo","South Korea":"Asia/Seoul","China":"Asia/Shanghai"};
+feat("沟通","🕐","客户时区时钟","当地几点，适不适合发消息",()=>{
+ const rows=customers.filter(c=>TZ[custCountry(c)]);
+ return rows.length?`<table><tr><th>客户</th><th>当地时间</th><th>建议</th></tr>${rows.map(c=>{
+  const now=new Date(new Date().toLocaleString("en-US",{timeZone:TZ[custCountry(c)]}));
+  const h=now.getHours(),ok=h>=9&&h<18,edge=h>=7&&h<21;
+  return `<tr><td>${esc(c.company)}</td><td>${String(h).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}</td>
+  <td class="${ok?"ok":edge?"warn":"bad"}">${ok?"工作时间，可发":edge?"边缘时段，慎发":"夜里，别发"}</td></tr>`;}).join("")}</table>
+  <p class="note">只列了时区已知的客户国家；周五中东、周日欧美休息也要避开。</p>`
+ :`<p class="meta">客户国家不在已知时区表里。</p>`;});
+const HOLIDAYS={"Kenya":[["01-01","元旦"],["05-01","劳动节"],["06-01","自治日"],["10-20","英雄日"],["12-12","独立日"],["12-25","圣诞"],["12-26","节礼日"]],
+"Nigeria":[["01-01","元旦"],["05-01","劳动节"],["06-12","民主日"],["10-01","独立日"],["12-25","圣诞"],["12-26","节礼日"]],
+"Saudi Arabia":[["09-23","国庆日"]],"United Arab Emirates":[["12-02","国庆日"],["01-01","元旦"]],
+"Brazil":[["01-01","元旦"],["04-21","独立先驱日"],["05-01","劳动节"],["09-07","独立日"],["11-02","亡灵节"],["12-25","圣诞"]],
+"Mexico":[["01-01","元旦"],["05-01","劳动节"],["09-16","独立日"],["12-25","圣诞"]],
+"Vietnam":[["01-01","元旦"],["04-30","统一日"],["05-01","劳动节"],["09-02","国庆日"]],
+"India":[["01-26","共和国日"],["08-15","独立日"],["10-02","甘地诞辰"],["12-25","圣诞"]],
+"South Africa":[["01-01","元旦"],["04-27","自由日"],["12-16","和解日"],["12-25","圣诞"]],
+"United States of America":[["01-01","元旦"],["07-04","独立日"],["12-25","圣诞"]],
+"Germany":[["01-01","元旦"],["05-01","劳动节"],["10-03","统一日"],["12-25","圣诞"],["12-26","节礼日"]]};
+feat("沟通","🎉","客户国家节假日","主要市场固定节日，宗教节日每年变",()=>{
+ const soon=[];const today=new Date(todayStr());
+ customers.forEach(c=>{const en=custCountry(c);(HOLIDAYS[en]||[]).forEach(([md,name])=>{
+   let d=new Date(today.getFullYear()+"-"+md);if(d<today)d=new Date((today.getFullYear()+1)+"-"+md);
+   const diff=Math.round((d-today)/864e5);
+   if(diff<=30)soon.push({c,name,diff,date:d.toISOString().slice(0,10)});});});
+ soon.sort((a,b)=>a.diff-b.diff);
+ return (soon.length?soon.map(s=>`<p style="margin:6px 0"><b>${esc(s.c.company)}</b> ${esc(s.name)} ${s.date}（${s.diff} 天后）</p>`).join("")
+  :`<p class="meta">未来 30 天客户国家没有已录固定节日。</p>`)+
+ `<p class="note">只录固定日期节日；斋月、开斋节、复活节等每年变动的没录，不编日期，重要客户提前查当年日历。</p>`;});
+feat("沟通","🔁","跟进节奏模板","1/3/7/15 天自动排",custPick("fuCust")+`
+ <div class="row" style="margin-top:10px"><button class="btn" id="fuGo">排跟进计划</button></div>${tplOut("fuOut")}`,
+ el=>{el.querySelector("#fuGo").onclick=()=>{const c=customers.find(x=>x.id==el.querySelector("#fuCust").value);
+  if(!c)return;const plan=[[1,"发报价/资料，确认收到"],[3,"问规格数量是否确认"],[7,"补一个新信息点（运价/库存）再问"],[15,"最后一次轻提醒，给台阶"]];
+  c.log=c.log||[];plan.forEach(([d,text])=>c.log.push({t:todayStr(),text:`跟进计划 ${todayStr(d)}：${text}`}));
+  c.next=todayStr(1);save();renderCrm();
+  el.querySelector("#fuOut").innerHTML=`<p class="verdict">已给 ${esc(c.company)} 排好：</p>`+
+   plan.map(([d,text])=>`<p style="margin:5px 0">${todayStr(d)}（${d} 天后）${text}</p>`).join("")+
+   `<p class="note">下次跟进已设为明天，计划写进了跟进记录。</p>`;};});
+feat("沟通","👁️","邮件打开追踪说明","静态页做不了真追踪，说明替代法",`
+ <p style="margin:0">真追踪要在邮件里埋追踪像素、再有服务器收打开记录——这个静态工作台没有后端，做不了，不装。</p>
+ <p>替代法：①用带已读回执的邮箱服务发关键邮件；②邮件末尾放一个只有对方会点的问题（回复即信号）；③WhatsApp 蓝勾比邮件追踪更可靠，重要报价双通道发。</p>`);
+feat("沟通","🌐","多语言问候生成","英/西/葡/法/阿/俄问候模板",`
+ <label>客户名<input id="grName" placeholder="如 Ahmed"></label>
+ <div class="row" style="margin-top:10px"><button class="btn" id="grGo">生成问候</button></div>${tplOut("grOut")}`,
+ el=>{el.querySelector("#grGo").onclick=()=>{const n=el.querySelector("#grName").value||"there";
+  showTpl(el.querySelector("#grOut"),
+`English: Hi ${n}, hope you are well. Following up on the truck tyre quotation — any update on your side?
+Español: Hola ${n}, espero que esté bien. Le escribo por la cotización de neumáticos para camión, ¿alguna novedad?
+Português: Olá ${n}, espero que esteja bem. Sobre a cotação de pneus de caminhão, alguma novidade?
+Français: Bonjour ${n}, j'espère que vous allez bien. Je reviens vers vous au sujet du devis de pneus poids lourds.
+العربية: مرحبا ${n}، أتمنى أن تكون بخير. أتابع معك بخصوص عرض أسعار إطارات الشاحنات.
+Русский: Здравствуйте, ${n}! Возвращаюсь к вопросу о коммерческом предложении на грузовые шины.`);};});
+/* 报价订单 */
+feat("报价成交","🚢","运费摊算","手填运费摊到每条，不编运价",`
+ <div class="grid"><label>整票运费（美元）<input id="frTotal" type="number" value="2800"></label>
+ <label>数量（条）<input id="frQty" type="number" value="300"></label>
+ <label>运费报价日期<input id="frDate" type="date" value="${todayStr()}"></label>
+ <label>航线<input id="frRoute" placeholder="如 Ningbo → Mombasa"></label></div>
+ <div class="row" style="margin-top:10px"><button class="btn" id="frGo">摊算</button></div>${tplOut("frOut")}`,
+ el=>{el.querySelector("#frGo").onclick=()=>{const total=+el.querySelector("#frTotal").value,
+   qty=+el.querySelector("#frQty").value,date=el.querySelector("#frDate").value;
+   const age=Math.round((new Date(todayStr())-new Date(date))/864e5);
+   el.querySelector("#frOut").innerHTML=qty>0?
+   `<p class="verdict">每条摊运费 $${fmt(total/qty)}（整票 $${total} ÷ ${qty} 条）。</p>
+    <p class="note">运费是手填的（${esc(el.querySelector("#frRoute").value||"未填航线")}，报价日 ${date}${age>7?`，已 ${age} 天，过期风险高，重新询价`:""}）。这里不提供运价数据，不编。</p>`
+   :`<p class="verdict bad">数量要大于 0。</p>`;};});
+searchFeat("报价成交","🧾","关税查询入口","跳官方/公开税率站",q=>
+ linkBtn("https://www.google.com/search?q="+q+"+import+duty+tariff+401120","Google 查关税")+
+ linkBtn("https://hts.usitc.gov/","美国 HTS 官方")+
+ linkBtn("https://trade.ec.europa.eu/access-to-markets/en/home","欧盟 Access2Markets"));
+feat("报价成交","💳","付款方式风险卡","定金/见单/信用证/OA 风险排序",`
+ <table><tr><th>方式</th><th>风险</th><th>要点</th></tr>
+ <tr><td>100% 预付</td><td class="ok">最低</td><td>新客户小单首选</td></tr>
+ <tr><td>30% 定金+见提单副本付尾款</td><td class="warn">中</td><td>货已上船，尾款不到货压港，弃货损失算清再接</td></tr>
+ <tr><td>即期信用证</td><td class="warn">中</td><td>单证不符就扣款，软条款先审</td></tr>
+ <tr><td>远期信用证</td><td class="bad">高</td><td>等于赊账，算资金占用和汇率</td></tr>
+ <tr><td>OA 赊销</td><td class="bad">最高</td><td>无抵押，只给老客户小额</td></tr></table>
+ <p class="note">新客户先小单预付建立记录，再谈账期；任何方式先算弃货损失。</p>`);
+feat("订单履约","📊","订单进度条","下单→生产→装柜→出运→到港",custPick("opCust")+`
+ <label style="margin-top:8px">当前节点<select id="opStage">
+ ${["已下单","生产中","待装柜","已装柜","已出运","在途","已到港","已交付"].map(s=>`<option>${s}</option>`).join("")}</select></label>
+ <div class="row" style="margin-top:10px"><button class="btn" id="opSave">保存进度</button></div>${tplOut("opOut")}`,
+ el=>{const stages=["已下单","生产中","待装柜","已装柜","已出运","在途","已到港","已交付"];
+  const render=()=>{const c=customers.find(x=>x.id==el.querySelector("#opCust").value);
+   const cur=c?stages.indexOf(c.orderStage||"已下单"):0;
+   el.querySelector("#opStage").value=stages[Math.max(0,cur)];
+   el.querySelector("#opOut").innerHTML=`<div class="funnel">${stages.map((s,i)=>
+    `<div class="frow"><span>${s}</span><div class="bar"><i style="width:${i<=cur?100:0}%"></i></div><b>${i===cur?"←":""}</b></div>`).join("")}</div>`;};
+  el.querySelector("#opCust").onchange=render;render();
+  el.querySelector("#opSave").onclick=()=>{const c=customers.find(x=>x.id==el.querySelector("#opCust").value);
+   if(!c)return;c.orderStage=el.querySelector("#opStage").value;
+   c.log=c.log||[];c.log.push({t:todayStr(),text:"订单进度："+c.orderStage});
+   save();renderCrm();render();toast("进度已保存");};});
+feat("订单履约","🗂️","单证清单","按付款方式勾选，存本机",`
+ <label>付款方式<select id="docPay"><option>TT 定金+尾款</option><option>信用证</option><option>托收</option></select></label>
+ <div id="docList" style="margin-top:10px"></div>`,
+ el=>{const DOCS={"TT 定金+尾款":["形式发票 PI","商业发票","装箱单","提单","产地证","保险单（CIF 时）"],
+  "信用证":["信用证正本核对","汇票","商业发票","装箱单","全套正本提单","保险单","产地证","装船通知"],
+  "托收":["托收指示","汇票","商业发票","装箱单","提单","产地证"]};
+  const render=()=>{const pay=el.querySelector("#docPay").value;
+   const done=store.get("docs_"+pay,{});
+   el.querySelector("#docList").innerHTML=DOCS[pay].map(d=>
+    `<label style="display:block;margin:7px 0;font-size:14px;color:var(--ink)">
+     <input type="checkbox" data-doc="${esc(d)}" ${done[d]?"checked":""} style="width:auto;margin-right:8px">${esc(d)}</label>`).join("");
+   el.querySelectorAll("[data-doc]").forEach(cb=>cb.onchange=()=>{done[cb.dataset.doc]=cb.checked;
+     store.set("docs_"+pay,done);});};
+  el.querySelector("#docPay").onchange=render;render();});
+/* 复盘 */
+feat("复盘","📅","月度报表","本月建档/跟进/成交统计",()=>{
+ const ym=todayStr().slice(0,7);
+ const logs=customers.flatMap(c=>(c.log||[]).filter(l=>l.t.startsWith(ym)).map(l=>({c,l})));
+ const won=customers.filter(c=>c.stage==="已成交");
+ return `<table>
+ <tr><td>本月跟进记录</td><td>${logs.length} 条</td></tr>
+ <tr><td>本月有跟进的客户</td><td>${new Set(logs.map(x=>x.c.id)).size} 个</td></tr>
+ <tr><td>客户总数 / 已成交</td><td>${customers.length} / ${won.length}</td></tr>
+ <tr><td>本月报价</td><td>${store.get("quotes",[]).filter(q=>q.t.startsWith(ym)).length} 次</td></tr></table>
+ <p class="note">按本机记录统计，记录越全报表越准。</p>`;});
+feat("复盘","🔻","转化漏斗","各阶段人数和转化率",()=>{
+ const counts=STAGES.map(s=>customers.filter(c=>c.stage===s).length);
+ const total=Math.max(1,customers.length);
+ return `<table><tr><th>阶段</th><th>人数</th><th>占总数</th></tr>
+ ${STAGES.map((s,i)=>`<tr><td>${s}</td><td>${counts[i]}</td><td>${fmt(counts[i]/total*100,0)}%</td></tr>`).join("")}</table>
+ <p class="note">成交率 = 已成交 ÷ 总客户 = ${fmt(counts[4]/total*100,0)}%。样本小的时候别拿它当行业水平。</p>`;});
+feat("复盘","🏆","国家排行榜","客户数按国家排",()=>{
+ const by={};customers.forEach(c=>{const en=custCountry(c)||c.country||"未填";by[en]=(by[en]||0)+1;});
+ const rows=Object.entries(by).sort((a,b)=>b[1]-a[1]);
+ return `<table><tr><th>国家</th><th>客户数</th></tr>
+ ${rows.map(([k,n])=>`<tr><td>${esc((MAP_C.find(c=>c[0]===k)||[])[1]||k)} ${esc(k)}</td><td>${n}</td></tr>`).join("")}</table>`;});
+feat("复盘","📉","丢单原因统计","已流失客户原因分布",()=>{
+ const lost=customers.filter(c=>c.stage==="已流失");
+ const by={};lost.forEach(c=>{const r=c.lostreason||"未填原因";by[r]=(by[r]||0)+1;});
+ return lost.length?`<table><tr><th>原因</th><th>单数</th></tr>
+  ${Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<tr><td>${esc(k)}</td><td>${n}</td></tr>`).join("")}</table>
+  <p class="note">在客户编辑里填「丢单原因」，这里才统计得准。</p>`
+ :`<p class="meta">还没有已流失客户。</p>`;});
+/* 工具箱 */
+feat("工具箱","📐","单位换算","长度/重量/体积/温度",`
+ <div class="grid"><label>数值<input id="ucVal" type="number" value="100"></label>
+ <label>换算<select id="ucType">
+ <option value="inch">英寸 → 毫米</option><option value="mm">毫米 → 英寸</option>
+ <option value="lb">磅 → 公斤</option><option value="kg">公斤 → 磅</option>
+ <option value="cbm">立方米 → 立方英尺</option><option value="psi">PSI → bar</option>
+ <option value="f">华氏 → 摄氏</option></select></label></div>
+ <div class="row" style="margin-top:10px"><button class="btn" id="ucGo">换算</button></div>${tplOut("ucOut")}`,
+ el=>{el.querySelector("#ucGo").onclick=()=>{const v=+el.querySelector("#ucVal").value,
+   t=el.querySelector("#ucType").value;
+   const R={inch:[v*25.4,"mm"],mm:[v/25.4,"inch"],lb:[v*0.453592,"kg"],kg:[v/0.453592,"lb"],
+    cbm:[v*35.3147,"ft³"],psi:[v*0.0689476,"bar"],f:[(v-32)*5/9,"°C"]}[t];
+   el.querySelector("#ucOut").innerHTML=`<p class="verdict">${v} = ${fmt(R[0],3)} ${R[1]}</p>`;};});
+feat("工具箱","🛞","轮胎规格速查","常用规格宽/外径表",()=>{
+ const rows=[...Object.entries(INCH_SIZES).map(([k,v])=>[k,v[0],v[1]]),
+  ...COMMON_METRIC.map(k=>{const d=dimensions(k);return[k,d[0],d[1]];})];
+ return `<table><tr><th>规格</th><th>宽 mm</th><th>外径 mm</th></tr>
+ ${rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("")}</table>`;});
+feat("工具箱","⚓","港口代码查询","常用目的港 UN/LOCODE",()=>{
+ const PORTS=[["Mombasa","肯尼亚","KEMBA"],["Dar es Salaam","坦桑尼亚","TZDAR"],["Lagos (Apapa)","尼日利亚","NGAPP"],
+ ["Tema","加纳","GHTEM"],["Abidjan","科特迪瓦","CIABJ"],["Dakar","塞内加尔","SNDKR"],["Durban","南非","ZADUR"],
+ ["Jeddah","沙特","SAJED"],["Dammam","沙特","SADMM"],["Jebel Ali","阿联酋","AEJEA"],["Hamad (Doha)","卡塔尔","QAHMD"],
+ ["Santos","巴西","BRSSZ"],["Manzanillo","墨西哥","MXZLO"],["Callao","秘鲁","PECLL"],["Valparaiso","智利","CLVAP"],
+ ["Buenos Aires","阿根廷","ARBUE"],["Karachi","巴基斯坦","PKKHI"],["Chattogram","孟加拉","BDCGP"],
+ ["Colombo","斯里兰卡","LKCMB"],["Haiphong","越南","VNHPH"],["Cat Lai","越南","VNSGN"],["Laem Chabang","泰国","THLCH"],
+ ["Port Klang","马来西亚","MYPKG"],["Jakarta","印尼","IDJKT"],["Manila","菲律宾","PHMNL"],["Alexandria","埃及","EGALY"],
+ ["Casablanca","摩洛哥","MACAS"],["Algiers","阿尔及利亚","DZALG"],["Istanbul (Ambarli)","土耳其","TRAMR"],
+ ["Ningbo","中国","CNNGB"],["Shanghai","中国","CNSHA"],["Shenzhen","中国","CNSZX"],["Guangzhou","中国","CNCAN"]];
+ return `<label>搜港口<input id="portQ" placeholder="如 Mombasa / 肯尼亚"></label><div id="portOut" style="margin-top:8px"></div>`;
+},el=>{const PORTS=[["Mombasa","肯尼亚","KEMBA"],["Dar es Salaam","坦桑尼亚","TZDAR"],["Lagos (Apapa)","尼日利亚","NGAPP"],
+ ["Tema","加纳","GHTEM"],["Abidjan","科特迪瓦","CIABJ"],["Dakar","塞内加尔","SNDKR"],["Durban","南非","ZADUR"],
+ ["Jeddah","沙特","SAJED"],["Dammam","沙特","SADMM"],["Jebel Ali","阿联酋","AEJEA"],["Hamad (Doha)","卡塔尔","QAHMD"],
+ ["Santos","巴西","BRSSZ"],["Manzanillo","墨西哥","MXZLO"],["Callao","秘鲁","PECLL"],["Valparaiso","智利","CLVAP"],
+ ["Buenos Aires","阿根廷","ARBUE"],["Karachi","巴基斯坦","PKKHI"],["Chattogram","孟加拉","BDCGP"],
+ ["Colombo","斯里兰卡","LKCMB"],["Haiphong","越南","VNHPH"],["Cat Lai","越南","VNSGN"],["Laem Chabang","泰国","THLCH"],
+ ["Port Klang","马来西亚","MYPKG"],["Jakarta","印尼","IDJKT"],["Manila","菲律宾","PHMNL"],["Alexandria","埃及","EGALY"],
+ ["Casablanca","摩洛哥","MACAS"],["Algiers","阿尔及利亚","DZALG"],["Istanbul (Ambarli)","土耳其","TRAMR"],
+ ["Ningbo","中国","CNNGB"],["Shanghai","中国","CNSHA"],["Shenzhen","中国","CNSZX"]];
+ const render=()=>{const q=(el.querySelector("#portQ").value||"").toLowerCase();
+  const rows=PORTS.filter(p=>!q||p.join(" ").toLowerCase().includes(q));
+  el.querySelector("#portOut").innerHTML=`<table><tr><th>港口</th><th>国家</th><th>代码</th></tr>
+   ${rows.map(p=>`<tr><td>${p[0]}</td><td>${p[1]}</td><td>${p[2]}</td></tr>`).join("")}</table>`;};
+ el.querySelector("#portQ").oninput=render;render();});
+feat("工具箱","🧱","集装箱规格表","内径/柜门/限重",()=>{
+ return `<table><tr><th>柜型</th><th>内径 mm</th><th>柜门 mm</th><th>限重 kg</th></tr>
+ ${Object.entries(BOXES).map(([k,b])=>`<tr><td>${k}</td><td>${b.L}×${b.W}×${b.H}</td>
+ <td>${b.doorW}×${b.doorH}</td><td>${b.payload.toLocaleString()}</td></tr>`).join("")}</table>
+ <p class="note">通用规格，各船公司略有差异，装大件前核承运人数据。</p>`;});
+feat("工具箱","🏷️","唛头生成","Shipping mark 文本生成",`
+ <div class="grid"><label>收货人缩写<input id="mkName" placeholder="如 KILIMA"></label>
+ <label>目的港<input id="mkPort" placeholder="如 MOMBASA"></label>
+ <label>件数<input id="mkQty" type="number" value="300"></label>
+ <label>毛重 kg<input id="mkGw" type="number" value="18600"></label></div>
+ <div class="row" style="margin-top:10px"><button class="btn" id="mkGo">生成唛头</button></div>${tplOut("mkOut")}`,
+ el=>{el.querySelector("#mkGo").onclick=()=>{const g=id=>el.querySelector(id).value;
+  showTpl(el.querySelector("#mkOut"),
+`${g("#mkName").toUpperCase()}
+${g("#mkPort").toUpperCase()}
+C/NO. 1-${g("#mkQty")}
+QTY: ${g("#mkQty")} PCS
+G.W.: ${g("#mkGw")} KGS
+MADE IN CHINA`);};});
+/* 增长 */
+feat("增长","🔗","分享链接","带参数分享工作台",`
+ <p class="note" style="margin-top:0">链接带来源参数，别人打开就是工作台；参数不含你的客户数据。</p>
+ ${tplOut("shareOut")}`,
+ el=>{const url=location.origin+location.pathname+"?from=share";
+  el.querySelector("#shareOut").innerHTML=`<textarea readonly>${esc(url)}</textarea>
+  <div class="row" style="margin-top:8px"><button class="btn ghost sm" id="shareCopy">复制链接</button>
+  <a class="btn ghost sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(url)}">发到 WhatsApp</a></div>`;
+  el.querySelector("#shareCopy").onclick=()=>copyText(url);});
+feat("增长","📖","使用教程","三分钟上手",`
+ <p><b>1. 工作台</b>：看今日待跟进和沉睡客户，先回逾期的。</p>
+ <p><b>2. 工具</b>：报价先算退税后成本，装柜别拿几何数当承诺，询盘三件套不全不报价。</p>
+ <p><b>3. 客户</b>：每个客户记阶段和下次跟进日期，聊完点「记跟进」。</p>
+ <p><b>4. 地图</b>：鼠标移到国家看客户分布，红色逾期先处理。</p>
+ <p><b>5. 更多</b>：话术、复盘、工具箱都在二级菜单。数据只存本机，记得定期导出备份。</p>`);
+feat("增长","🆕","更新日志","版本记录",`
+ <p><b>v1.5</b> 六批功能：工具箱二级菜单、话术库、复盘报表、深色模式、离线缓存。</p>
+ <p><b>v1.4</b> 地图换真实国界（Natural Earth），175 个国家。</p>
+ <p><b>v1.3</b> App 跳转接入：WhatsApp/FB/IG/邮件预填话术。</p>
+ <p><b>v1.2</b> AI 外贸工作台上线：报价/装柜/规格/HS/询盘/买家排序+CRM。</p>
+ <p><b>v1.1</b> README 新定位，砍讲不清的卖点。</p>
+ <p><b>v1.0</b> zero-to-trade CLI 9 个命令，98 个测试。</p>`);
+feat("增长","💌","反馈入口","邮件反馈，不收个人信息",`
+ <p class="note" style="margin-top:0">反馈走 GitHub Issues 或邮件，只写问题本身，别附客户资料。</p>
+ <div class="row">${linkBtn("https://github.com/Lukus6/zero-to-trade/issues","GitHub Issues")}
+ <a class="btn ghost sm" href="mailto:?subject=${encodeURIComponent("zero-to-trade 反馈")}">写邮件</a></div>`);
+feat("增长","💎","付费版规划","只搭架子，不收款",`
+ <table><tr><th>层级</th><th>规划</th></tr>
+ <tr><td>免费版（现在）</td><td>全部工具+本机 CRM，数据只存自己设备</td></tr>
+ <tr><td>付费版（规划）</td><td>云同步、多人协作、退税率/关税数据更新、邮件追踪</td></tr></table>
+ <p class="note">现在没有付费版、没有收款入口。真做之前先验证有人愿意付钱。</p>`);
+feat("增长","🛡️","数据安全说明","数据存哪、怎么删",`
+ <p><b>存哪</b>：客户、报价、记录全存你这台设备的浏览器 localStorage，不上传服务器。</p>
+ <p><b>谁能看</b>：能打开这台设备浏览器的人。共用电脑请用无痕窗口或及时导出后清空。</p>
+ <p><b>怎么删</b>：浏览器设置里清本站数据，或在「客户」页逐个删；备份文件自己保管。</p>
+ <p><b>示例数据</b>：全部虚构，恢复示例会覆盖当前列表，操作前先导出备份。</p>`);
+
 renderCrm();
 </script>
 </body>
