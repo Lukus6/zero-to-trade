@@ -54,6 +54,8 @@
 
 它能看懂买家平时的写法：`3 x 40 HC`、`CNF`、`LC at sight`、`TT 30/70`、`315/80 r22.5`、规格后面的载重指数（`152/148M`、`160K`），还有买家点名的认证（SONCAP、INMETRO、GCC、SASO、ECE/E-mark、DOT 等），认证名和 `match` 硬门槛用的是同一套写法。"22.5 tires" 不会被当成数量。
 
+加 `--profile data/profile.example.json` 还会把买家点名的认证和你 profile 里有的认证对一遍，缺哪个在报价前就打印出来，免得给进不去的市场白报价；`--json` 里对应字段是 `certificate_gap`。
+
 ## quote：从 EXW 算到 CIF，以及还价后还剩多少利润
 
     $ python -m tradekit quote --exw 118 --qty 240 --inland 350 --port-fees 420 --freight 4200 --insurance 0.003
@@ -156,6 +158,10 @@ initialize、tools/list 和每个工具各调一次，逐行打印 ok/FAIL，
 询盘抽取：24 条按买家口吻写的询盘，共 103 个标注值，精确率 1.00，召回率 0.99。这些在写抽取用的正则时也用过，所以这算训练集成绩，不是留出集成绩。唯一漏掉的是没写数量的 "40 feet container"。
 
 `eval/llm_extract.py` 里有一个可选的 LLM 步骤：模型填字段，返回的每个值都必须能在原文里找到，找不到就丢弃。在最初 20 条询盘上它没比正则强（详见 [eval/RESULTS.md](eval/RESULTS.md)），所以默认关闭。
+
+## 退出码
+
+`0` 正常跑完。`1` 只来自 `mcp --self-check` 有步骤失败。`2` 输入或用法有问题：文件不存在、JSON 不合法、缺字段、数字超范围、参数写错。报错是一行写到 stderr，不抛 traceback，脚本可以按退出码分支。
 
 ## 测试
 

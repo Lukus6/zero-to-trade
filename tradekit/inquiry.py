@@ -142,16 +142,42 @@ def extract(text):
     return out
 
 
-def check(text):
+def _norm_cert(name):
+    n = str(name).strip().upper().replace("_", "-")
+    return "ECE" if n in ("E-MARK", "E MARK", "EMARK") else n
+
+
+def certificate_gap(text, profile):
+    """Certificates the buyer names vs the ones the seller profile holds.
+
+    Same canonical names match uses for its hard gate, so a gap here is
+    the same gap that would filter the buyer out there. Profile certs
+    are normalised (case, E-mark -> ECE); unknown names pass through
+    upper-cased rather than being dropped silently.
+    """
+    required = extract(text).get("certificates", [])
+    held = []
+    for c in (profile or {}).get("certs", []):
+        n = _norm_cert(c)
+        if n not in held:
+            held.append(n)
+    return {"required": required, "held": held,
+            "missing": [c for c in required if c not in held]}
+
+
+def check(text, profile=None):
     fields = extract(text)
     missing = [k for k in WEIGHTS if k not in fields]
     score = sum(w for k, w in WEIGHTS.items() if k in fields)
-    return {
+    out = {
         "score": score,
         "fields": fields,
         "missing": missing,
         "follow_up": [QUESTIONS[k] for k in missing],
     }
+    if profile is not None:
+        out["certificate_gap"] = certificate_gap(text, profile)
+    return out
 
 
 def reply_draft(text, name="there"):

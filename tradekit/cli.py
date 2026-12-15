@@ -3,7 +3,7 @@ import argparse
 import json
 import sys
 
-from . import buyers, hs, inquiry, load, mcp, pi, query, quote, sizes
+from . import __version__, buyers, hs, inquiry, load, mcp, pi, query, quote, sizes
 
 
 def _json(path):
@@ -33,13 +33,21 @@ def cmd_match(a):
 
 def cmd_inquiry(a):
     text = open(a.file, encoding="utf-8").read() if a.file else sys.stdin.read()
-    r = inquiry.check(text)
+    profile = _json(a.profile) if a.profile else None
+    r = inquiry.check(text, profile=profile)
     if a.json:
         print(json.dumps(r, indent=2, ensure_ascii=False))
         return
     print(f"score {r['score']}/100")
     for k, v in r["fields"].items():
         print(f"  {k:<10} {', '.join(v) if isinstance(v, list) else v}")
+    gap = r.get("certificate_gap")
+    if gap and gap["missing"]:
+        print("certificate gap: buyer needs " + ", ".join(gap["missing"]) +
+              ", profile holds " + (", ".join(gap["held"]) or "none") +
+              " -- quoting will not fix this")
+    elif gap and gap["required"]:
+        print("certificates ok: " + ", ".join(gap["required"]))
     if r["missing"]:
         print("missing: " + ", ".join(r["missing"]))
         print("\n" + inquiry.reply_draft(text))
@@ -158,6 +166,8 @@ def cmd_pi(a):
 
 def main(argv=None):
     p = argparse.ArgumentParser(prog="tradekit")
+    p.add_argument("--version", action="version",
+                   version=f"tradekit {__version__}")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     m = sub.add_parser("match", help="rank buyers for your company profile")
@@ -171,6 +181,9 @@ def main(argv=None):
     q = sub.add_parser("inquiry", help="score an inquiry and draft follow-up questions")
     q.add_argument("file", nargs="?")
     q.add_argument("--json", action="store_true")
+    q.add_argument("--profile",
+                   help="seller profile JSON; warn if the buyer names a "
+                        "certificate the profile does not hold")
     q.set_defaults(fn=cmd_inquiry)
 
     c = sub.add_parser("quote", help="EXW/FOB/CFR/CIF ladder, or profit on a counter-offer")

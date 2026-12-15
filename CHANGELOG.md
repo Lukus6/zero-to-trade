@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.7.0 - 2026-12-15
+
+`inquiry --profile profile.json` now compares the certificates the
+buyer names against the ones the profile holds and prints the gap
+before you quote ("buyer needs INMETRO, profile holds GCC, SONCAP,
+DOT"); `--json` carries it as `certificate_gap`. Same canonical names
+as the `match` hard gate, E-mark in a profile counts as ECE.
+`tradekit --version` added, exit codes documented in the README
+(0 ok, 1 MCP self-check failed, 2 bad input or usage), and a test
+keeps the package version and the top changelog entry in step.
+SECURITY.md states the MCP boundary in one place. 8 new tests,
+98 total.
+
 ## 0.6.0 - 2026-12-14
 
 New `query` command: SQL analytics over buyers/inquiries JSON in

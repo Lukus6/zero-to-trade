@@ -75,6 +75,11 @@ after a size (`152/148M`, `160K`), and certificates the buyer names
 the same names `match` uses for its certificate gate. "22.5 tires" is
 not read as a quantity.
 
+Pass `--profile data/profile.example.json` and it also compares the
+certificates the buyer names against the ones your profile holds,
+printing the gap before you spend time quoting a market you cannot
+enter. `--json` carries the same check as `certificate_gap`.
+
 ## quote: EXW to CIF, and what a counter-offer leaves you
 
     $ python -m tradekit quote --exw 118 --qty 240 --inland 350 --port-fees 420 --freight 4200 --insurance 0.003
@@ -222,6 +227,13 @@ There is an optional LLM pass in `eval/llm_extract.py`: the model fills
 fields, then every value it returns has to be found in the original text
 or it is thrown away. On the original 20 inquiries it did not beat the regex
 (details in [eval/RESULTS.md](eval/RESULTS.md)), so it stays off.
+
+## Exit codes
+
+`0` the command ran. `1` only from `mcp --self-check`, when a step
+failed. `2` bad input or bad usage: missing file, invalid JSON,
+missing field, out-of-range number, wrong arguments. Errors are one
+line on stderr, no traceback, so scripts can branch on the code.
 
 ## Tests
 
