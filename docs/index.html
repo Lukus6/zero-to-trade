@@ -1645,6 +1645,295 @@ feat("增长","🛡️","数据安全说明","数据存哪、怎么删",`
  <p><b>怎么删</b>：浏览器设置里清本站数据，或在「客户」页逐个删；备份文件自己保管。</p>
  <p><b>示例数据</b>：全部虚构，恢复示例会覆盖当前列表，操作前先导出备份。</p>`);
 
+/* ============ 第三批 30 条 ============ */
+feat("客户管理","🏷️","客户标签","按标签筛客户",()=>{
+ const tags={};customers.forEach(c=>String(c.tags||"").split(/[,，]/).filter(Boolean)
+  .forEach(t=>{t=t.trim();tags[t]=(tags[t]||0)+1;}));
+ return Object.keys(tags).length?Object.entries(tags).map(([t,n])=>
+  `<button class="chip" data-tag="${esc(t)}">${esc(t)}（${n}）</button>`).join(" ")+tplOut("tagOut")
+  :`<p class="meta">还没有标签。在客户编辑里填「标签」，逗号分隔。</p>`;},
+ el=>{el.querySelectorAll("[data-tag]").forEach(b=>b.onclick=()=>{
+  const list=customers.filter(c=>String(c.tags||"").includes(b.dataset.tag));
+  el.querySelector("#tagOut").innerHTML=list.map(c=>
+   `<button class="mapcust" data-jump="${c.id}"><span><b>${esc(c.company)}</b></span><span class="meta">${esc(c.stage)}</span></button>`).join("");
+  el.querySelectorAll("[data-jump]").forEach(x=>x.onclick=()=>jumpToCust(+x.dataset.jump));});});
+feat("客户管理","👤","关键人记录","拍板的人单独记",()=>{
+ const rows=customers.filter(c=>c.keyperson);
+ return rows.length?`<table><tr><th>客户</th><th>关键人</th></tr>
+  ${rows.map(c=>`<tr><td>${esc(c.company)}</td><td>${esc(c.keyperson)}</td></tr>`).join("")}</table>`
+  :`<p class="meta">还没记关键人。在客户编辑里填「关键人」——拍板的人和对接的人常常不是同一个。</p>`;});
+feat("客户管理","🎂","生日纪念日提醒","未来 30 天生日客户",()=>{
+ const today=new Date(todayStr());const rows=[];
+ customers.forEach(c=>{if(!c.birthday)return;
+  let d=new Date(today.getFullYear()+c.birthday.slice(4));
+  if(d<today)d=new Date((today.getFullYear()+1)+c.birthday.slice(4));
+  const diff=Math.round((d-today)/864e5);if(diff<=30)rows.push({c,diff});});
+ rows.sort((a,b)=>a.diff-b.diff);
+ return rows.length?rows.map(r=>`<p style="margin:6px 0">🎂 <b>${esc(r.c.company)}</b> ${r.diff===0?"就是今天":r.diff+" 天后"}（${esc(r.c.birthday.slice(5))}）</p>`).join("")
+  :`<p class="meta">未来 30 天没有客户生日。在客户编辑里填生日，这里提前提醒。</p>`;});
+feat("客户管理","⭐","客户信用评级","好/中/差分布",()=>{
+ const by={好:0,中:0,差:0,未评:0};
+ customers.forEach(c=>by[c.credit||"未评"]=(by[c.credit||"未评"]||0)+1);
+ return `<table>${Object.entries(by).map(([k,n])=>`<tr><td>信用${k}</td><td>${n} 个</td></tr>`).join("")}</table>
+ <p class="note">评级在客户编辑里选。信用差的先款后货，不给账期。</p>`;});
+feat("客户管理","🚫","黑名单","标记后单独列出",()=>{
+ const rows=customers.filter(c=>c.blacklist);
+ return rows.length?rows.map(c=>`<button class="mapcust" data-jump="${c.id}"><span><b>${esc(c.company)}</b></span>
+  <span class="pill over">黑名单</span></button>`).join("")
+  :`<p class="meta">黑名单是空的。客户编辑里选「黑名单」即可标记，卡片上会标红。</p>`;},
+ el=>{el.querySelectorAll("[data-jump]").forEach(x=>x.onclick=()=>jumpToCust(+x.dataset.jump));});
+feat("报价成交","💱","多币种报价","美元价换欧元/英镑/迪拉姆等",`
+ <div class="grid"><label>美元单价<input id="mcUsd" type="number" value="210"></label>
+ <label>目标币种<select id="mcCur"><option>EUR</option><option>GBP</option><option>AED</option><option>SAR</option><option>CNY</option></select></label></div>
+ <div class="row" style="margin-top:10px"><button class="btn" id="mcGo">换算（公开汇率）</button></div>${tplOut("mcOut")}`,
+ el=>{el.querySelector("#mcGo").onclick=async()=>{const usd=+el.querySelector("#mcUsd").value,
+   cur=el.querySelector("#mcCur").value,out=el.querySelector("#mcOut");
+  try{const j=await(await fetch("https://api.frankfurter.app/latest?from=USD&to="+cur)).json();
+   out.innerHTML=`<p class="verdict">$${usd} ≈ ${fmt(usd*j.rates[cur])} ${cur}</p>
+   <p class="note">汇率 ${j.date}，Frankfurter 公开接口。报价单上写清币种和有效期。</p>`;}
+  catch(e){out.innerHTML=`<p class="verdict bad">汇率接口拉不到，稍后再试或手填汇率换算。</p>`;}};});
+feat("报价成交","🪜","阶梯价表","数量越大单价越低",`
+ <div class="grid"><label>基准单价 $<input id="tpBase" type="number" value="210"></label>
+ <label>每档降幅 %<input id="tpCut" type="number" value="2"></label></div>
+ <div class="row" style="margin-top:10px"><button class="btn" id="tpGo">生成阶梯价</button></div>${tplOut("tpOut")}`,
+ el=>{el.querySelector("#tpGo").onclick=()=>{const base=+el.querySelector("#tpBase").value,
+   cut=+el.querySelector("#tpCut").value/100;
+  const tiers=[[100,0],[300,1],[600,2],[1200,3]];
+  el.querySelector("#tpOut").innerHTML=`<table><tr><th>数量≥</th><th>单价</th></tr>
+   ${tiers.map(([q,i])=>`<tr><td>${q} 条</td><td>$${fmt(base*Math.pow(1-cut,i))}</td></tr>`).join("")}</table>
+   <p class="note">降幅自己定，生成前先算利润红线，别阶梯到亏本。</p>`;};});
+feat("报价成交","🥊","竞品价记录","记下竞品报价，下次对标",`
+ <div class="grid"><label>竞品/品牌<input id="cpName" placeholder="如 某品牌"></label>
+ <label>规格<input id="cpSize" value="315/80R22.5"></label>
+ <label>价格 $<input id="cpPrice" type="number"></label>
+ <label>市场<input id="cpMarket" placeholder="如 Kenya"></label></div>
+ <div class="row" style="margin-top:10px"><button class="btn" id="cpSave">记录</button></div><div id="cpList" style="margin-top:10px"></div>`,
+ el=>{const render=()=>{const rows=store.get("compPrices",[]);
+   el.querySelector("#cpList").innerHTML=rows.length?`<table><tr><th>日期</th><th>竞品</th><th>规格</th><th>价格</th><th>市场</th></tr>
+    ${rows.map(r=>`<tr><td>${r.t}</td><td>${esc(r.name)}</td><td>${esc(r.size)}</td><td>$${r.price}</td><td>${esc(r.market)}</td></tr>`).join("")}</table>`
+    :`<p class="meta">还没记录。听到竞品价就记一条，带日期。</p>`;};
+  render();
+  el.querySelector("#cpSave").onclick=()=>{const g=id=>el.querySelector(id).value.trim();
+   if(!g("#cpName")||!g("#cpPrice")){toast("竞品和价格必填");return;}
+   store.set("compPrices",[{t:todayStr(),name:g("#cpName"),size:g("#cpSize"),
+    price:+g("#cpPrice"),market:g("#cpMarket")},...store.get("compPrices",[])]);
+   render();toast("已记录");};});
+feat("报价成交","⏳","报价有效期倒计时","快过期先提醒",()=>{
+ const qs=store.get("quotes",[]).map(q=>({...q,left:Math.round((new Date(q.valid)-new Date(todayStr()))/864e5)}))
+  .filter(q=>q.left<=7).sort((a,b)=>a.left-b.left);
+ return qs.length?qs.map(q=>{const c=customers.find(x=>String(x.id)===String(q.cust));
+  return `<p style="margin:6px 0"><b>${esc(c?c.company:"未记客户")}</b> CIF $${q.cif}，
+  <span class="${q.left<0?"bad":"warn"}">${q.left<0?"已过期 "+(-q.left)+" 天":"剩 "+q.left+" 天"}</span></p>`;}).join("")
+  :`<p class="meta">没有 7 天内到期的报价。</p>`;});
+feat("报价成交","🍰","成本拆解图","报价成本构成条形图",`
+ <div class="grid"><label>退税后成本 ¥<input id="cbNet" type="number" value="1280"></label>
+ <label>内陆+港杂摊销 ¥<input id="cbInland" type="number" value="30"></label>
+ <label>海运摊销 ¥<input id="cbFreight" type="number" value="67"></label>
+ <label>利润 ¥<input id="cbProfit" type="number" value="80"></label></div>
+ <div class="row" style="margin-top:10px"><button class="btn" id="cbGo">拆解</button></div>${tplOut("cbOut")}`,
+ el=>{el.querySelector("#cbGo").onclick=()=>{const g=id=>+el.querySelector(id).value||0;
+  const parts=[["退税后成本",g("#cbNet")],["内陆+港杂",g("#cbInland")],["海运",g("#cbFreight")],["利润",g("#cbProfit")]];
+  const total=parts.reduce((s,p)=>s+p[1],0)||1;
+  el.querySelector("#cbOut").innerHTML=`<div class="funnel">${parts.map(([k,v])=>
+   `<div class="frow"><span>${k}</span><div class="bar"><i style="width:${v/total*100}%"></i></div><b>${fmt(v/total*100,0)}%</b></div>`).join("")}</div>
+   <p class="note">合计 ¥${fmt(total,0)}/条。利润占比太低时，先动数量和运费，别先降价。</p>`;};});
+feat("订单履约","📸","生产进度照片墙","本地存图，压缩后存",`
+ <label>上传照片<input type="file" id="pwImg" accept="image/*" multiple></label>
+ <p class="note">照片压缩到宽 800px 后存本机浏览器，存多了占空间，定期清。</p>
+ <div id="pwGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-top:8px"></div>
+ <div class="row" style="margin-top:8px"><button class="btn plain sm" id="pwClear">清空照片墙</button></div>`,
+ el=>{const render=()=>{const imgs=store.get("photoWall",[]);
+   el.querySelector("#pwGrid").innerHTML=imgs.map(i=>`<img src="${i}" style="width:100%;border-radius:10px">`).join("")||
+    `<p class="meta">还没有照片。</p>`;};
+  render();
+  el.querySelector("#pwClear").onclick=()=>{store.set("photoWall",[]);render();};
+  el.querySelector("#pwImg").onchange=async e=>{for(const f of e.target.files){
+    const bmp=await createImageBitmap(f);const scale=Math.min(1,800/bmp.width);
+    const cv=document.createElement("canvas");cv.width=bmp.width*scale;cv.height=bmp.height*scale;
+    cv.getContext("2d").drawImage(bmp,0,0,cv.width,cv.height);
+    const imgs=store.get("photoWall",[]);imgs.unshift(cv.toDataURL("image/jpeg",0.75));
+    store.set("photoWall",imgs.slice(0,24));}render();toast("照片已存本机");};});
+feat("订单履约","🚢","订舱信息卡","船名航次/截关/ETD 记录",custPick("bkCust")+`
+ <div class="grid" style="margin-top:8px"><label>船名航次<input id="bkVessel"></label>
+ <label>截关日<input id="bkCut" type="date"></label><label>ETD<input id="bkEtd" type="date"></label>
+ <label>ETA<input id="bkEta" type="date"></label></div>
+ <div class="row" style="margin-top:10px"><button class="btn" id="bkSave">保存订舱</button></div>${tplOut("bkOut")}`,
+ el=>{el.querySelector("#bkSave").onclick=()=>{const c=customers.find(x=>x.id==el.querySelector("#bkCust").value);
+  if(!c)return;const g=id=>el.querySelector(id).value;
+  c.booking={vessel:g("#bkVessel"),cut:g("#bkCut"),etd:g("#bkEtd"),eta:g("#bkEta")};
+  c.log=c.log||[];c.log.push({t:todayStr(),text:`订舱 ${c.booking.vessel} ETD ${c.booking.etd} ETA ${c.booking.eta}`});
+  save();renderCrm();toast("订舱已保存");};});
+feat("订单履约","⚓","到港提醒","ETA 临近提醒",()=>{
+ const rows=customers.filter(c=>c.booking&&c.booking.eta)
+  .map(c=>({c,left:Math.round((new Date(c.booking.eta)-new Date(todayStr()))/864e5)}))
+  .sort((a,b)=>a.left-b.left);
+ return rows.length?rows.map(r=>`<p style="margin:6px 0"><b>${esc(r.c.company)}</b> ETA ${r.c.booking.eta}
+  <span class="${r.left<0?"bad":r.left<=5?"warn":""}">${r.left<0?"已到港 "+(-r.left)+" 天":r.left+" 天后到港"}</span></p>`).join("")
+  :`<p class="meta">还没有订舱记录。先在「订舱信息卡」填 ETA。</p>`;});
+feat("话术模板","💸","尾款催收话术","模板生成，分温和/正式",custPick("colCust")+`
+ <div class="row" style="margin-top:10px"><button class="btn" id="colGo">生成催收话术</button></div>${tplOut("colOut")}`,
+ el=>{el.querySelector("#colGo").onclick=()=>{const c=customers.find(x=>x.id==el.querySelector("#colCust").value)||{};
+  showTpl(el.querySelector("#colOut"),
+`温和版：
+Hi ${c.contact||"there"}, the vessel has sailed and the B/L copy was sent on [date]. Could you arrange the balance payment this week so we can release the original documents in time?
+
+正式版：
+Dear ${c.contact||"Sir/Madam"}, this is a reminder that the balance for invoice [No.] is due against the B/L copy already provided. Please arrange payment by [date] to avoid demurrage at destination. Kindly share the payment slip once done.`);};});
+feat("订单履约","🛠️","售后问题登记","登记+状态跟踪",`
+ <div class="grid"><label>客户<select id="asCust">${custOpts()}</select></label>
+ <label>问题<input id="asIssue" placeholder="如 胎侧鼓包 2 条"></label></div>
+ <div class="row" style="margin-top:10px"><button class="btn" id="asSave">登记</button></div><div id="asList" style="margin-top:10px"></div>`,
+ el=>{const render=()=>{const rows=store.get("afterSales",[]);
+   el.querySelector("#asList").innerHTML=rows.length?rows.map((r,i)=>
+    `<div class="row" style="justify-content:space-between;margin:6px 0">
+     <span>${r.t} <b>${esc(r.company)}</b> ${esc(r.issue)}</span>
+     <button class="chip${r.done?" on":""}" data-as="${i}">${r.done?"已处理":"待处理"}</button></div>`).join("")
+    :`<p class="meta">还没有售后登记。</p>`;
+   el.querySelectorAll("[data-as]").forEach(b=>b.onclick=()=>{rows[+b.dataset.as].done=!rows[+b.dataset.as].done;
+     store.set("afterSales",rows);render();});};
+  render();
+  el.querySelector("#asSave").onclick=()=>{const c=customers.find(x=>x.id==el.querySelector("#asCust").value);
+   const issue=el.querySelector("#asIssue").value.trim();if(!issue){toast("先写问题");return;}
+   store.set("afterSales",[{t:todayStr(),company:c?c.company:"",issue,done:false},...store.get("afterSales",[])]);
+   render();toast("已登记");};});
+searchFeat("市场信息","📈","汇率走势入口","公开汇率站入口",q=>
+ linkBtn("https://api.frankfurter.app/latest?from=USD&to=CNY","Frankfurter 实时")+
+ linkBtn("https://www.google.com/search?q=USD+CNY+exchange+rate+chart","Google 走势图"));
+searchFeat("市场信息","🌊","海运指数入口","SCFI 等公开入口",q=>
+ linkBtn("https://www.sse.net.cn/","上海航运交易所")+
+ linkBtn("https://www.google.com/search?q=SCFI+container+freight+index","Google 搜 SCFI"));
+searchFeat("市场信息","🎪","展会日历入口","轮胎/汽配展公开入口",q=>
+ linkBtn("https://www.google.com/search?q="+q+"+tyre+exhibition+2026","Google 搜展会")+
+ linkBtn("https://www.automechanika.com/","Automechanika"));
+searchFeat("市场信息","📜","政策变动入口","关税/认证政策公开入口",q=>
+ linkBtn("https://www.google.com/search?q="+q+"+tariff+policy+change","Google 搜政策")+
+ linkBtn("https://trade.ec.europa.eu/access-to-markets/en/home","欧盟贸易政策"));
+feat("市场信息","🎊","节日营销日历","主要节日提前准备话术",()=>{
+ const FEST=[["01-01","元旦"],["02-14","情人节"],["05-01","劳动节"],["10-01","中国国庆（工厂放假）"],
+  ["11-11","双十一"],["11-26","感恩节（约）"],["12-25","圣诞"],["12-31","跨年"]];
+ const today=new Date(todayStr());
+ return FEST.map(([md,name])=>{let d=new Date(today.getFullYear()+"-"+md);
+   if(d<today)d=new Date((today.getFullYear()+1)+"-"+md);
+   const diff=Math.round((d-today)/864e5);
+   return {name,diff,date:d.toISOString().slice(0,10)};}).sort((a,b)=>a.diff-b.diff)
+  .map(f=>`<p style="margin:6px 0"><b>${f.name}</b> ${f.date}（${f.diff} 天后）${f.diff<=21?" — 现在准备祝福/促销话术":""}</p>`).join("")+
+ `<p class="note">斋月、开斋节、春节每年日期不同，没写死，提前查当年日历。</p>`;});
+feat("沟通","🎙️","语音记跟进","浏览器语音识别，不支持写明",custPick("vcCust")+`
+ <div class="row" style="margin-top:10px"><button class="btn" id="vcGo">开始说话</button>
+ <span class="meta" id="vcNote"></span></div>${tplOut("vcOut")}`,
+ el=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  el.querySelector("#vcNote").textContent=SR?"说完自动转文字并记到客户跟进。":
+   "这台浏览器不支持语音识别（Chrome 支持），先用打字记跟进。";
+  el.querySelector("#vcGo").onclick=()=>{if(!SR){toast("浏览器不支持语音识别");return;}
+   const rec=new SR();rec.lang="zh-CN";rec.interimResults=false;
+   rec.onresult=e=>{const text=e.results[0][0].transcript;
+     const c=customers.find(x=>x.id==el.querySelector("#vcCust").value);
+     if(c){c.log=c.log||[];c.log.push({t:todayStr(),text:"语音跟进："+text});
+       if(!c.next||c.next<=todayStr())c.next=todayStr(3);save();renderCrm();}
+     el.querySelector("#vcOut").innerHTML=`<p class="verdict">已记录：${esc(text)}</p>`;};
+   rec.onerror=()=>toast("没听清，再试一次");rec.start();toast("正在听，说吧");};});
+feat("话术模板","⚡","快捷短语库","常用句一键复制，可增删",`
+ <div class="row"><input id="qpNew" placeholder="加一句常用话" style="flex:1;margin:0">
+ <button class="btn" id="qpAdd">添加</button></div><div id="qpList" style="margin-top:10px"></div>`,
+ el=>{const DEF=["Thanks for your inquiry. I will send the quotation today.",
+   "Price valid for 7 days due to freight changes.","Mixed container loading is available.",
+   "30% deposit, balance against B/L copy.","Please confirm sizes, quantity and destination port."];
+  const render=()=>{const rows=store.get("quickPhrases",DEF);
+   el.querySelector("#qpList").innerHTML=rows.map((r,i)=>
+    `<div class="row" style="justify-content:space-between;margin:6px 0">
+     <span style="flex:1">${esc(r)}</span>
+     <button class="btn ghost sm" data-qpc="${i}">复制</button>
+     <button class="btn plain sm" data-qpd="${i}">删</button></div>`).join("");
+   el.querySelectorAll("[data-qpc]").forEach(b=>b.onclick=()=>copyText(rows[+b.dataset.qpc]));
+   el.querySelectorAll("[data-qpd]").forEach(b=>b.onclick=()=>{rows.splice(+b.dataset.qpd,1);
+     store.set("quickPhrases",rows);render();});};
+  render();
+  el.querySelector("#qpAdd").onclick=()=>{const v=el.querySelector("#qpNew").value.trim();if(!v)return;
+   store.set("quickPhrases",[v,...store.get("quickPhrases",DEF)]);render();};});
+feat("话术模板","✍️","英文签名生成","填信息生成邮件签名",`
+ <div class="grid"><label>姓名<input id="sgName" placeholder="如 Jason"></label>
+ <label>职位<input id="sgTitle" placeholder="Sales Manager"></label>
+ <label>公司<input id="sgCo" placeholder="Your Company Ltd"></label>
+ <label>邮箱<input id="sgMail" placeholder="sales@example.com"></label>
+ <label>WhatsApp<input id="sgWa" placeholder="+86 ..."></label></div>
+ <div class="row" style="margin-top:10px"><button class="btn" id="sgGo">生成签名</button></div>${tplOut("sgOut")}`,
+ el=>{el.querySelector("#sgGo").onclick=()=>{const g=id=>el.querySelector(id).value.trim();
+  showTpl(el.querySelector("#sgOut"),
+`Best regards,
+${g("#sgName")} | ${g("#sgTitle")}
+${g("#sgCo")}
+Email: ${g("#sgMail")}${g("#sgWa")?"\nWhatsApp: "+g("#sgWa"):""}`);};});
+feat("增长","📇","电子名片二维码","生成名片文本+二维码图",`
+ <div class="grid"><label>姓名<input id="vcName"></label><label>公司<input id="vcCo"></label>
+ <label>电话/WhatsApp<input id="vcTel"></label><label>邮箱<input id="vcMail"></label></div>
+ <div class="row" style="margin-top:10px"><button class="btn" id="vcGen">生成名片</button></div>${tplOut("vcCardOut")}`,
+ el=>{el.querySelector("#vcGen").onclick=()=>{const g=id=>el.querySelector(id).value.trim();
+  const vcard=`BEGIN:VCARD\nVERSION:3.0\nFN:${g("#vcName")}\nORG:${g("#vcCo")}\nTEL:${g("#vcTel")}\nEMAIL:${g("#vcMail")}\nEND:VCARD`;
+  el.querySelector("#vcCardOut").innerHTML=
+   `<img alt="名片二维码" style="width:180px;border-radius:12px" src="https://api.qrserver.com/v1/create-qr-code/?size=360x360&data=${encodeURIComponent(vcard)}">
+    <p class="note">二维码由公开接口生成（需要联网），扫码存联系人。信息只在你填的字段里。</p>
+    <div class="row"><button class="btn ghost sm" id="vcCopy">复制名片文本</button></div>`;
+  el.querySelector("#vcCopy").onclick=()=>copyText(vcard);};});
+feat("效率","✅","待办清单","本机待办，勾完划掉",`
+ <div class="row"><input id="tdNew" placeholder="加一件待办" style="flex:1;margin:0">
+ <button class="btn" id="tdAdd">添加</button></div><div id="tdList" style="margin-top:10px"></div>`,
+ el=>{const render=()=>{const rows=store.get("todos",[]);
+   el.querySelector("#tdList").innerHTML=rows.length?rows.map((r,i)=>
+    `<label style="display:block;margin:7px 0;font-size:14.5px;color:var(--ink)">
+     <input type="checkbox" data-td="${i}" ${r.done?"checked":""} style="width:auto;margin-right:8px">
+     <span style="${r.done?"text-decoration:line-through;color:var(--muted)":""}">${esc(r.text)}</span></label>`).join("")
+    :`<p class="meta">待办是空的。</p>`;
+   el.querySelectorAll("[data-td]").forEach(cb=>cb.onchange=()=>{rows[+cb.dataset.td].done=cb.checked;
+     store.set("todos",rows);render();});};
+  render();
+  el.querySelector("#tdAdd").onclick=()=>{const v=el.querySelector("#tdNew").value.trim();if(!v)return;
+   store.set("todos",[{text:v,done:false},...store.get("todos",[])]);render();};});
+feat("系统","🌙","深色模式","护眼深色切换",`
+ <div class="row"><button class="btn" id="darkBtn">切换深色/浅色</button></div>
+ <p class="note">选择记在本机，下次打开保持。</p>`,
+ el=>{el.querySelector("#darkBtn").onclick=()=>{document.body.classList.toggle("dark");
+   store.set("dark",document.body.classList.contains("dark"));};});
+feat("系统","🔠","字体大小调节","标准/大/特大",`
+ <div class="row">${[["标准",""],["大","fs-lg"],["特大","fs-xl"]].map(([n,c])=>
+  `<button class="chip" data-fs="${c}">${n}</button>`).join("")}</div>`,
+ el=>{el.querySelectorAll("[data-fs]").forEach(b=>b.onclick=()=>{
+   document.body.classList.remove("fs-lg","fs-xl");
+   if(b.dataset.fs)document.body.classList.add(b.dataset.fs);
+   store.set("fontSize",b.dataset.fs);toast("字号已调整");});});
+feat("系统","📴","离线可用说明","Service Worker 缓存",`
+ <p>第一次联网打开后，页面会被缓存（Service Worker），没网也能打开工作台看客户、算报价。</p>
+ <p class="note">汇率、二维码、外部链接需要联网；客户数据本来就只存本机，离线照常增删。</p>
+ <p class="meta" id="swState"></p>`,
+ el=>{el.querySelector("#swState").textContent=("serviceWorker" in navigator)?
+   "这台浏览器支持离线缓存。":"这台浏览器不支持 Service Worker，离线打不开。";});
+feat("系统","🗑️","回收站","删掉的客户能恢复",()=>{
+ const bin=store.get("trash",[]);
+ return bin.length?bin.map((c,i)=>`<div class="row" style="justify-content:space-between;margin:6px 0">
+  <span><b>${esc(c.company)}</b> <span class="meta">${esc(c.country||"")}</span></span>
+  <button class="btn ghost sm" data-restore="${i}">恢复</button></div>`).join("")
+  :`<p class="meta">回收站是空的。删客户时自动进这里。</p>`;},
+ el=>{el.querySelectorAll("[data-restore]").forEach(b=>b.onclick=()=>{
+   const bin=store.get("trash",[]);const c=bin.splice(+b.dataset.restore,1)[0];
+   customers.unshift(c);store.set("trash",bin);save();renderCrm();toast("已恢复 "+c.company);
+   openFeat(FEATS.find(f=>f.name==="回收站").id);});});
+(function(){const _act=custAction;
+ custAction=function(act,id){if(act==="del"){const c=customers.find(x=>x.id===id);
+   if(c&&confirm("删除客户「"+c.company+"」？会进回收站，可恢复。")){
+     store.set("trash",[c,...store.get("trash",[])].slice(0,50));
+     customers=customers.filter(x=>x.id!==id);save();renderCrm();toast("已删除，进回收站");}
+   return;}_act(act,id);};
+ if(store.get("dark",false))document.body.classList.add("dark");
+ const fs=store.get("fontSize","");if(fs)document.body.classList.add(fs);
+})();
+feat("增长","🧭","新手引导","第一次用看这里",`
+ <p><b>第 1 步</b>：去「客户」页，把示例客户换成你的真客户（或 CSV 导入）。</p>
+ <p><b>第 2 步</b>：每个客户填阶段和下次跟进日期，工作台会自动排今日待跟。</p>
+ <p><b>第 3 步</b>：报价用「工具-报价计算」，选上客户，报价历史自动记录。</p>
+ <p><b>第 4 步</b>：地图看客户分布，更多里找话术和复盘。</p>
+ <p><b>第 5 步</b>：每周在「数据备份与恢复」导出一份备份。</p>
+ <div class="row"><button class="btn" id="guideGo">开始用</button></div>`,
+ el=>{el.querySelector("#guideGo").onclick=()=>show("home");});
+
 renderCrm();
 </script>
 </body>
