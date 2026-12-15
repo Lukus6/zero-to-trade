@@ -1934,6 +1934,282 @@ feat("增长","🧭","新手引导","第一次用看这里",`
  <div class="row"><button class="btn" id="guideGo">开始用</button></div>`,
  el=>{el.querySelector("#guideGo").onclick=()=>show("home");});
 
+/* ============ 第四批 30 条 ============ */
+searchFeat("获客","📖","进口商黄页入口","公开黄页/名录搜索入口",q=>
+ linkBtn("https://www.google.com/search?q="+q+"+importer+directory","Google 黄页")+
+ linkBtn("https://www.kompass.com/","Kompass")+
+ linkBtn("https://www.europages.com/","Europages"));
+const tplFeat=(group,ic,name,desc,fields,gen)=>feat(group,ic,name,desc,
+ fields+`<div class="row" style="margin-top:10px"><button class="btn" id="tfGo">生成</button></div>${tplOut("tfOut")}`,
+ el=>{el.querySelector("#tfGo").onclick=()=>{
+   const g=id=>{const n=el.querySelector(id);return n?n.value.trim():"";};
+   const c=customers.find(x=>x.id==g("#tfCust"))||{};
+   showTpl(el.querySelector("#tfOut"),gen(g,c));};});
+tplFeat("获客","📱","社媒找客户话术","FB/IG 私信首触模板",custPick("tfCust"),(g,c)=>
+`Hi ${c.contact||"there"}, I saw your page and noticed you sell truck tyres in ${c.country||"your market"}.
+
+We supply 315/80R22.5 and 12R22.5 with mixed-container loading. If you share your usual sizes and quantity, I can send a quotation today.
+
+No spam — one message only if not relevant.`);
+feat("获客","🌐","客户官网分析卡","官网公开信息入口+记录",custPick("wsCust")+`
+ <label style="margin-top:8px">官网链接<input id="wsUrl" placeholder="https://..."></label>
+ <div class="row" style="margin-top:10px" id="wsLinks"></div>
+ <label style="margin-top:8px">分析记录<textarea id="wsNote" placeholder="官网卖什么品牌、几个分店、有没有电商"></textarea></label>
+ <div class="row" style="margin-top:8px"><button class="btn" id="wsSave">保存记录</button></div>`,
+ el=>{const render=()=>{const c=customers.find(x=>x.id==el.querySelector("#wsCust").value)||{};
+   el.querySelector("#wsUrl").value=c.website||"";
+   el.querySelector("#wsNote").value=c.websiteNote||"";
+   el.querySelector("#wsLinks").innerHTML=(c.website?linkBtn(c.website,"打开官网"):"")+
+    linkBtn("https://www.google.com/search?q="+encodeURIComponent((c.company||"")+" official website"),"Google 找官网");};
+  el.querySelector("#wsCust").onchange=render;render();
+  el.querySelector("#wsSave").onclick=()=>{const c=customers.find(x=>x.id==el.querySelector("#wsCust").value);
+   if(!c)return;c.website=el.querySelector("#wsUrl").value.trim();
+   c.websiteNote=el.querySelector("#wsNote").value.trim();save();toast("已保存");render();};});
+tplFeat("获客","🎪","展会跟进模板","展会后 24 小时跟进",custPick("tfCust"),(g,c)=>
+`Hi ${c.contact||"there"}, great meeting you at the exhibition.
+
+As discussed, we supply truck tyres (${c.note?c.note.split("，")[0]:"315/80R22.5 / 12R22.5"}) with mixed-container loading to ${c.country||"your market"}.
+
+I will send the quotation today. Please confirm the sizes and quantity you need.`);
+tplFeat("获客","🔄","转介绍话术","请老客户介绍同行",custPick("tfCust"),(g,c)=>
+`Hi ${c.contact||"there"}, thanks for the orders so far.
+
+If any of your partners in ${c.country||"your market"} also import truck tyres, I would be glad to quote them the same way — mixed loading, clear validity, same-day reply. A short introduction is enough, I will handle the rest.`);
+feat("报价成交","🤏","让价计算器","让多少还剩多少利润",`
+ <div class="grid"><label>现报价 $<input id="dcPrice" type="number" value="210"></label>
+ <label>成本（FOB 口径）$<input id="dcCost" type="number" value="195"></label>
+ <label>让价幅度 %<input id="dcCut" type="number" value="3"></label>
+ <label>数量<input id="dcQty" type="number" value="300"></label></div>
+ <div class="row" style="margin-top:10px"><button class="btn" id="dcGo">算让价</button></div>${tplOut("dcOut")}`,
+ el=>{el.querySelector("#dcGo").onclick=()=>{const g=id=>+el.querySelector(id).value||0;
+  const np=g("#dcPrice")*(1-g("#dcCut")/100),profit=np-g("#dcCost");
+  el.querySelector("#dcOut").innerHTML=`<p class="verdict ${profit<0?"bad":""}">让到 $${fmt(np)}/条，每条利润 $${fmt(profit)}，整票 $${fmt(profit*g("#dcQty"),0)}。</p>
+  <p class="note">让价换条件：数量加码、定金比例提高、账期缩短，至少换一样。</p>`;};});
+feat("报价成交","⚖️","付款条件对比","不同条件利润和风险",`
+ <table><tr><th>条件</th><th>资金占用</th><th>风险</th><th>建议价差</th></tr>
+ <tr><td>100% 预付</td><td>0</td><td class="ok">最低</td><td>基准价</td></tr>
+ <tr><td>30% 定金+见单付尾款</td><td>约 30-45 天</td><td class="warn">中</td><td>+1~2%</td></tr>
+ <tr><td>即期信用证</td><td>约 15-30 天</td><td class="warn">中</td><td>+1%</td></tr>
+ <tr><td>90 天远期信用证</td><td>约 90 天+</td><td class="bad">高</td><td>+3~5%</td></tr>
+ <tr><td>OA 60 天</td><td>约 60 天+</td><td class="bad">最高</td><td>+5% 起</td></tr></table>
+ <p class="note">价差是经验区间，不是行情数据；按你的资金成本再算一遍。</p>`);
+tplFeat("报价成交","📅","交期承诺卡","交期话术，留缓冲",`
+ <div class="grid"><label>生产天数<input id="tfDays" type="number" value="15"></label>
+ <label>缓冲天数<input id="tfBuf" type="number" value="5"></label></div>`,(g,c)=>
+`Production lead time: ${g("#tfDays")} days after deposit received.
+Estimated shipment: within ${(+g("#tfDays")||0)+(+g("#tfBuf")||0)} days after deposit (including buffer).
+We will update you with production photos before loading.`);
+feat("订单履约","🧪","样品单管理","样品寄出/反馈跟踪",`
+ <div class="grid"><label>客户<select id="smCust">${custOpts()}</select></label>
+ <label>样品<input id="smItem" placeholder="如 315/80R22.5 样胎 1 条"></label></div>
+ <div class="row" style="margin-top:10px"><button class="btn" id="smSave">登记样品</button></div><div id="smList" style="margin-top:10px"></div>`,
+ el=>{const render=()=>{const rows=store.get("samples",[]);
+   el.querySelector("#smList").innerHTML=rows.length?rows.map((r,i)=>
+    `<div class="row" style="justify-content:space-between;margin:6px 0">
+     <span>${r.t} <b>${esc(r.company)}</b> ${esc(r.item)}</span>
+     <button class="chip${r.done?" on":""}" data-sm="${i}">${r.done?"已反馈":"待反馈"}</button></div>`).join("")
+    :`<p class="meta">还没有样品单。</p>`;
+   el.querySelectorAll("[data-sm]").forEach(b=>b.onclick=()=>{rows[+b.dataset.sm].done=!rows[+b.dataset.sm].done;
+     store.set("samples",rows);render();});};
+  render();
+  el.querySelector("#smSave").onclick=()=>{const c=customers.find(x=>x.id==el.querySelector("#smCust").value);
+   const item=el.querySelector("#smItem").value.trim();if(!item){toast("先填样品");return;}
+   store.set("samples",[{t:todayStr(),company:c?c.company:"",item,done:false},...store.get("samples",[])]);
+   render();toast("样品已登记");};});
+feat("订单履约","📝","合同要点清单","签合同前逐项核",()=>{
+ const items=["品名规格数量单价总额","贸易术语+目的港","付款方式+定金比例","交期+延期责任","质量标准+索赔期限","证书由谁办","不可抗力","争议解决地","双方签字盖章"];
+ const done=store.get("contractChecks",{});
+ return items.map(i=>`<label style="display:block;margin:7px 0;font-size:14.5px;color:var(--ink)">
+  <input type="checkbox" data-cc="${esc(i)}" ${done[i]?"checked":""} style="width:auto;margin-right:8px">${esc(i)}</label>`).join("")+
+ `<p class="note">清单存本机，新合同前点开逐项过。</p>`;},
+ el=>{el.querySelectorAll("[data-cc]").forEach(cb=>cb.onchange=()=>{
+   const done=store.get("contractChecks",{});done[cb.dataset.cc]=cb.checked;
+   store.set("contractChecks",done);});});
+searchFeat("订单履约","🛳️","船期查询入口","船公司公开船期入口",q=>
+ linkBtn("https://www.maersk.com/schedules","马士基船期")+
+ linkBtn("https://www.coscoshipping.com/","中远海运")+
+ linkBtn("https://www.google.com/search?q="+q+"+vessel+schedule","Google 搜船期"));
+feat("订单履约","🧾","提单核对清单","提单字段逐项核",()=>{
+ const items=["发货人/收货人/通知人","品名规格件数","毛重体积","装货港/卸货港","船名航次","运费预付/到付","正本份数","提单日期"];
+ const done=store.get("blChecks",{});
+ return items.map(i=>`<label style="display:block;margin:7px 0;font-size:14.5px;color:var(--ink)">
+  <input type="checkbox" data-bl="${esc(i)}" ${done[i]?"checked":""} style="width:auto;margin-right:8px">${esc(i)}</label>`).join("")+
+ `<p class="note">和信用证/合同逐字对，不符点在出单前改最便宜。</p>`;},
+ el=>{el.querySelectorAll("[data-bl]").forEach(cb=>cb.onchange=()=>{
+   const done=store.get("blChecks",{});done[cb.dataset.bl]=cb.checked;store.set("blChecks",done);});});
+feat("工具箱","🌍","产地证速查","常见产地证类型",`
+ <table><tr><th>类型</th><th>用途</th></tr>
+ <tr><td>一般原产地证 CO</td><td>多数国家清关</td></tr>
+ <tr><td>Form A（普惠制）</td><td>给惠国关税优惠，资格逐年变</td></tr>
+ <tr><td>Form E（中国-东盟）</td><td>东盟自贸区优惠</td></tr>
+ <tr><td>Form F（中国-智利）</td><td>中智自贸区优惠</td></tr>
+ <tr><td>RCEP 原产地证</td><td>RCEP 成员国优惠</td></tr></table>
+ <p class="note">能不能享优惠看目的国和产品税号，办之前问报关行/贸促会。</p>`);
+feat("报价成交","🛡️","保险投保计算","110% 投保保费",`
+ <div class="grid"><label>CIF 货值 $<input id="insVal" type="number" value="65000"></label>
+ <label>保险费率 %<input id="insRate" type="number" value="0.3" step="0.01"></label></div>
+ <div class="row" style="margin-top:10px"><button class="btn" id="insGo">算保费</button></div>${tplOut("insOut")}`,
+ el=>{el.querySelector("#insGo").onclick=()=>{const v=+el.querySelector("#insVal").value,
+   r=+el.querySelector("#insRate").value/100;
+  el.querySelector("#insOut").innerHTML=`<p class="verdict">投保金额 $${fmt(v*1.1,0)}（110%），保费 $${fmt(v*1.1*r)}。</p>
+  <p class="note">一切险还是平安险看航线和客户要求，费率以保险公司报价为准。</p>`;};});
+feat("报价成交","🏗️","目的港费用估算","标注估算，手填项摊算",`
+ <div class="grid"><label>清关代理费 $<input id="dpClear" type="number" value="300"></label>
+ <label>港杂/堆存 $<input id="dpPort" type="number" value="500"></label>
+ <label>派送费 $<input id="dpTruck" type="number" value="400"></label>
+ <label>数量（条）<input id="dpQty" type="number" value="300"></label></div>
+ <div class="row" style="margin-top:10px"><button class="btn" id="dpGo">估算摊销</button></div>${tplOut("dpOut")}`,
+ el=>{el.querySelector("#dpGo").onclick=()=>{const g=id=>+el.querySelector(id).value||0;
+  const total=g("#dpClear")+g("#dpPort")+g("#dpTruck"),qty=g("#dpQty")||1;
+  el.querySelector("#dpOut").innerHTML=`<p class="verdict">目的港费用估算 $${fmt(total,0)}/票，摊 $${fmt(total/qty)}/条。</p>
+  <p class="note">这是手填估算，不是港口收费标准；进口关税另算，清关前让客户代理确认。</p>`;};});
+feat("复盘","💰","应收账款表","谁还欠多少钱",`
+ <div class="grid"><label>客户<select id="arCust">${custOpts()}</select></label>
+ <label>应收金额 $<input id="arAmt" type="number"></label>
+ <label>到期日<input id="arDue" type="date"></label></div>
+ <div class="row" style="margin-top:10px"><button class="btn" id="arSave">记应收</button></div><div id="arList" style="margin-top:10px"></div>`,
+ el=>{const render=()=>{const rows=store.get("receivables",[]);
+   const total=rows.filter(r=>!r.done).reduce((s,r)=>s+r.amt,0);
+   el.querySelector("#arList").innerHTML=(rows.length?
+    `<p class="verdict">未收合计 $${fmt(total,0)}</p>`+rows.map((r,i)=>{
+     const left=r.due?Math.round((new Date(r.due)-new Date(todayStr()))/864e5):null;
+     return `<div class="row" style="justify-content:space-between;margin:6px 0">
+      <span><b>${esc(r.company)}</b> $${fmt(r.amt,0)} ${r.due?`到期 ${r.due}`:""}
+      ${left!==null&&!r.done?`<span class="${left<0?"bad":"warn"}">${left<0?"逾期 "+(-left)+" 天":left+" 天后"}</span>`:""}</span>
+      <button class="chip${r.done?" on":""}" data-ar="${i}">${r.done?"已收":"未收"}</button></div>`;}).join("")
+    :`<p class="meta">还没有应收记录。</p>`);
+   el.querySelectorAll("[data-ar]").forEach(b=>b.onclick=()=>{rows[+b.dataset.ar].done=!rows[+b.dataset.ar].done;
+     store.set("receivables",rows);render();});};
+  render();
+  el.querySelector("#arSave").onclick=()=>{const c=customers.find(x=>x.id==el.querySelector("#arCust").value);
+   const amt=+el.querySelector("#arAmt").value;if(!amt){toast("先填金额");return;}
+   store.set("receivables",[{company:c?c.company:"",amt,due:el.querySelector("#arDue").value,done:false},
+    ...store.get("receivables",[])]);render();toast("应收已记");};});
+feat("复盘","📒","利润台账","每单利润记录",`
+ <div class="grid"><label>订单/客户<input id="pfName" placeholder="如 Kilima 首柜"></label>
+ <label>利润 ¥<input id="pfAmt" type="number"></label></div>
+ <div class="row" style="margin-top:10px"><button class="btn" id="pfSave">记利润</button></div><div id="pfList" style="margin-top:10px"></div>`,
+ el=>{const render=()=>{const rows=store.get("profits",[]);
+   const ym=todayStr().slice(0,7);
+   el.querySelector("#pfList").innerHTML=rows.length?
+    `<p class="verdict">累计利润 ¥${fmt(rows.reduce((s,r)=>s+r.amt,0),0)}，本月 ¥${fmt(rows.filter(r=>r.t.startsWith(ym)).reduce((s,r)=>s+r.amt,0),0)}</p>
+     <table>${rows.slice(0,20).map(r=>`<tr><td>${r.t}</td><td>${esc(r.name)}</td><td>¥${fmt(r.amt,0)}</td></tr>`).join("")}</table>`
+    :`<p class="meta">还没有利润记录，成交一单记一单。</p>`;};
+  render();
+  el.querySelector("#pfSave").onclick=()=>{const name=el.querySelector("#pfName").value.trim(),
+   amt=+el.querySelector("#pfAmt").value;if(!name||!amt){toast("订单和利润必填");return;}
+   store.set("profits",[{t:todayStr(),name,amt},...store.get("profits",[])]);render();toast("已记");};});
+feat("市场信息","💹","汇率波动提醒","和上次汇率比，波动超阈值提醒",`
+ <div class="grid"><label>提醒阈值 %<input id="fxTh" type="number" value="1" step="0.1"></label></div>
+ <div class="row" style="margin-top:10px"><button class="btn" id="fxCheck">查当前汇率并对比</button></div>${tplOut("fxOut")}`,
+ el=>{el.querySelector("#fxCheck").onclick=async()=>{const out=el.querySelector("#fxOut");
+  try{const j=await(await fetch("https://api.frankfurter.app/latest?from=USD&to=CNY")).json();
+   const now=j.rates.CNY,old=store.get("fxWatch",null);
+   const chg=old?(now-old.rate)/old.rate*100:0;
+   out.innerHTML=`<p class="verdict">USD/CNY ${now.toFixed(4)}（${j.date}）</p>
+   <p class="note">${old?`上次记录 ${old.rate.toFixed(4)}（${old.date}），变动 ${chg>=0?"+":""}${fmt(chg)}%`+
+     (Math.abs(chg)>=+el.querySelector("#fxTh").value?"，超阈值，报价有效期收紧。":"，在阈值内。")
+     :"第一次记录，下次对比。"}</p>`;
+   store.set("fxWatch",{rate:now,date:j.date});}
+  catch(e){out.innerHTML=`<p class="verdict bad">汇率接口拉不到。</p>`;}};});
+feat("客户管理","🕵️","骗局识别卡","外贸常见骗局红旗",`
+ <table><tr><th>红旗</th><th>怎么办</th></tr>
+ <tr><td>邮箱域名和公司名对不上</td><td>官网核对邮箱，换通道确认</td></tr>
+ <tr><td>中途换收款账号</td><td>电话核实，绝不只看邮件</td></tr>
+ <tr><td>价格不谈、急着下大单</td><td>先小单预付，背调再放大</td></tr>
+ <tr><td>要你先付认证/样品费给第三方</td><td>停，先核机构真伪</td></tr>
+ <tr><td>信用证软条款</td><td>审证再备货，软条款改掉</td></tr>
+ <tr><td>支票/汇票超额付款要退款</td><td>拒绝，典型诈骗</td></tr></table>`);
+feat("客户管理","✅","新客户自查五项","下单前五项核完",()=>{
+ const items=["公司真实存在（官网/注册信息）","联系人身份对得上","邮箱域名正常","付款方式可接受","证书要求已确认"];
+ const done=store.get("newCustChecks",{});
+ return items.map(i=>`<label style="display:block;margin:7px 0;font-size:14.5px;color:var(--ink)">
+  <input type="checkbox" data-nc="${esc(i)}" ${done[i]?"checked":""} style="width:auto;margin-right:8px">${esc(i)}</label>`).join("")+
+ `<p class="note">五项全勾再备货。新客户先小单。</p>`;},
+ el=>{el.querySelectorAll("[data-nc]").forEach(cb=>cb.onchange=()=>{
+   const done=store.get("newCustChecks",{});done[cb.dataset.nc]=cb.checked;
+   store.set("newCustChecks",done);});});
+feat("增长","📚","产品图册生成","规格表生成可打印图册",`
+ <label>公司名<input id="ctCo" placeholder="Your Company Ltd"></label>
+ <div class="row" style="margin-top:10px"><button class="btn" id="ctGo">生成图册（打印/PDF）</button></div>`,
+ el=>{el.querySelector("#ctGo").onclick=()=>{const rows=
+   [...Object.entries(INCH_SIZES).map(([k,v])=>[k,v[0],v[1]]),
+    ...COMMON_METRIC.map(k=>{const d=dimensions(k);return[k,d[0],d[1]];})];
+  printDoc("Truck Tyre Catalogue 产品图册",el.querySelector("#ctCo").value,
+   `<table><tr><td><b>Size 规格</b></td><td><b>Width 宽 mm</b></td><td><b>OD 外径 mm</b></td></tr>
+    ${rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("")}</table>
+    <p>Mixed container loading available. Prices on request.</p>`);};});
+tplFeat("增长","📱","社媒帖子模板","FB/IG 产品帖",`
+ <label>主推规格<input id="tfSize" value="315/80R22.5"></label>`,(g,c)=>
+`🚛 ${g("#tfSize")} truck tyres available for export.
+
+✅ Mixed container loading
+✅ FOB / CFR / CIF quotation same day
+✅ Certificates available for major markets
+
+Message us with your sizes and quantity for a quotation.
+#trucktyres #tyres #export`);
+feat("增长","🏅","客户见证墙","记录客户好评（须对方同意）",`
+ <div class="grid"><label>客户<input id="twName"></label>
+ <label>见证原文<input id="twText" placeholder="对方原话，别改"></label></div>
+ <div class="row" style="margin-top:10px"><button class="btn" id="twSave">记录见证</button></div>
+ <div id="twList" style="margin-top:10px"></div>
+ <p class="note">只记真客户原话，公开使用前先取得对方同意，不编见证。</p>`,
+ el=>{const render=()=>{const rows=store.get("testimonials",[]);
+   el.querySelector("#twList").innerHTML=rows.length?rows.map(r=>
+    `<div class="card" style="margin:8px 0">“${esc(r.text)}”<div class="meta">— ${esc(r.name)} · ${r.t}</div></div>`).join("")
+    :`<p class="meta">还没有见证记录。</p>`;};
+  render();
+  el.querySelector("#twSave").onclick=()=>{const name=el.querySelector("#twName").value.trim(),
+   text=el.querySelector("#twText").value.trim();if(!name||!text){toast("客户和原文必填");return;}
+   store.set("testimonials",[{t:todayStr(),name,text},...store.get("testimonials",[])]);render();};});
+tplFeat("话术模板","🎁","节日祝福卡","节日祝福模板",custPick("tfCust")+`
+ <label style="margin-top:8px">节日<input id="tfFest" value="Christmas"></label>`,(g,c)=>
+`Hi ${c.contact||"there"},
+
+Wishing you and your team a Merry ${g("#tfFest")} and a prosperous New Year. Thank you for the business this year — looking forward to more containers together.
+
+Best regards`);
+feat("增长","🏢","公司介绍页生成","一页介绍可打印",`
+ <div class="grid"><label>公司名<input id="ciCo"></label>
+ <label>主营<input id="ciBiz" value="Truck and bus tyres export"></label>
+ <label>优势<input id="ciAdv" placeholder="如 mixed loading, fast quotation"></label></div>
+ <div class="row" style="margin-top:10px"><button class="btn" id="ciGo">生成介绍页</button></div>`,
+ el=>{el.querySelector("#ciGo").onclick=()=>{const g=id=>el.querySelector(id).value.trim();
+  printDoc(g("#ciCo")||"Company Introduction","",
+   `<p><b>Business:</b> ${esc(g("#ciBiz"))}</p><p><b>Strengths:</b> ${esc(g("#ciAdv"))}</p>
+    <p>Sizes: 315/80R22.5, 12R22.5, 295/80R22.5 and more. Mixed container loading available.</p>
+    <p>Quotation: FOB / CFR / CIF, same-day reply with clear validity.</p>`);};});
+feat("系统","👥","多人协作说明","静态页协作边界",`
+ <p>现在是单机版：数据只存一台设备，多人同时改会互相覆盖，不装协作。</p>
+ <p>临时办法：一人主维护，定期导出全量备份发给同事导入；或按客户分工、各管各的。</p>
+ <p class="note">真协作要后端账号和权限，属于付费版规划。</p>`);
+feat("系统","🔐","权限分级规划页","规划说明，不收款",`
+ <table><tr><th>角色</th><th>规划权限</th></tr>
+ <tr><td>管理员</td><td>全部客户、导出、成员管理</td></tr>
+ <tr><td>业务员</td><td>只看自己的客户和报价</td></tr>
+ <tr><td>只读</td><td>看报表，不能改</td></tr></table>
+ <p class="note">现在没有账号系统，这页只是规划。单机版请保管好设备。</p>`);
+feat("复盘","🥇","业绩排行榜","按成交/跟进排客户",()=>{
+ const rows=[...customers].map(c=>({c,score:(c.stage==="已成交"?100:0)+(c.log||[]).length*5}))
+  .sort((a,b)=>b.score-a.score).slice(0,10);
+ return `<table><tr><th>客户</th><th>阶段</th><th>跟进条数</th></tr>
+ ${rows.map(r=>`<tr><td>${esc(r.c.company)}</td><td>${esc(r.c.stage)}</td><td>${(r.c.log||[]).length}</td></tr>`).join("")}</table>
+ <p class="note">单人版按客户价值排；多人业绩榜要后端账号。</p>`;});
+feat("增长","🎓","培训资料库","新人必看清单",`
+ <p><b>业务</b>：三件套不全不报价；证书是硬门槛；退税除以 1.13；CIF 保险 110% 是除法。</p>
+ <p><b>风控</b>：新客户小单预付；换账号电话核实；信用证先审软条款。</p>
+ <p><b>工具</b>：工作台教程在「使用教程」，规格口算在「规格对照」。</p>
+ <div class="row">${linkBtn("https://github.com/Lukus6/zero-to-trade","项目仓库（规则原文）")}</div>`);
+feat("客户管理","🤲","客户移交清单","交接时逐项确认",()=>{
+ const items=["客户名单导出备份","每个客户阶段和下次跟进","未结报价和有效期","应收账款清单","在途订单和订舱信息","黑名单和信用差客户说明"];
+ const done=store.get("handoverChecks",{});
+ return items.map(i=>`<label style="display:block;margin:7px 0;font-size:14.5px;color:var(--ink)">
+  <input type="checkbox" data-ho="${esc(i)}" ${done[i]?"checked":""} style="width:auto;margin-right:8px">${esc(i)}</label>`).join("");},
+ el=>{el.querySelectorAll("[data-ho]").forEach(cb=>cb.onchange=()=>{
+   const done=store.get("handoverChecks",{});done[cb.dataset.ho]=cb.checked;
+   store.set("handoverChecks",done);});});
+
 renderCrm();
 </script>
 </body>
