@@ -6,9 +6,15 @@
 
 I export truck tyres. The daily work is answering inquiries, quoting,
 working out how many tyres fit in a container, checking HS codes. This
-repo is those repetitive jobs turned into command line tools: rank a
+repo is those repetitive jobs turned into tools: rank a
 buyer list, read an inquiry for what is missing, quote EXW to CIF, count
 tyres per container, look up the HS code, issue the proforma invoice.
+
+**Use it on your phone: [AI Trade Workbench](https://lukus6.github.io/zero-to-trade/)** —
+no install, just open the link. Quoting, container loading, tyre sizes,
+HS codes, inquiry checking and buyer ranking, plus a lightweight customer
+follow-up (CRM): today's follow-ups, a sales funnel, follow-up notes.
+Customer data stays in your own browser's localStorage, nothing is uploaded.
 
 The code was written by AI. The rules and the checking are mine:
 certificates as a hard gate, insurance at 110% of value, totals computed

@@ -2,7 +2,9 @@
 
 [English](README.md) | [简体中文](README_zh.md) | [Español](README_es.md) | [Português](README_pt.md) | [Français](README_fr.md) | [العربية](README_ar.md) | [Русский](README_ru.md) | [Deutsch](README_de.md) | [日本語](README_ja.md) | [한국어](README_ko.md) | [Türkçe](README_tr.md) | [Bahasa Indonesia](README_id.md)
 
-我在做卡车胎出口，日常活就是回询盘、报价、算装柜、查编码。这个仓库是我把这些重复活做成的命令行工具：给买家名单排序、读询盘缺什么、算 EXW 到 CIF 的报价、一柜装多少条、查 HS 编码、出形式发票。
+我在做卡车胎出口，日常活就是回询盘、报价、算装柜、查编码。这个仓库是我把这些重复活做成的工具：给买家名单排序、读询盘缺什么、算 EXW 到 CIF 的报价、一柜装多少条、查 HS 编码、出形式发票。
+
+**手机上直接用：[AI 外贸工作台](https://lukus6.github.io/zero-to-trade/)**——免安装，点开就用。报价、装柜、规格、HS 编码、询盘检查、买家排序都在里面，还带一个轻量客户跟进（CRM）：今日待跟进、销售漏斗、跟进记录。客户数据只存在你自己浏览器的 localStorage 里，不上传。
 
 代码是 AI 写的，我负责定规则和验收——证书是硬门槛、保险按 110% 投保、金额现算不抄数，这些判断来自业务，不来自模型。评测数字的局限都写在下面。
 

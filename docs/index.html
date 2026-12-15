@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>AI 外贸工作台 · zero-to-trade</title>
+<meta name="description" content="免安装的 AI 外贸工作台：报价、装柜、规格、HS 编码、询盘检查、买家排序，加一个只存本机的轻量 CRM。">
+<style>
+:root{
+  --bg:#f4f6f9; --card:#fff; --ink:#101828; --muted:#667085; --line:#e4e9f0;
+  --brand:#0b5fff; --brand2:#00a3a3; --warn:#b54708; --bad:#b42318; --ok:#067647;
+  --radius:16px; --shadow:0 1px 2px rgba(16,24,40,.05),0 8px 24px -12px rgba(16,24,40,.18);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",Segoe UI,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.55}
+a{color:var(--brand);text-decoration:none}
+header{position:sticky;top:0;z-index:20;background:linear-gradient(135deg,#0b1220,#123a6d 60%,#007a7a);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 14px}
+header .wrap{max-width:1060px;margin:0 auto;display:flex;align-items:center;gap:12px}
+.logo{width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.14);display:grid;place-items:center;font-weight:800;font-size:19px;flex:none}
+header h1{font-size:19px;margin:0;letter-spacing:.2px}
+header p{margin:1px 0 0;font-size:12.5px;opacity:.82}
+header .gh{margin-left:auto;color:#fff;font-size:13px;border:1px solid rgba(255,255,255,.4);padding:6px 12px;border-radius:999px;white-space:nowrap}
+main{max-width:1060px;margin:0 auto;padding:16px 14px 96px}
+.view{display:none;animation:rise .35s ease both}
+.view.on{display:block}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.grid{display:grid;gap:12px}
+.stats{grid-template-columns:repeat(4,1fr)}
+@media(max-width:640px){.stats{grid-template-columns:repeat(2,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px}
+.stat b{font-size:26px;display:block;line-height:1.1}
+.stat span{color:var(--muted);font-size:12.5px}
+.stat.hot b{color:var(--bad)}
+h2{font-size:16px;margin:0 0 10px}
+h2 .sub{color:var(--muted);font-size:12.5px;font-weight:400;margin-left:6px}
+.tools{grid-template-columns:repeat(3,1fr)}
+@media(max-width:640px){.tools{grid-template-columns:repeat(2,1fr)}}
+.tool{text-align:left;border:1px solid var(--line);background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;cursor:pointer;font:inherit;color:inherit;transition:transform .15s ease,border-color .15s ease}
+.tool:hover{transform:translateY(-2px);border-color:#bcd2ff}
+.tool .ic{font-size:24px;display:block;margin-bottom:6px}
+.tool b{display:block;font-size:15px}
+.tool span{color:var(--muted);font-size:12.5px}
+.funnel{display:grid;gap:7px}
+.frow{display:grid;grid-template-columns:64px 1fr 28px;align-items:center;gap:10px;font-size:13px}
+.bar{height:10px;background:#edf1f6;border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--brand),var(--brand2));border-radius:99px;transition:width .5s ease}
+.list{display:grid;gap:10px}
+.cust{display:flex;gap:12px;align-items:flex-start}
+.avatar{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,#dbe7ff,#c9f2f2);display:grid;place-items:center;font-weight:700;color:#123a6d;flex:none}
+.cust .grow{flex:1;min-width:0}
+.cust b{font-size:15px}
+.meta{color:var(--muted);font-size:12.5px;word-break:break-word}
+.pill{display:inline-block;padding:1px 9px;border-radius:999px;font-size:12px;background:#eef4ff;color:#175cd3;margin-right:5px}
+.pill.due{background:#fff4e5;color:var(--warn)}
+.pill.over{background:#fef0ee;color:var(--bad)}
+.pill.ok{background:#ecfdf3;color:var(--ok)}
+.pill.grey{background:#f2f4f7;color:var(--muted)}
+.btn{appearance:none;border:0;background:var(--brand);color:#fff;font:inherit;font-weight:600;padding:10px 18px;border-radius:12px;cursor:pointer;transition:transform .12s ease,opacity .12s}
+.btn:active{transform:scale(.97)}
+.btn.ghost{background:#eef4ff;color:#175cd3}
+.btn.plain{background:#f2f4f7;color:var(--ink)}
+.btn.danger{background:#fef0ee;color:var(--bad)}
+.btn.sm{padding:6px 12px;font-size:13px;border-radius:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+form .grid{grid-template-columns:repeat(2,1fr)}
+@media(max-width:640px){form .grid{grid-template-columns:1fr 1fr}}
+label{font-size:12.5px;color:var(--muted);display:block}
+input,select,textarea{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fbfcfe;margin-top:4px;color:var(--ink)}
+input:focus,select:focus,textarea:focus{outline:2px solid #bcd2ff;border-color:var(--brand)}
+textarea{min-height:96px;resize:vertical}
+.result{margin-top:14px;border-top:1px dashed var(--line);padding-top:12px;display:none}
+.result.on{display:block;animation:rise .3s ease both}
+.verdict{font-size:16.5px;font-weight:700;margin:0 0 8px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left}
+td:last-child,th:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.note{color:var(--muted);font-size:12.5px;margin-top:8px}
+.warn{color:var(--warn)} .bad{color:var(--bad)} .ok{color:var(--ok)}
+.chips{display:flex;gap:7px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:#fff;padding:6px 14px;border-radius:999px;font:inherit;font-size:13px;cursor:pointer}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.timeline{margin:10px 0 0;padding:0;list-style:none;border-left:2px solid var(--line)}
+.timeline li{padding:0 0 10px 14px;position:relative;font-size:13.5px}
+.timeline li::before{content:"";position:absolute;left:-5px;top:6px;width:8px;height:8px;border-radius:50%;background:var(--brand2)}
+.timeline time{color:var(--muted);font-size:12px;display:block}
+details{margin-top:10px}
+summary{cursor:pointer;color:var(--brand);font-size:13.5px}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(255,255,255,.92);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs .wrap{max-width:1060px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr)}
+nav.tabs button{appearance:none;border:0;background:none;font:inherit;font-size:12.5px;color:var(--muted);padding:9px 0 7px;cursor:pointer}
+nav.tabs button .ic{display:block;font-size:21px;line-height:1.15}
+nav.tabs button.on{color:var(--brand);font-weight:700}
+footer{color:var(--muted);font-size:12.5px;text-align:center;padding:8px 16px 0}
+.toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%) translateY(16px);background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-size:13.5px;opacity:0;pointer-events:none;transition:.3s;z-index:30;max-width:92vw;text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%)}
+@media(min-width:861px){main{padding-bottom:40px}nav.tabs{top:0;bottom:auto;border-top:0;border-bottom:1px solid var(--line)}header{margin-top:57px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="logo">贸</div>
+  <div><h1>AI 外贸工作台</h1><p>报价 · 装柜 · 询盘 · 客户跟进，手机点开就用，免安装</p></div>
+  <a class="gh" href="https://github.com/Lukus6/zero-to-trade">GitHub</a>
+</div></header>
+
+<main>
+<!-- ============ 工作台 ============ -->
+<section class="view on" id="view-home">
+  <div class="grid stats" id="stats"></div>
+  <div style="height:12px"></div>
+  <div class="card">
+    <h2>今日待跟进<span class="sub">逾期和今天到期的排最前，超 14 天没动的标沉睡</span></h2>
+    <div class="list" id="dueList"></div>
+  </div>
+  <div style="height:12px"></div>
+  <div class="card">
+    <h2>销售漏斗<span class="sub">客户在哪个阶段，一眼看清</span></h2>
+    <div class="funnel" id="funnel"></div>
+  </div>
+  <div style="height:12px"></div>
+  <h2 style="margin:4px 2px 10px">快捷工具</h2>
+  <div class="grid tools" id="toolGrid"></div>
+  <p class="note" style="margin-top:14px">隐私：客户数据只存在你这台设备的浏览器里（localStorage），不上传任何服务器。换设备或清浏览器数据前，先在「客户」页导出备份。示例客户全部虚构。</p>
+</section>
+
+<!-- ============ 工具 ============ -->
+<section class="view" id="view-tools">
+  <div class="chips" id="toolChips"></div>
+  <div id="toolPanels"></div>
+</section>
+
+<!-- ============ 客户 CRM ============ -->
+<section class="view" id="view-crm">
+  <div class="row" style="margin-bottom:10px">
+    <input id="crmSearch" placeholder="搜公司 / 国家 / 联系人" style="flex:1;min-width:160px;margin:0">
+    <button class="btn" id="addCustBtn">+ 新客户</button>
+  </div>
+  <div class="chips" id="stageChips"></div>
+  <div class="list" id="custList"></div>
+  <div class="card" id="custFormCard" style="display:none;margin-top:12px">
+    <h2 id="custFormTitle">新客户</h2>
+    <form id="custForm"><div class="grid">
+      <label>公司名*<input name="company" required placeholder="如 Kilima Truck Parts"></label>
+      <label>国家<input name="country" placeholder="如 Kenya"></label>
+      <label>联系人<input name="contact" placeholder="姓名 / 职位"></label>
+      <label>联系方式<input name="channel" placeholder="邮箱 / WhatsApp"></label>
+      <label>阶段<select name="stage"></select></label>
+      <label>下次跟进日期<input name="next" type="date"></label>
+      <label style="grid-column:1/-1">备注<input name="note" placeholder="规格、数量、目的港、卡点……"></label>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn" type="submit">保存</button>
+      <button class="btn plain" type="button" id="custCancel">取消</button>
+    </div></form>
+  </div>
+  <div class="row" style="margin-top:14px">
+    <button class="btn ghost sm" id="exportBtn">导出备份 JSON</button>
+    <label class="btn ghost sm" style="cursor:pointer">导入备份<input type="file" id="importFile" accept=".json" hidden></label>
+    <button class="btn plain sm" id="seedBtn">恢复示例客户</button>
+  </div>
+  <p class="note">数据只存本机浏览器，不上传。阶段：新线索 → 已联系 → 已报价 → 谈判中 → 已成交 / 已流失。</p>
+</section>
+
+<footer>zero-to-trade · 代码是 AI 写的，规则和验收来自真实外贸业务 · 示例数据全部虚构</footer>
+</main>
+
+<nav class="tabs"><div class="wrap">
+  <button data-view="home" class="on"><span class="ic">⌂</span>工作台</button>
+  <button data-view="tools"><span class="ic">🧮</span>工具</button>
+  <button data-view="crm"><span class="ic">👥</span>客户</button>
+</div></nav>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=(n,d=2)=>Number(n).toLocaleString("zh-CN",{minimumFractionDigits:d,maximumFractionDigits:d});
+let toastT;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("on"),2600)}
+
+/* ---------- 视图切换 ---------- */
+function show(view,tool){
+  $$(".view").forEach(v=>v.classList.toggle("on",v.id==="view-"+view));
+  $$("nav.tabs button").forEach(b=>b.classList.toggle("on",b.dataset.view===view));
+  if(view==="tools"&&tool)openTool(tool);
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+$$("nav.tabs button").forEach(b=>b.onclick=()=>show(b.dataset.view));
+
+/* ---------- 轮胎规格（与 tradekit/sizes.py 一致） ---------- */
+const INCH_SIZES={"11R22.5":[279,1054],"12R22.5":[300,1085],"13R22.5":[320,1124],"11R24.5":[279,1104],"10.00R20":[278,1054],"11.00R20":[293,1085],"12.00R20":[315,1125],"12.00R24":[315,1226],"7.50R16":[215,805],"17.5R25":[445,1350],"20.5R25":[520,1490],"23.5R25":[595,1615],"8.25R16":[235,855]};
+const COMMON_METRIC=["215/75R17.5","235/75R17.5","245/70R17.5","245/70R19.5","265/70R19.5","275/70R22.5","275/80R22.5","295/75R22.5","295/80R22.5","305/70R22.5","315/60R22.5","315/70R22.5","315/80R22.5","365/80R20","385/55R22.5","385/65R22.5","425/65R22.5","445/65R22.5"];
+const METRIC=/^(\d{3})\/(\d{2})Z?R(\d{2}(?:\.5)?)$/, INCH=/^(\d{1,2}(?:\.\d{1,2})?)R(\d{2}(?:\.5)?)$/;
+function normSize(s){s=String(s).trim().toUpperCase().replace(/\s+/g,"");
+  let m=s.match(METRIC); if(m)return `${m[1]}/${m[2]}R${m[3]}`;
+  m=s.match(INCH); if(m)return `${m[1]}R${m[2]}`;
+  throw new Error("认不出这个规格，试试 315/80R22.5 或 12R22.5");}
+function dimensions(size){const s=normSize(size);const m=s.match(METRIC);
+  if(m){const w=+m[1];return[w,Math.round((+m[3]*25.4+2*w*(+m[2]/100))*10)/10];}
+  if(INCH_SIZES[s])return INCH_SIZES[s];
+  throw new Error(s+" 没有尺寸数据，英制规格靠查表，不编公式");}
+function rimOf(s){const m=normSize(s).match(METRIC)||normSize(s).match(INCH);return +m[m.length-1];}
+function findSizes(text){const out=[];for(const m of text.matchAll(/\d{3}\s*\/\s*\d{2}\s*Z?R\s*\d{2}(?:\.5)?|\b\d{1,2}(?:\.\d{1,2})?\s*R\s*\d{2}(?:\.5)?/gi)){
+  try{const n=normSize(m[0]);if(!out.includes(n))out.push(n);}catch(e){}}return out;}
+
+/* ---------- 工具定义 ---------- */
+const TOOLS=[
+ {id:"quote",ic:"💲",name:"报价计算",desc:"退税 / FOB / CFR / CIF / 汇率保本"},
+ {id:"load",ic:"📦",name:"装柜计算",desc:"一柜多少条 · 柜门 · 剩余量"},
+ {id:"size",ic:"🛞",name:"规格对照",desc:"外径口算 · 相近规格"},
+ {id:"hs",ic:"🏷️",name:"HS 编码",desc:"6 位建议，后 4 位各国不同"},
+ {id:"inquiry",ic:"✉️",name:"询盘检查",desc:"三件套齐不齐 · 追问话术"},
+ {id:"match",ic:"🎯",name:"买家排序",desc:"证书硬门槛演示（示例数据）"},
+];
+$("#toolGrid").innerHTML=TOOLS.map(t=>`<button class="tool" data-tool="${t.id}"><span class="ic">${t.ic}</span><b>${t.name}</b><span>${t.desc}</span></button>`).join("");
+$$("#toolGrid .tool").forEach(b=>b.onclick=()=>show("tools",b.dataset.tool));
+$("#toolChips").innerHTML=TOOLS.map(t=>`<button class="chip" data-tool="${t.id}">${t.ic} ${t.name}</button>`).join("");
+$$("#toolChips .chip").forEach(b=>b.onclick=()=>openTool(b.dataset.tool));
+function openTool(id){
+  $$("#toolChips .chip").forEach(c=>c.classList.toggle("on",c.dataset.tool===id));
+  $$(".panel").forEach(p=>p.style.display=p.id==="panel-"+id?"":"none");
+}
+const field=(label,name,val,step="any",type="number")=>`<label>${label}<input name="${name}" type="${type}" step="${step}" value="${val}"></label>`;
+$("#toolPanels").innerHTML=`
+<div class="card panel" id="panel-quote"><h2>报价计算<span class="sub">整票费用摊到每条，保险按 110% 投保</span></h2>
+<form id="quoteForm"><div class="grid">
+${field("含税出厂价（元/条）","price",1450)}${field("退税率 %","rebate",13)}
+${field("数量（条）","qty",300,"1")}${field("内陆运费+港杂（元/整票）","inland",9000)}
+${field("海运费（美元/整票）","freight",2800)}${field("汇率（元/美元）","rate",7.15)}
+${field("保险费率 %","ins",0.3)}${field("客户还价 FOB（美元/条，可空）","target",210)}
+</div><div class="row" style="margin-top:12px"><button class="btn">算报价</button></div></form>
+<div class="result" id="quoteOut"></div></div>
+
+<div class="card panel" id="panel-load" style="display:none"><h2>装柜计算<span class="sub">几何数是下限，装柜工套胎能多装</span></h2>
+<form id="loadForm"><div class="grid">
+<label>规格<input name="size" value="315/80R22.5"></label>
+<label>柜型<select name="box"><option>20GP</option><option>40GP</option><option selected>40HQ</option></select></label>
+${field("单条重量 kg（0=不查）","kg",62)}${field("订单数量（条，算柜数和剩余）","order",650,"1")}
+${field("历史实际装柜数（条，0=没有）","history",0,"1")}
+</div><div class="row" style="margin-top:12px"><button class="btn">算装柜</button></div></form>
+<div class="result" id="loadOut"></div></div>
+
+<div class="card panel" id="panel-size" style="display:none"><h2>规格对照<span class="sub">尺寸接近不等于能替代，载重指数还要对</span></h2>
+<form id="sizeForm"><div class="grid"><label>规格<input name="size" value="315/80R22.5"></label></div>
+<div class="row" style="margin-top:12px"><button class="btn">查规格</button></div></form>
+<div class="result" id="sizeOut"></div></div>
+
+<div class="card panel" id="panel-hs" style="display:none"><h2>HS 编码建议<span class="sub">只给 6 位，后 4 位各国不同，拿不准问报关行</span></h2>
+<form id="hsForm"><div class="grid"><label style="grid-column:1/-1">产品描述（中文或英文）<input name="desc" value="全新卡车轮胎"></label></div>
+<div class="row" style="margin-top:12px"><button class="btn">查编码</button></div></form>
+<div class="result" id="hsOut"></div></div>
+
+<div class="card panel" id="panel-inquiry" style="display:none"><h2>询盘检查<span class="sub">规格 / 数量 / 目的港三件套不全，不报价</span></h2>
+<form id="inqForm"><label>把客户询盘粘进来<textarea name="text">Hello, we need 315/80R22.5 truck tyres, 2x40HQ to Mombasa. Please quote CIF price. SONCAP required.</textarea></label>
+<div class="row" style="margin-top:12px"><button class="btn">检查询盘</button>
+<button class="btn ghost" type="button" id="inqToCrm">存为新客户</button></div></form>
+<div class="result" id="inqOut"></div></div>
+
+<div class="card panel" id="panel-match" style="display:none"><h2>买家排序演示<span class="sub">证书是硬门槛不是加分项，示例数据虚构</span></h2>
+<p class="note" style="margin:0 0 10px">勾选你已有的证书，看哪些买家被直接剔掉、为什么。联系方式没来源不显示。</p>
+<div class="row" id="certRow"></div>
+<div class="result on" id="matchOut" style="border:0;padding-top:6px"></div></div>`;
+
+/* ---------- 报价 ---------- */
+$("#quoteForm").onsubmit=e=>{e.preventDefault();const f=new FormData(e.target),g=k=>parseFloat(f.get(k))||0;
+  const price=g("price"),rebate=g("rebate")/100,qty=g("qty"),rate=g("rate"),ins=g("ins")/100;
+  const out=$("#quoteOut");
+  if(price<=0||qty<=0||rate<=0){out.innerHTML=`<p class="verdict bad">先填含税价、数量和汇率。</p>`;out.classList.add("on");return;}
+  const rebateUnit=price/1.13*rebate, net=price-rebateUnit;
+  const fobCny=net+g("inland")/qty, fob=fobCny/rate, cfr=fob+g("freight")/qty;
+  const cif=cfr/(1-1.1*ins), target=g("target");
+  let extra="";
+  if(target>0){const be=fobCny/target, profit=target*rate-fobCny;
+    extra=`<tr><td>汇率保本线（还价 $${fmt(target)} 时）</td><td>${fmt(be,4)}</td></tr>
+    <tr><td>按现汇率接还价，每条利润</td><td class="${profit>=0?"ok":"bad"}">¥${fmt(profit)}</td></tr>
+    <tr><td>整票利润</td><td class="${profit>=0?"ok":"bad"}">¥${fmt(profit*qty,0)}</td></tr>`;}
+  out.innerHTML=`<p class="verdict">结论：FOB $${fmt(fob)}/条，CIF $${fmt(cif)}/条（退税后成本 ¥${fmt(net)}/条）。</p>
+  <table>
+  <tr><td>每条退税 = 含税价 ÷ 1.13 × 退税率</td><td>¥${fmt(rebateUnit)}</td></tr>
+  <tr><td>EXW（退税后成本）</td><td>¥${fmt(net)} / $${fmt(net/rate)}</td></tr>
+  <tr><td>FOB（加内陆+港杂摊销）</td><td>$${fmt(fob)}</td></tr>
+  <tr><td>CFR（加海运摊销）</td><td>$${fmt(cfr)}</td></tr>
+  <tr><td>CIF = CFR ÷ (1 − 1.1 × 保险费率)</td><td>$${fmt(cif)}</td></tr>
+  <tr><td>其中保险费/条</td><td>$${fmt(cif-cfr)}</td></tr>${extra}</table>
+  <p class="note">为什么除以 1.13：退税按不含税价算，含税价里含 13% 增值税，先除掉再乘退税率；直接乘会把退税算多。为什么 CIF 是除法：保险按 CIF 货值的 110% 投保，保费本身也在被保金额里，所以 CIF = CFR ÷ (1 − 1.1 × 费率)，不是 CFR 加一笔保费。</p>`;
+  out.classList.add("on");};
+
+/* ---------- 装柜 ---------- */
+const BOXES={"20GP":{L:5898,W:2352,H:2393,payload:28200,doorW:2340,doorH:2280},
+"40GP":{L:12032,W:2352,H:2393,payload:26700,doorW:2340,doorH:2280},
+"40HQ":{L:12032,W:2352,H:2698,payload:26500,doorW:2340,doorH:2580}};
+$("#loadForm").onsubmit=e=>{e.preventDefault();const f=new FormData(e.target),out=$("#loadOut");
+  try{
+    const size=normSize(f.get("size")),box=BOXES[f.get("box")],[w,od]=dimensions(size);
+    const flat=Math.floor(box.L/od)*Math.floor(box.W/od)*Math.floor(box.H/w);
+    const standing=Math.floor(box.L/w)*Math.floor(box.W/od)*Math.floor(box.H/od);
+    let pcs=Math.max(flat,standing),pattern=flat>=standing?"平放叠装":"立放成排",cal="";
+    const hist=parseFloat(f.get("history"))||0;
+    if(hist>0&&pcs>0){const factor=hist/pcs;pcs=Math.floor(pcs*factor);
+      cal=`已按历史实际数修正（系数 ${fmt(factor,3)}）；`;}
+    let limit="体积先满";
+    const kg=parseFloat(f.get("kg"))||0;
+    if(kg>0){const byWeight=Math.floor(box.payload/kg);
+      if(byWeight<pcs){pcs=byWeight;limit="重量先满（限重 "+box.payload.toLocaleString()+" kg）";}}
+    const doorOk=od<=box.doorH&&w<=box.doorW;
+    const order=parseInt(f.get("order"))||0;let rest="";
+    if(order>0&&pcs>0){const n=Math.ceil(order/pcs),last=order-(n-1)*pcs,spare=pcs-last;
+      const vol=box.L*box.W*box.H/1e9;
+      rest=`<tr><td>订单 ${order} 条需要</td><td>${n} 柜</td></tr>
+      <tr><td>最后一柜装 / 还能装</td><td>${last} 条 / ${spare} 条（约空 ${fmt(vol*spare/pcs,1)} m³）</td></tr>`;}
+    out.innerHTML=`<p class="verdict">结论：${esc(size)} 装 ${f.get("box")} 约 ${pcs} 条/柜（${pattern}，${limit}）。</p>
+    <table><tr><td>几何计算（平放 / 立放）</td><td>${flat} / ${standing} 条</td></tr>
+    <tr><td>柜门检查（门宽 ${box.doorW} × 门高 ${box.doorH} mm）</td>
+    <td class="${doorOk?"ok":"bad"}">${doorOk?"过得了门":"过不了门！外径 "+od+"mm 超门高"}</td></tr>
+    ${kg>0?`<tr><td>整柜重量</td><td>${Math.round(pcs*kg).toLocaleString()} kg</td></tr>`:""}${rest}</table>
+    <p class="note">${cal}几何数是下限：装柜工把胎套着装，实际通常更多。填了历史实际数就按比例修正；没历史就明说未校准，别拿几何数当承诺数报给客户。</p>`;
+  }catch(err){out.innerHTML=`<p class="verdict bad">${esc(err.message)}</p>`;}
+  out.classList.add("on");};
+
+/* ---------- 规格 ---------- */
+$("#sizeForm").onsubmit=e=>{e.preventDefault();const out=$("#sizeOut");
+  try{
+    const s=normSize(new FormData(e.target).get("size")),[w,od]=dimensions(s),rim=rimOf(s);
+    const m=s.match(METRIC);
+    const formula=m?`外径 = 轮辋 ${m[3]}″×25.4 + 胎宽 ${m[1]}×${m[2]}%×2 = ${fmt(+m[3]*25.4,1)} + ${fmt(2*w*(+m[2]/100),0)} ≈ ${od} mm`
+                   :`英制规格名字里没有扁平比，尺寸查目录表：宽 ${w} mm，外径 ${od} mm`;
+    const cands=[];
+    for(const[k,v]of Object.entries(INCH_SIZES))if(rimOf(k)===rim&&k!==s)cands.push([k,v[0],v[1],"查表"]);
+    for(const k of COMMON_METRIC)if(rimOf(k)===rim&&k!==s){const d=dimensions(k);cands.push([k,d[0],d[1],"计算"]);}
+    cands.sort((a,b)=>(Math.abs(a[1]-w)/w+Math.abs(a[2]-od)/od)-(Math.abs(b[1]-w)/w+Math.abs(b[2]-od)/od));
+    out.innerHTML=`<p class="verdict">结论：${esc(s)} 胎宽 ${w} mm，外径 ${od} mm。</p>
+    <p class="note" style="font-size:13.5px;color:var(--ink)">${formula}</p>
+    <table><tr><th>同轮辋相近规格</th><th>宽差</th><th>外径差</th></tr>
+    ${cands.slice(0,5).map(c=>`<tr><td>${c[0]} <span class="meta">(${c[3]})</span></td><td>${c[1]-w>0?"+":""}${c[1]-w} mm</td><td>${c[2]-od>0?"+":""}${fmt(c[2]-od,1)} mm</td></tr>`).join("")}</table>
+    <p class="note">相近只是聊天的起点：载重指数、轮辋宽度、适配车型对不上，尺寸再接近也不能直接替代。</p>`;
+  }catch(err){out.innerHTML=`<p class="verdict bad">${esc(err.message)}</p>`;}
+  out.classList.add("on");};
+
+/* ---------- HS ---------- */
+const HS_ENTRIES=[
+["401110","轿车用新充气轮胎",["car","passenger","suv","sedan","pcr"]],
+["401120","客车/货车用新充气轮胎",["truck","bus","lorry","tbr","semi"]],
+["401130","航空器用新充气轮胎",["aircraft","airplane","aviation"]],
+["401140","摩托车用新充气轮胎",["motorcycle","motorbike","scooter","moped"]],
+["401150","自行车用新充气轮胎",["bicycle","bike","cycle"]],
+["401170","农林车辆用新充气轮胎",["tractor","agricultural","farm","harvester","forestry"]],
+["401180","建筑/采矿/工业车辆用新充气轮胎",["construction","mining","excavator","loader","forklift","otr","industrial","dump truck"]],
+["401190","其他新充气轮胎",["golf cart","atv","lawn","trailer","go-kart"]],
+["401211","轿车用翻新轮胎",["retread","retreaded","remould","car"]],
+["401212","客车/货车用翻新轮胎",["retread","retreaded","remould","truck","bus","lorry"]],
+["401219","其他翻新轮胎",["retread","retreaded","remould"]],
+["401220","旧充气轮胎",["used","second-hand","second hand","scrap"]],
+["401290","其他轮胎、垫带、胎面",["flap","tread","solid tyre","cushion tyre"]],
+["401310","轿车用内胎",["car"]],["401320","自行车用内胎",["bicycle","bike","cycle"]],
+["401390","其他内胎",["tube"]]];
+const ZH_MAP=[[/卡车|货车|客车|大巴/g," truck bus "],[/轿车|乘用车|SUV/gi," car suv "],[/摩托/g," motorcycle "],
+[/自行车/g," bicycle "],[/拖拉机|农用|收割机/g," tractor agricultural "],[/工程|矿山|装载机|挖掘机|叉车/g," construction mining loader forklift "],
+[/翻新/g," retreaded "],[/二手|旧胎/g," used "],[/内胎/g," inner tube "],[/垫带/g," flap "],[/轮胎|外胎/g," tyre "]];
+$("#hsForm").onsubmit=e=>{e.preventDefault();const out=$("#hsOut");
+  let text=new FormData(e.target).get("desc");
+  for(const[re,rep]of ZH_MAP)text=text.replace(re,rep);
+  const low=text.toLowerCase();
+  if(!/(tyre|tire|tube|flap|tread)/.test(low)){
+    out.innerHTML=`<p class="verdict bad">描述里没看出是轮胎/内胎，补一句用途再查。</p>`;out.classList.add("on");return;}
+  const cond=/retread|remould/.test(low)?"retreaded":/used|second.hand|scrap/.test(low)?"used":
+             /tube/.test(low)?"tube":/flap/.test(low)?"flap":"new";
+  const explicit=cond!=="new"||/\bnew\b/.test(low);
+  const rows=[];
+  for(const[code,desc,kws]of HS_ENTRIES){
+    const matched=kws.filter(k=>new RegExp("(?<![a-z])"+k.replace(/ /g,"\\s")+"(?![a-z])").test(low));
+    if(!matched.length)continue;
+    if(cond==="retreaded"&&!code.startsWith("4012"))continue;
+    if(cond==="used"&&code!=="401220")continue;
+    if(cond==="tube"&&!code.startsWith("4013"))continue;
+    if(cond==="flap"&&code!=="401290")continue;
+    if(cond==="new"&&/^(4012|4013)/.test(code))continue;
+    rows.push({code,desc,n:matched.length,matched,
+      conf:(matched.length>=2||(explicit&&matched.length>=1))?"high":"check"});
+  }
+  rows.sort((a,b)=>b.n-a.n||(a.conf==="high"?0:1)-(b.conf==="high"?0:1)||a.code.localeCompare(b.code));
+  const top=rows.slice(0,3);
+  out.innerHTML=top.length?`<p class="verdict">结论：先按 ${top[0].code} 准备（${top[0].desc}），申报前跟报关行确认后 4 位。</p>
+  <table>${top.map(r=>`<tr><td><b>${r.code}</b> ${r.desc}<div class="meta">命中：${r.matched.join(", ")}</div></td>
+  <td class="${r.conf==="high"?"ok":"warn"}">${r.conf==="high"?"把握大":"要确认"}</td></tr>`).join("")}</table>
+  <p class="note">6 位是国际通用子目（HS 2022，4011–4013），第 7–10 位各国自己定。归错类是退关和罚款，边界情况说“去确认”，不猜。</p>`
+  :`<p class="verdict bad">没匹配上，换个说法：写清车型（卡车/轿车/工程车）和状态（全新/翻新/二手/内胎）。</p>`;
+  out.classList.add("on");};
+
+/* ---------- 询盘检查 ---------- */
+const PORTS=["Mombasa","Dar es Salaam","Lagos","Apapa","Tema","Lome","Cotonou","Abidjan","Dakar","Douala","Durban","Maputo","Djibouti","Port Sudan","Jebel Ali","Dubai","Dammam","Jeddah","Sohar","Umm Qasr","Aqaba","Bandar Abbas","Karachi","Chittagong","Colombo","Callao","Guayaquil","Buenaventura","Santos","Manzanillo","Iquique","Valparaiso","Puerto Cortes","Kingston","Freetown","Monrovia","Conakry","Luanda","Walvis Bay","Beira","Alexandria","Tripoli","Misrata","Casablanca"];
+const CERT_PATTERNS=[[/\bSONCAP\b/i,"SONCAP"],[/\bINMETRO\b/i,"INMETRO"],[/\bGCC\b/i,"GCC"],[/\bSASO\b/i,"SASO"],
+[/\bINEN\b/i,"INEN"],[/\bPSQCA\b/i,"PSQCA"],[/\bE[-\s]?mark\b|\bECE\b/i,"ECE"],[/\bD\.?O\.?T\.?\b/,"DOT"]];
+const INQ_WEIGHTS={sizes:30,quantity:25,port:15,incoterm:15,payment:10,lead_time:5};
+const INQ_LABEL={sizes:"规格",quantity:"数量",port:"目的港",incoterm:"贸易术语",payment:"付款方式",lead_time:"交期"};
+const INQ_Q={sizes:"Which sizes do you need (e.g. 315/80R22.5, 12R22.5), and any load index or pattern preference?",
+quantity:"How many pieces per size, or how many containers in total?",
+port:"Which destination port should we quote to?",
+incoterm:"Do you want the price FOB China or CIF/CFR to your port?",
+payment:"What payment terms do you normally use (for example 30% T/T deposit, balance against B/L copy)?",
+lead_time:"When do you need the goods shipped?"};
+function extractInquiry(text){
+  const f={};const sizes=findSizes(text);if(sizes.length)f.sizes=sizes.join(", ");
+  const qty=[];const words={one:1,two:2,three:3,four:4,five:5};
+  for(const m of text.matchAll(/(\d+|one|two|three|four|five)\s*(?:x\s*)?((?:20|40)\s*'?\s*(?:ft\s*|feet\s*)?(?:GP|HC|HQ|DC)?\s*(?:containers?|ctns?)|(?:20|40)\s*'?\s*(?:GP|HC|HQ)|containers?|pcs|pieces|units|tyres|tires)/gi)){
+    const before=text.slice(Math.max(0,m.index-2),m.index);
+    if(/[R/.]$/.test(before))continue;
+    const n=words[m[1].toLowerCase()]||m[1],u=m[2].toUpperCase().replace(/[\s']/g,"");
+    qty.push(u.startsWith("20")?`${n}x20GP`:u.startsWith("40")?`${n}x40${/HQ|HC/.test(u)?"HQ":"GP"}`:
+             u.startsWith("CONTAINER")?`${n}x container`:`${n} pcs`);
+  }
+  if(qty.length)f.quantity=[...new Set(qty)].join(", ");
+  for(const p of PORTS)if(new RegExp("\\b"+p+"\\b","i").test(text)){f.port=p;break;}
+  for(const t of["EXW","FCA","FOB","CFR","CNF","C&F","CIF","DAP","DDP"])
+    if(new RegExp("(?<![A-Za-z])"+t.replace("&","\\&")+"(?![A-Za-z])",t==="CNF"?"":"i").test(text)){
+      f.incoterm=(t==="CNF"||t==="C&F")?"CFR":t;break;}
+  const pay=[[/\bL\s*\/?\s*C\b|L\/C|letter of credit/i,"L/C"],[/\bD\s*\/\s*P\b/i,"D/P"],
+    [/\bCAD\b|cash against documents/i,"CAD"],[/\d{1,2}\s*%\s*(deposit|advance)/i,"T/T deposit"],
+    [/\bT\s*\/?\s*T\b|telegraphic|bank transfer|wire transfer/i,"T/T"],[/western union/i,"Western Union"]];
+  for(const[re,label]of pay)if(re.test(text)){f.payment=label;break;}
+  const lead=text.match(/(?:within|in|before)\s+\d{1,3}\s*(days|weeks|months)|(?:delivery|shipment|ship)\s+(?:in|by|before)\s+(january|february|march|april|may|june|july|august|september|october|november|december)/i);
+  if(lead)f.lead_time=lead[0];
+  const certs=[];for(const[re,label]of CERT_PATTERNS)if(re.test(text)&&!certs.includes(label))certs.push(label);
+  if(certs.length)f.certificates=certs.join(", ");
+  return f;
+}
+let lastInquiry=null;
+$("#inqForm").onsubmit=e=>{e.preventDefault();const text=new FormData(e.target).get("text");
+  const f=extractInquiry(text);lastInquiry={text,f};
+  const missing=Object.keys(INQ_WEIGHTS).filter(k=>!(k in f));
+  const score=Object.entries(INQ_WEIGHTS).reduce((s,[k,w])=>s+(k in f?w:0),0);
+  const core=["sizes","quantity","port"].filter(k=>!(k in f));
+  const draft=missing.length?`Hi there,\n\nThanks for the inquiry. To get you an exact price I need a few details:\n${missing.map((k,i)=>`${i+1}. ${INQ_Q[k]}`).join("\n")}\n\nOnce I have these I can send the quotation the same day.`:"";
+  const out=$("#inqOut");
+  out.innerHTML=`<p class="verdict">${core.length?`结论：三件套缺${core.map(k=>INQ_LABEL[k]).join("、")}，先别报价，先追问。`:"结论：三件套齐了，可以报价。"}（可报分 ${score}/100）</p>
+  <table>${Object.keys(INQ_LABEL).map(k=>`<tr><td>${INQ_LABEL[k]}</td><td class="${k in f?"":"warn"}">${k in f?esc(f[k]):"缺"}</td></tr>`).join("")}
+  ${f.certificates?`<tr><td>客户点名的证书</td><td>${esc(f.certificates)}</td></tr>`:""}</table>
+  ${draft?`<label style="margin-top:12px">追问话术（可直接发）<textarea id="inqDraft" readonly>${esc(draft)}</textarea></label>
+  <div class="row" style="margin-top:8px"><button class="btn ghost sm" id="copyDraft">复制话术</button></div>`:""}
+  <p class="note">规则抽取，不联网、不猜：抽到的每个值都能在原文里指出来。可报分是粗略参考，不是成交概率。${f.certificates?"证书是硬门槛：客户点名的证书你没有，价格再低也进不去。":""}</p>`;
+  out.classList.add("on");
+  const cp=$("#copyDraft");if(cp)cp.onclick=()=>navigator.clipboard.writeText(draft).then(()=>toast("话术已复制"));};
+$("#inqToCrm").onclick=()=>{const text=$("#inqForm textarea").value;
+  const f=extractInquiry(text);
+  openCustForm({company:"",country:"",contact:"",channel:"",stage:"新线索",next:todayStr(),
+    note:[f.sizes,f.quantity,f.port,f.incoterm,f.certificates].filter(Boolean).join(" · ")||text.slice(0,80)});
+  show("crm");toast("询盘要点已带进新客户表单，补上公司名保存");};
+
+/* ---------- 买家排序演示 ---------- */
+const SELLER={categories:["TBR"],sizes:["315/80R22.5","12R22.5","11R22.5","295/80R22.5"],
+  markets:["Kenya","Tanzania","Nigeria","UAE","Saudi Arabia","Iraq","Zambia","Djibouti"],
+  moq:1,capacity:5,band:"budget"};
+const BUYERS=[
+{name:"Kilima Truck Parts",country:"Kenya",type:"importer",categories:["TBR"],sizes:["315/80R22.5","12R22.5"],certs:[],order:4,band:"budget",contact:"sales@kilimatruckparts.example（官网联系页）"},
+{name:"Pwani Fleet Services",country:"Kenya",type:"fleet",categories:["TBR"],sizes:["315/80R22.5"],certs:[],order:1,band:"mid",contact:"sales@pwanifleetservices.example（官网联系页）"},
+{name:"Dar Tyre Centre",country:"Tanzania",type:"distributor",categories:["TBR","PCR"],sizes:["12R22.5","11R22.5"],certs:[],order:3,band:"budget",contact:"sales@dartyrecentre.example（官网联系页）"},
+{name:"Lakeside Motors",country:"Uganda",type:"retailer",categories:["PCR"],sizes:["195/65R15"],certs:[],order:1,band:"mid",contact:"sales@lakesidemotors.example（官网联系页）"},
+{name:"Apapa Wheels Ltd",country:"Nigeria",type:"importer",categories:["TBR"],sizes:["12R22.5"],certs:["SONCAP"],order:5,band:"budget",contact:"sales@apapawheelsltd.example（官网联系页）"},
+{name:"Riyadh Road Tyres",country:"Saudi Arabia",type:"distributor",categories:["TBR"],sizes:["315/80R22.5","295/80R22.5"],certs:["SASO"],order:2,band:"mid",contact:""},
+{name:"Santos Cargo Pneus",country:"Brazil",type:"importer",categories:["TBR"],sizes:["295/80R22.5"],certs:["INMETRO"],order:6,band:"budget",contact:"sales@santoscargo.example（展商名录）"},
+{name:"Gulf Fleet Trading",country:"UAE",type:"wholesaler",categories:["TBR"],sizes:["11R22.5","12R22.5"],certs:["GCC"],order:2,band:"budget",contact:"sales@gulffleet.example（官网联系页）"}];
+const ALL_CERTS=["GCC","SONCAP","DOT","ECE","SASO","INMETRO"];
+$("#certRow").innerHTML=ALL_CERTS.map(c=>`<label class="chip" style="cursor:pointer"><input type="checkbox" value="${c}" ${["GCC","SONCAP","DOT"].includes(c)?"checked":""} style="width:auto;margin:0 4px 0 0">${c}</label>`).join("");
+function renderMatch(){
+  const held=$$("#certRow input:checked").map(i=>i.value),bands=["budget","mid","premium"];
+  const ranked=[],excluded=[];
+  for(const b of BUYERS){
+    if(!b.categories.some(c=>SELLER.categories.includes(c))){excluded.push([b,"品类不对"]);continue;}
+    const miss=b.certs.filter(c=>!held.includes(c));
+    if(miss.length){excluded.push([b,"缺证书 "+miss.join(", ")]);continue;}
+    let s=0;const why=[];
+    if(SELLER.markets.includes(b.country)){s+=25;why.push("目标市场 "+b.country);}
+    const hit=b.sizes.filter(x=>SELLER.sizes.includes(x));
+    if(b.sizes.length&&hit.length){s+=30*hit.length/b.sizes.length;why.push(`规格 ${hit.length}/${b.sizes.length} 对上`);}
+    if(b.order>=SELLER.moq){s+=10;why.push(`一单 ${b.order} 柜，过起订量`);}
+    if(b.order<=SELLER.capacity)s+=10;else why.push("单量超月产能");
+    const gap=Math.abs(bands.indexOf(b.band)-bands.indexOf(SELLER.band));
+    s+=[15,7,0][gap];if(gap===0)why.push("价格档对上");
+    if(["importer","distributor","wholesaler"].includes(b.type)){s+=10;why.push(b.type);}
+    ranked.push({b,s:Math.round(s)/100,why});
+  }
+  ranked.sort((a,b)=>b.s-a.s||a.b.name.localeCompare(b.b.name));
+  $("#matchOut").innerHTML=`<p class="verdict">结论：${ranked.length} 家能跟，${excluded.length} 家被硬门槛剔掉。</p>
+  <div class="list">${ranked.map((r,i)=>`<div class="cust"><div class="avatar">${i+1}</div><div class="grow">
+    <b>${esc(r.b.name)}</b> <span class="pill ok">${r.s.toFixed(3)}</span>
+    <div class="meta">${esc(r.b.country)} · ${r.why.join("；")}</div>
+    ${r.b.contact?`<div class="meta">${esc(r.b.contact)}</div>`:`<div class="meta">联系方式无来源，不显示</div>`}
+  </div></div>`).join("")}</div>
+  ${excluded.length?`<p class="note" style="margin-top:12px">剔掉：${excluded.map(([b,r])=>`${esc(b.name)}（${r}）`).join("、")}。证书缺了价格再低也没用，这就是硬门槛。</p>`:""}`;
+}
+$$("#certRow input").forEach(i=>i.onchange=renderMatch);renderMatch();
+
+/* ---------- CRM（localStorage） ---------- */
+const STAGES=["新线索","已联系","已报价","谈判中","已成交","已流失"];
+const LS_KEY="ztt_crm_v1";
+const todayStr=(off=0)=>{const d=new Date();d.setDate(d.getDate()+off);
+  return d.toISOString().slice(0,10);};
+function seed(){return[
+ {id:1,company:"Kilima Truck Parts（示例）",country:"Kenya",contact:"采购经理",channel:"sales@kilimatruckparts.example",stage:"已报价",next:todayStr(0),note:"315/80R22.5 + 12R22.5 混柜，CIF Mombasa，已报价等回复",log:[{t:todayStr(-3),text:"发出 CIF 报价，有效期 7 天"}]},
+ {id:2,company:"Dar Tyre Centre（示例）",country:"Tanzania",contact:"老板",channel:"WhatsApp",stage:"已联系",next:todayStr(-2),note:"要 12R22.5，先问数量和目的港",log:[{t:todayStr(-5),text:"首次联系，对方问价格"}]},
+ {id:3,company:"Gulf Fleet Trading（示例）",country:"UAE",contact:"",channel:"sales@gulffleet.example",stage:"新线索",next:todayStr(1),note:"展会名录来的，GCC 已有",log:[]},
+ {id:4,company:"Apapa Wheels Ltd（示例）",country:"Nigeria",contact:"进口部",channel:"sales@apapawheelsltd.example",stage:"谈判中",next:todayStr(3),note:"SONCAP 已有，卡在付款方式：对方要远期信用证",log:[{t:todayStr(-1),text:"谈付款方式，未定"}]}];}
+let customers;
+try{customers=JSON.parse(localStorage.getItem(LS_KEY))||null;}catch(e){customers=null;}
+if(!Array.isArray(customers)){customers=seed();save();}
+function save(){localStorage.setItem(LS_KEY,JSON.stringify(customers));}
+let stageFilter="全部",editingId=null;
+$("#stageChips").innerHTML=["全部",...STAGES].map(s=>`<button class="chip${s==="全部"?" on":""}" data-stage="${s}">${s}</button>`).join("");
+$$("#stageChips .chip").forEach(c=>c.onclick=()=>{stageFilter=c.dataset.stage;
+  $$("#stageChips .chip").forEach(x=>x.classList.toggle("on",x===c));renderCrm();});
+$("#custForm select[name=stage]").innerHTML=STAGES.map(s=>`<option>${s}</option>`).join("");
+function dueInfo(c){if(!c.next||c.stage==="已成交"||c.stage==="已流失")return null;
+  const diff=Math.round((new Date(c.next)-new Date(todayStr()))/864e5);
+  return diff<0?{cls:"over",label:`逾期 ${-diff} 天`}:diff===0?{cls:"due",label:"今天跟进"}:
+         diff<=3?{cls:"due",label:`${diff} 天后`}:{cls:"grey",label:c.next};}
+function isStale(c){if(c.stage==="已成交"||c.stage==="已流失")return false;
+  const last=c.log&&c.log.length?c.log[c.log.length-1].t:null;
+  return last&&(new Date(todayStr())-new Date(last))/864e5>14;}
+function custCard(c,compact){
+  const due=dueInfo(c);
+  return `<div class="card cust"><div class="avatar">${esc((c.company||"?").trim()[0]||"?")}</div>
+  <div class="grow"><b>${esc(c.company)}</b>
+    <span class="pill">${esc(c.stage)}</span>${due?`<span class="pill ${due.cls}">${due.label}</span>`:""}
+    ${isStale(c)?`<span class="pill over">沉睡 ${Math.floor((new Date(todayStr())-new Date(c.log[c.log.length-1].t))/864e5)} 天</span>`:""}
+    <div class="meta">${[c.country,c.contact,c.channel].filter(Boolean).map(esc).join(" · ")}</div>
+    ${c.note?`<div class="meta">${esc(c.note)}</div>`:""}
+    ${compact?"":`<div class="row" style="margin-top:9px">
+      <button class="btn ghost sm" data-act="log" data-id="${c.id}">记跟进</button>
+      <button class="btn plain sm" data-act="delay" data-id="${c.id}">延期 3 天</button>
+      <button class="btn plain sm" data-act="advance" data-id="${c.id}">推进阶段</button>
+      <button class="btn plain sm" data-act="edit" data-id="${c.id}">编辑</button>
+      <button class="btn danger sm" data-act="del" data-id="${c.id}">删除</button></div>
+    <div class="row" id="logrow-${c.id}" style="display:none;margin-top:8px">
+      <input id="loginput-${c.id}" placeholder="刚聊了什么、下一步是什么" style="flex:1;margin:0;min-width:180px">
+      <button class="btn sm" data-act="logsave" data-id="${c.id}">保存记录</button></div>
+    ${c.log&&c.log.length?`<details><summary>跟进记录 ${c.log.length} 条</summary>
+      <ul class="timeline">${[...c.log].reverse().map(l=>`<li><time>${esc(l.t)}</time>${esc(l.text)}</li>`).join("")}</ul></details>`:""}`}
+  </div></div>`;
+}
+function renderHome(){
+  const active=customers.filter(c=>c.stage!=="已成交"&&c.stage!=="已流失");
+  const due=active.filter(c=>{const d=dueInfo(c);return d&&(d.cls==="over"||d.label==="今天跟进");});
+  const stale=active.filter(isStale);
+  $("#stats").innerHTML=`
+   <div class="card stat${due.length?" hot":""}"><b>${due.length}</b><span>今日待跟进（含逾期）</span></div>
+   <div class="card stat"><b>${active.length}</b><span>在跟客户</span></div>
+   <div class="card stat${stale.length?" hot":""}"><b>${stale.length}</b><span>沉睡客户（&gt;14 天没动）</span></div>
+   <div class="card stat"><b>${customers.filter(c=>c.stage==="已成交").length}</b><span>已成交</span></div>`;
+  const sorted=[...active].sort((a,b)=>(a.next||"9999").localeCompare(b.next||"9999"));
+  $("#dueList").innerHTML=sorted.length?sorted.slice(0,5).map(c=>custCard(c,true)).join("")
+    :`<p class="meta">还没有客户。去「客户」页加第一个，或在询盘检查里把询盘存为新客户。</p>`;
+  const max=Math.max(1,...STAGES.map(s=>customers.filter(c=>c.stage===s).length));
+  $("#funnel").innerHTML=STAGES.map(s=>{const n=customers.filter(c=>c.stage===s).length;
+    return `<div class="frow"><span>${s}</span><div class="bar"><i style="width:${n/max*100}%"></i></div><b>${n}</b></div>`;}).join("");
+}
+function renderCrm(){
+  const q=($("#crmSearch").value||"").toLowerCase();
+  const rows=customers.filter(c=>(stageFilter==="全部"||c.stage===stageFilter)&&
+    (!q||[c.company,c.country,c.contact,c.note].join(" ").toLowerCase().includes(q)))
+    .sort((a,b)=>(a.next||"9999").localeCompare(b.next||"9999"));
+  $("#custList").innerHTML=rows.length?rows.map(c=>custCard(c,false)).join("")
+    :`<div class="card"><p class="meta" style="margin:0">这个阶段还没有客户。</p></div>`;
+  $$("#custList [data-act]").forEach(b=>b.onclick=()=>custAction(b.dataset.act,+b.dataset.id));
+  renderHome();
+}
+function custAction(act,id){
+  const c=customers.find(x=>x.id===id);if(!c)return;
+  if(act==="del"){if(confirm("删除客户「"+c.company+"」？")){customers=customers.filter(x=>x.id!==id);save();renderCrm();toast("已删除");}}
+  if(act==="delay"){const base=c.next&&c.next>todayStr()?c.next:todayStr();
+    const d=new Date(base);d.setDate(d.getDate()+3);c.next=d.toISOString().slice(0,10);
+    save();renderCrm();toast("已延期到 "+c.next);}
+  if(act==="advance"){const i=STAGES.indexOf(c.stage);
+    if(i<STAGES.length-2){c.stage=STAGES[i+1];c.log=c.log||[];
+      c.log.push({t:todayStr(),text:"阶段推进到「"+c.stage+"」"});save();renderCrm();toast("已推进到 "+c.stage);}
+    else toast("已经是最后阶段了");}
+  if(act==="log"){const row=$("#logrow-"+id);row.style.display=row.style.display==="none"?"flex":"none";
+    if(row.style.display==="flex")$("#loginput-"+id).focus();}
+  if(act==="logsave"){const text=$("#loginput-"+id).value.trim();if(!text){toast("先写一句跟进内容");return;}
+    c.log=c.log||[];c.log.push({t:todayStr(),text});
+    if(!c.next||c.next<=todayStr())c.next=todayStr(3);
+    save();renderCrm();toast("已记录，下次跟进 "+c.next);}
+  if(act==="edit")openCustForm(c);
+}
+function openCustForm(c){
+  editingId=c&&c.id?c.id:null;
+  $("#custFormTitle").textContent=editingId?"编辑客户":"新客户";
+  const f=$("#custForm");
+  for(const k of["company","country","contact","channel","stage","next","note"])
+    f.elements[k].value=(c&&c[k])||(k==="stage"?"新线索":k==="next"?todayStr():"");
+  $("#custFormCard").style.display="";
+  $("#custFormCard").scrollIntoView({behavior:"smooth",block:"center"});
+}
+$("#addCustBtn").onclick=()=>openCustForm(null);
+$("#custCancel").onclick=()=>{$("#custFormCard").style.display="none";editingId=null;};
+$("#custForm").onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);
+  const data={company:f.get("company").trim(),country:f.get("country").trim(),
+    contact:f.get("contact").trim(),channel:f.get("channel").trim(),
+    stage:f.get("stage"),next:f.get("next"),note:f.get("note").trim()};
+  const dup=customers.find(c=>c.id!==editingId&&c.company.toLowerCase()===data.company.toLowerCase());
+  if(dup&&!confirm("已有同名客户「"+dup.company+"」（"+dup.stage+"），还继续加吗？"))return;
+  if(editingId){Object.assign(customers.find(c=>c.id===editingId),data);toast("已保存");}
+  else{customers.unshift({id:Date.now(),log:[{t:todayStr(),text:"建档"}],...data});toast("客户已建档");}
+  save();editingId=null;$("#custFormCard").style.display="none";renderCrm();};
+$("#crmSearch").oninput=renderCrm;
+$("#exportBtn").onclick=()=>{
+  const blob=new Blob([JSON.stringify(customers,null,2)],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+  a.download="zero-to-trade-customers.json";a.click();URL.revokeObjectURL(a.href);toast("备份已导出");};
+$("#importFile").onchange=e=>{const file=e.target.files[0];if(!file)return;
+  file.text().then(t=>{const data=JSON.parse(t);
+    if(!Array.isArray(data))throw new Error("格式不对");
+    customers=data;save();renderCrm();toast("已导入 "+data.length+" 个客户");})
+  .catch(()=>toast("导入失败：不是有效的备份文件"));};
+$("#seedBtn").onclick=()=>{if(confirm("恢复示例客户会覆盖当前列表，继续？")){
+  customers=seed();save();renderCrm();toast("已恢复示例客户");}};
+renderCrm();
+</script>
+</body>
+</html>
