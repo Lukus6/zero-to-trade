@@ -2,7 +2,9 @@
 
 [English](README.md) | [简体中文](README_zh.md) | [Español](README_es.md) | [Português](README_pt.md) | [Français](README_fr.md) | [العربية](README_ar.md) | [Русский](README_ru.md) | [Deutsch](README_de.md) | [日本語](README_ja.md) | [한국어](README_ko.md) | [Türkçe](README_tr.md) | [Bahasa Indonesia](README_id.md)
 
-Pequeñas herramientas de línea de comandos para las partes tediosas de exportar neumáticos de camión: a quién contactar, qué pidió realmente el comprador, qué precio dar, cuántos neumáticos caben en el contenedor y, al final, la factura proforma.
+Exporto neumáticos de camión. El trabajo diario es responder consultas, cotizar, calcular cuántos neumáticos caben en un contenedor y revisar códigos HS. Este repositorio convierte esas tareas repetitivas en herramientas de línea de comandos: ordenar una lista de compradores, leer una consulta para ver qué falta, cotizar de EXW a CIF, contar neumáticos por contenedor, buscar el código HS y emitir la factura proforma.
+
+El código lo escribió una IA. Las reglas y la revisión son mías: los certificados como requisito excluyente, el seguro al 110% del valor, los totales calculados en vez de copiados. Esas decisiones vienen del negocio, no del modelo. Los límites de las cifras de evaluación están escritos más abajo.
 
 Python 3.10+, solo biblioteca estándar, no usa la red. Clona y ejecuta.
 

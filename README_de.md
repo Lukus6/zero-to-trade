@@ -2,7 +2,9 @@
 
 [English](README.md) | [简体中文](README_zh.md) | [Español](README_es.md) | [Português](README_pt.md) | [Français](README_fr.md) | [العربية](README_ar.md) | [Русский](README_ru.md) | [Deutsch](README_de.md) | [日本語](README_ja.md) | [한국어](README_ko.md) | [Türkçe](README_tr.md) | [Bahasa Indonesia](README_id.md)
 
-Kleine Kommandozeilen-Tools für die mühsamen Teile beim Export von Lkw-Reifen: wen man anschreibt, was der Käufer wirklich gefragt hat, welchen Preis man anbietet, wie viele Reifen in den Container passen und am Ende die Proforma-Rechnung.
+Ich exportiere Lkw-Reifen. Die tägliche Arbeit: Anfragen beantworten, Preise rechnen, ausrechnen, wie viele Reifen in einen Container passen, HS-Codes prüfen. Dieses Repository macht aus diesen wiederkehrenden Aufgaben Kommandozeilen-Tools: eine Käuferliste sortieren, eine Anfrage auf fehlende Angaben prüfen, von EXW bis CIF kalkulieren, Reifen pro Container zählen, den HS-Code nachschlagen, die Proforma-Rechnung ausstellen.
+
+Den Code hat eine KI geschrieben. Die Regeln und die Prüfung sind meine: Zertifikate als harte Schwelle, Versicherung zu 110 % des Werts, Summen werden gerechnet statt kopiert. Diese Entscheidungen kommen aus dem Geschäft, nicht aus dem Modell. Die Grenzen der Eval-Zahlen stehen unten.
 
 Python 3.10+, nur Standardbibliothek, kein Netzwerk. Klonen und loslegen.
 

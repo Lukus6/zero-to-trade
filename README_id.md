@@ -2,7 +2,9 @@
 
 [English](README.md) | [简体中文](README_zh.md) | [Español](README_es.md) | [Português](README_pt.md) | [Français](README_fr.md) | [العربية](README_ar.md) | [Русский](README_ru.md) | [Deutsch](README_de.md) | [日本語](README_ja.md) | [한국어](README_ko.md) | [Türkçe](README_tr.md) | [Bahasa Indonesia](README_id.md)
 
-Kumpulan alat baris perintah kecil untuk bagian membosankan dari ekspor ban truk: siapa yang dihubungi, apa yang sebenarnya ditanyakan pembeli, harga berapa yang ditawarkan, berapa ban yang muat di kontainer, dan terakhir proforma invoice.
+Saya mengekspor ban truk. Pekerjaan sehari-hari: membalas pertanyaan pembeli, membuat penawaran harga, menghitung berapa ban yang muat dalam kontainer, memeriksa kode HS. Repo ini mengubah pekerjaan berulang itu menjadi alat baris perintah: mengurutkan daftar pembeli, membaca pertanyaan untuk melihat apa yang kurang, menghitung harga dari EXW sampai CIF, menghitung ban per kontainer, mencari kode HS, menerbitkan proforma invoice.
+
+Kodenya ditulis AI. Aturan dan pemeriksaannya dari saya: sertifikat sebagai syarat mutlak, asuransi 110% dari nilai barang, total dihitung bukan disalin. Keputusan itu datang dari bisnisnya, bukan dari model. Batasan angka evaluasinya ditulis di bawah.
 
 Python 3.10+, hanya pustaka standar, tanpa jaringan. Clone lalu jalankan.
 

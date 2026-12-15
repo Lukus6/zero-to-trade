@@ -2,7 +2,9 @@
 
 [English](README.md) | [简体中文](README_zh.md) | [Español](README_es.md) | [Português](README_pt.md) | [Français](README_fr.md) | [العربية](README_ar.md) | [Русский](README_ru.md) | [Deutsch](README_de.md) | [日本語](README_ja.md) | [한국어](README_ko.md) | [Türkçe](README_tr.md) | [Bahasa Indonesia](README_id.md)
 
-Pequenas ferramentas de linha de comando para as partes chatas de exportar pneus de caminhão: com quem falar, o que o comprador realmente pediu, quanto cotar, quantos pneus cabem no contêiner e, no fim, a fatura proforma.
+Exporto pneus de caminhão. O trabalho diário é responder consultas, cotar, calcular quantos pneus cabem num contêiner e conferir códigos HS. Este repositório transforma essas tarefas repetitivas em ferramentas de linha de comando: ordenar uma lista de compradores, ler uma consulta para ver o que falta, cotar de EXW a CIF, contar pneus por contêiner, consultar o código HS e emitir a fatura proforma.
+
+O código foi escrito por IA. As regras e a conferência são minhas: certificados como requisito eliminatório, seguro a 110% do valor, totais calculados em vez de copiados. Essas decisões vêm do negócio, não do modelo. Os limites dos números de avaliação estão escritos abaixo.
 
 Python 3.10+, só biblioteca padrão, sem rede. Clone e rode.
 

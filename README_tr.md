@@ -2,7 +2,9 @@
 
 [English](README.md) | [简体中文](README_zh.md) | [Español](README_es.md) | [Português](README_pt.md) | [Français](README_fr.md) | [العربية](README_ar.md) | [Русский](README_ru.md) | [Deutsch](README_de.md) | [日本語](README_ja.md) | [한국어](README_ko.md) | [Türkçe](README_tr.md) | [Bahasa Indonesia](README_id.md)
 
-Kamyon lastiği ihracatının sıkıcı kısımları için küçük komut satırı araçları: kiminle iletişime geçeceğin, alıcının gerçekte ne sorduğu, ne fiyat vereceğin, konteynere kaç lastik sığdığı ve en sonda proforma fatura.
+Kamyon lastiği ihraç ediyorum. Günlük iş; taleplere cevap vermek, fiyat hesaplamak, bir konteynere kaç lastik sığdığını çıkarmak, HS kodlarını kontrol etmek. Bu depo, o tekrarlayan işleri komut satırı araçlarına çeviriyor: alıcı listesini sıralamak, talepte neyin eksik olduğunu okumak, EXW'den CIF'e fiyat çıkarmak, konteyner başına lastik saymak, HS koduna bakmak, proforma faturayı kesmek.
+
+Kodu yapay zekâ yazdı. Kurallar ve kontrol bana ait: sertifikalar artı puan değil, eleme şartı; sigorta değerin %110'u; toplamlar kopyalanmaz, hesaplanır. Bu kararlar modelden değil, işin kendisinden geliyor. Değerlendirme sayılarının sınırları aşağıda yazılı.
 
 Python 3.10+, yalnızca standart kütüphane, ağ bağlantısı yok. Klonla ve çalıştır.
 

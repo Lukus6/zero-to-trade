@@ -2,7 +2,9 @@
 
 [English](README.md) | [简体中文](README_zh.md) | [Español](README_es.md) | [Português](README_pt.md) | [Français](README_fr.md) | [العربية](README_ar.md) | [Русский](README_ru.md) | [Deutsch](README_de.md) | [日本語](README_ja.md) | [한국어](README_ko.md) | [Türkçe](README_tr.md) | [Bahasa Indonesia](README_id.md)
 
-De petits outils en ligne de commande pour les parties pénibles de l'export de pneus poids lourd : qui contacter, ce que l'acheteur a vraiment demandé, quel prix proposer, combien de pneus tiennent dans le conteneur et, pour finir, la facture proforma.
+J'exporte des pneus poids lourd. Le travail quotidien, c'est répondre aux demandes, chiffrer, calculer combien de pneus tiennent dans un conteneur, vérifier les codes HS. Ce dépôt transforme ces tâches répétitives en outils en ligne de commande : classer une liste d'acheteurs, lire une demande pour voir ce qui manque, chiffrer d'EXW à CIF, compter les pneus par conteneur, chercher le code HS, émettre la facture proforma.
+
+Le code a été écrit par une IA. Les règles et la vérification sont les miennes : les certificats comme condition éliminatoire, l'assurance à 110 % de la valeur, les totaux calculés plutôt que recopiés. Ces choix viennent du métier, pas du modèle. Les limites des chiffres d'évaluation sont écrites plus bas.
 
 Python 3.10+, bibliothèque standard uniquement, sans réseau. Clonez et lancez.
 

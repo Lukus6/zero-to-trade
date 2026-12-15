@@ -4,11 +4,16 @@
 
 [English](README.md) | [简体中文](README_zh.md) | [Español](README_es.md) | [Português](README_pt.md) | [Français](README_fr.md) | [العربية](README_ar.md) | [Русский](README_ru.md) | [Deutsch](README_de.md) | [日本語](README_ja.md) | [한국어](README_ko.md) | [Türkçe](README_tr.md) | [Bahasa Indonesia](README_id.md)
 
-Small command line tools for the boring parts of exporting truck tyres:
-who to contact, what a buyer actually asked for, what to quote, how many
-tyres go in the box, the HS code to declare, what a size measures, and
-the proforma invoice at the end. The same tools are also served over
-MCP, so an AI agent can call them directly.
+I export truck tyres. The daily work is answering inquiries, quoting,
+working out how many tyres fit in a container, checking HS codes. This
+repo is those repetitive jobs turned into command line tools: rank a
+buyer list, read an inquiry for what is missing, quote EXW to CIF, count
+tyres per container, look up the HS code, issue the proforma invoice.
+
+The code was written by AI. The rules and the checking are mine:
+certificates as a hard gate, insurance at 110% of value, totals computed
+instead of copied. Those calls come from the business, not the model.
+The limits of the eval numbers are written out below.
 
 Python 3.10+, standard library only, no network. Clone it and run.
 
@@ -48,9 +53,9 @@ exhibitor list). Anything flagged personal, anything without a source and
 anything taken from GitHub is dropped. The tool does not scrape; you bring
 the buyer list.
 
-`--mode rules` (default) uses the structured fields, `--mode bm25` only
-the buyer's free-text description, `--mode hybrid` mixes them. See the
-numbers below before switching.
+`--mode rules` (default) uses the structured fields. There are also
+`--mode bm25` and `--mode hybrid`; the eval below shows text search on
+its own is worse, so they stay as a comparison, not a recommendation.
 
 ## inquiry: what did they ask, what is missing
 
@@ -67,6 +72,10 @@ numbers below before switching.
     1. Do you want the price FOB China or CIF/CFR to your port?
     2. What payment terms do you normally use (for example 30% T/T deposit, balance against B/L copy)?
     3. When do you need the goods shipped?
+
+Quote before you have size, quantity and port and you are quoting
+blind, and the price just gets used to shop around. So the tool checks
+those three first and drafts the questions for whatever is missing.
 
 It understands the way buyers actually write: `3 x 40 HC`, `CNF`, `LC at
 sight`, `TT 30/70`, `315/80 r22.5`, and the load index / speed symbol
@@ -89,8 +98,12 @@ enter. `--json` carries the same check as `certificate_gap`.
       CIF      139.17
       (insurance 0.46/pc)
 
-Shipment costs are spread over the quantity. CIF insures 110% of value:
-`CIF = CFR / (1 - 1.1 * rate)`.
+Inland haulage, port fees and freight are per-shipment money, so they
+are spread over the quantity. CIF insures 110% of value, because that
+is the minimum cover the seller owes under CIF and the extra tenth is
+the buyer's expected profit: `CIF = CFR / (1 - 1.1 * rate)`. It is a
+division, not an addition, and getting it wrong leaves the cargo
+under-insured.
 
 The buyer comes back at 135 CIF. Is that still worth it with a unit cost
 of 104?
@@ -154,7 +167,7 @@ on the same rim so the two spellings can be compared. Nearest by
 dimensions only: load index and rim width still have to match, so it is
 not a substitution ruling.
 
-## query: SQL analytics over your inquiries
+## query: look at your inquiry numbers
 
     $ python -m tradekit query data/query.example.json --report channel
     [channel]
@@ -162,31 +175,27 @@ not a substitution ruling.
       channel=website    buyers=2  inquiries=4  quoted_plus=4  won=1  win_pct=25.0  won_usd=61200.0  win_rank=2
 
 Loads buyers and inquiries JSON into SQLite (standard library, in
-memory) and answers the weekly questions with real SQL, not Python
-loops: `funnel` (current-stage distribution, CTE), `channel`
-(multi-table join + GROUP BY + RANK window: which channel brings
-buyers who actually win), `monthly` (CTE + LAG window: month-over-month
-inquiry volume), `tiers` (per-buyer aggregation + CASE tiering +
-RANK/NTILE), and `quality` (nulls, duplicates, orphan buyer ids,
-unknown stages, won-without-amount -- run this before trusting any
-number above). `--explain` prints the EXPLAIN QUERY PLAN for the
-channel join, which uses the `idx_inq_month_stage` index instead of
-scanning. Stage means where an inquiry sits now, not how far it ever
-got, so funnel percentages are shares of the total. Sample data is
-fictional, like everything in `data/`.
+memory) and answers the weekly review questions: `funnel` (where
+inquiries sit now), `channel` (which channel brings buyers who
+actually win), `monthly` (inquiry volume month over month), `tiers`
+(buyers split into tiers), and `quality` (nulls, duplicates, orphan
+buyer ids, unknown stages, won-without-amount). Run `quality` first:
+a win rate computed from dirty data is a fake number. Stage means
+where an inquiry sits now, not how far it ever got, so funnel
+percentages are shares of the total, not a conversion rate. Sample
+data is fictional, like everything in `data/`.
 
-## mcp: let an agent call the tools
+## mcp: the same tools, callable by an AI client
 
     $ python -m tradekit mcp
 
-Serves six tools over the Model Context Protocol (JSON-RPC on stdio):
-`check_inquiry`, `suggest_hs_code`, `quote_ladder`, `plan_load`,
-`match_buyers`, `size_info`. Point any MCP client at that command.
-Buyer matching takes the profile and buyer list inline as JSON, not
-file paths, so the server cannot be used to read files off disk. Every
-tool declares itself read-only in its annotations, and arguments are
-checked against the advertised schema (types, lengths, ranges) before
-a tool runs.
+The same tools can also be called by an AI client: `check_inquiry`,
+`suggest_hs_code`, `quote_ladder`, `plan_load`, `match_buyers`,
+`size_info`. Point any MCP client at that command. Three boundaries
+are deliberate: every tool is read-only, buyer matching takes the
+profile and buyer list inline as JSON instead of file paths so the
+server cannot be used to read files off disk, and arguments are
+checked (types, lengths, ranges) before a tool runs.
 
 A client config pointing at a checkout looks like this (adjust the
 path; after `pip install .` the command can just be `tradekit` with

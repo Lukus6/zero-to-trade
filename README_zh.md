@@ -2,7 +2,9 @@
 
 [English](README.md) | [简体中文](README_zh.md) | [Español](README_es.md) | [Português](README_pt.md) | [Français](README_fr.md) | [العربية](README_ar.md) | [Русский](README_ru.md) | [Deutsch](README_de.md) | [日本語](README_ja.md) | [한국어](README_ko.md) | [Türkçe](README_tr.md) | [Bahasa Indonesia](README_id.md)
 
-一组命令行小工具，处理卡车轮胎出口里那些繁琐的活：该联系谁、买家到底问了什么、报多少钱、一个柜装多少条，最后出形式发票。
+我在做卡车胎出口，日常活就是回询盘、报价、算装柜、查编码。这个仓库是我把这些重复活做成的命令行工具：给买家名单排序、读询盘缺什么、算 EXW 到 CIF 的报价、一柜装多少条、查 HS 编码、出形式发票。
+
+代码是 AI 写的，我负责定规则和验收——证书是硬门槛、保险按 110% 投保、金额现算不抄数，这些判断来自业务，不来自模型。评测数字的局限都写在下面。
 
 需要 Python 3.10+，只用标准库，不联网。克隆下来就能跑。
 
@@ -34,7 +36,7 @@
 
 联系方式只有带来源（公司官网、展商名录）时才显示。标记为个人信息的、没有来源的、从 GitHub 拿来的，一律丢掉。工具本身不爬数据，买家名单要你自己准备。
 
-`--mode rules`（默认）用结构化字段，`--mode bm25` 只看买家的文字描述，`--mode hybrid` 两者混合。切换之前先看下面的评测数字。
+`--mode rules`（默认）用结构化字段。另外还有 `--mode bm25` 和 `--mode hybrid`；下面的评测说明纯文本搜索更差，所以它们只是对照组，不是推荐用法。
 
 ## inquiry：买家问了什么，还缺什么
 
@@ -52,6 +54,8 @@
     2. What payment terms do you normally use (for example 30% T/T deposit, balance against B/L copy)?
     3. When do you need the goods shipped?
 
+规格、数量、目的港三件套不全就报价，报了也是白报，还容易被拿去比价。所以工具先查这三样，缺什么就把要问的话写好。
+
 它能看懂买家平时的写法：`3 x 40 HC`、`CNF`、`LC at sight`、`TT 30/70`、`315/80 r22.5`、规格后面的载重指数（`152/148M`、`160K`），还有买家点名的认证（SONCAP、INMETRO、GCC、SASO、ECE/E-mark、DOT 等），认证名和 `match` 硬门槛用的是同一套写法。"22.5 tires" 不会被当成数量。
 
 加 `--profile data/profile.example.json` 还会把买家点名的认证和你 profile 里有的认证对一遍，缺哪个在报价前就打印出来，免得给进不去的市场白报价；`--json` 里对应字段是 `certificate_gap`。
@@ -65,7 +69,7 @@
       CIF      139.17
       (insurance 0.46/pc)
 
-内陆运费、港杂和海运费都按数量分摊到每条。CIF 按货值的 110% 投保：`CIF = CFR / (1 - 1.1 * rate)`。
+内陆运费、港杂和海运费是整票钱，要按数量分摊到每条。CIF 按货值的 110% 投保，因为这是 CIF 下卖方最少要保的数，多出的一成是买家的预期利润：`CIF = CFR / (1 - 1.1 * rate)`。这是除法不是加法，算错了保险就不够。
 
 买家还价到 CIF 135，单位成本 104，这单还值不值得做？
 
@@ -106,28 +110,27 @@
 条胎）。`size` 打印宽度、外径和同轮辋上最接近的尺寸及差值。只是尺寸
 接近，载重指数和轮辋宽度还得对上，不能直接当替代。
 
-## query：用 SQL 分析询盘数据
+## query：看你的询盘数字
 
     $ python -m tradekit query data/query.example.json --report channel
 
-把买家和询盘 JSON 灌进 SQLite（只用标准库，内存运行），用真 SQL
-回答每周都要问的问题：`funnel` 当前阶段分布（CTE）、`channel`
-渠道效果（多表 join + GROUP BY + RANK 窗口函数）、`monthly`
-月环比（CTE + LAG）、`tiers` 客户分层（聚合 + CASE + RANK/NTILE）、
-`quality` 数据质量校验（空值、重复、孤儿外键、异常阶段、赢单无金额，
-看任何数字前先跑它）。`--explain` 打印渠道 join 的
-EXPLAIN QUERY PLAN，走 `idx_inq_month_stage` 索引不全表扫。
-样例数据为虚构。
+把买家和询盘 JSON 灌进 SQLite（只用标准库，内存运行），回答每周复盘
+要问的问题：`funnel` 询盘现在停在哪一步、`channel` 哪个渠道来的买家
+真成交、`monthly` 询盘量月环比、`tiers` 客户分层、`quality` 数据
+质量校验（空值、重复、孤儿外键、异常阶段、赢单无金额）。先跑
+`quality` 再看别的：数据是脏的，算出来的成交率就是假的。阶段指询盘
+现在停在哪一步，不是历史上到过哪一步，所以 funnel 的百分比是占比，
+不是转化率。样例数据为虚构。
 
-## mcp：让 AI Agent 直接调用
+## mcp：同一套工具，也能被 AI 客户端调用
 
     $ python -m tradekit mcp
 
-把六个工具按 MCP 协议（stdio 上的 JSON-RPC）对外提供：
-`check_inquiry`、`suggest_hs_code`、`quote_ladder`、`plan_load`、
-`match_buyers`、`size_info`。买家匹配的数据直接以 JSON 传入、不读
-文件路径，服务端读不到磁盘上的文件。每个工具在 annotations 里声明
-只读，入参先按声明的 schema 校验（类型、长度、范围）再执行。
+同一套工具也能被 AI 客户端调用：`check_inquiry`、`suggest_hs_code`、
+`quote_ladder`、`plan_load`、`match_buyers`、`size_info`，把客户端
+指向这个命令就行。三条边界是故意定的：每个工具都只读；买家匹配的
+数据直接以 JSON 传入、不读文件路径，服务端读不到磁盘上的文件；入参
+先校验（类型、长度、范围）再执行。
 
 客户端配置指向本地仓库时这样写（路径改成自己的；`pip install .`
 之后 command 可以直接写 `tradekit`、args 写 `["mcp"]`）：
