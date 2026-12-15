@@ -2908,6 +2908,8 @@ feat("复盘","🎆","年度回顾","今年数据汇总",()=>{
  <tr><td>记录利润</td><td>¥${fmt(profits.reduce((s,r)=>s+r.amt,0),0)}</td></tr></table>
  <p class="note">只统计本机记录，记多少算多少。</p>`;});
 
+$("#featSearch").oninput=renderMore;
+renderMore();
 renderCrm();
 </script>
 </body>
