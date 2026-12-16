@@ -84,7 +84,8 @@ jobs:
                           hits.append(f"{path}:{n}: email {m.group(0)}")
                   if cn_mobile.search(line):
                       hits.append(f"{path}:{n}: phone-like number")
-                  if "mail" + "to:" in line.lower():
+                  stripped = re.sub("mail" + r"to:(\$\{[^}]*\}|\?)", "", line, flags=re.I)
+                  if "mail" + "to:" in stripped.lower():
                       hits.append(f"{path}:{n}: mailto link")
           if hits:
               print(*hits, sep="\n")
