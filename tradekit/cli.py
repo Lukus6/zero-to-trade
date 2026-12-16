@@ -59,6 +59,17 @@ def _costs(a):
 
 
 def cmd_quote(a):
+    if a.breakeven:
+        r = quote.breakeven_qty(a.offer, a.term, a.cost, **_costs(a))
+        if r["possible"]:
+            print(f"breakeven {r['breakeven_qty']} pcs at {r['offer_unit']} "
+                  f"{r['term']}: fixed {r['fixed_total']}, contribution "
+                  f"{r['contribution_unit']}/pc, profit at that qty "
+                  f"{r['profit_total_at_qty']}")
+        else:
+            print(f"no breakeven at {r['offer_unit']} {r['term']}: "
+                  f"{r['reason']} (contribution {r['contribution_unit']}/pc)")
+        return
     if a.offer is not None:
         r = quote.counter(a.offer, a.term, a.cost, a.qty, **_costs(a))
         print(f"offer {r['offer_unit']} {r['term']}: logistics {r['logistics_unit']}/pc, "
@@ -140,7 +151,14 @@ def cmd_query(a):
             print(line)
         con.close()
         return
+    if a.csv and a.json:
+        raise ValueError("--csv and --json are alternatives; pick one")
+    if a.csv and a.report == "all":
+        raise ValueError("--csv needs one report, e.g. --report channel")
     r = query.report(data, a.report)
+    if a.csv:
+        sys.stdout.write(query.to_csv(next(iter(r.values()))))
+        return
     if a.json:
         print(json.dumps(r, indent=2, ensure_ascii=False))
         return
@@ -210,7 +228,11 @@ def main(argv=None):
     q.set_defaults(fn=cmd_inquiry)
 
     c = sub.add_parser("quote", help="EXW/FOB/CFR/CIF ladder, or profit on a counter-offer")
-    c.add_argument("--qty", type=int, required=True)
+    c.add_argument("--qty", type=int,
+                   help="quantity (not needed with --breakeven)")
+    c.add_argument("--breakeven", action="store_true",
+                   help="with --offer/--cost: smallest qty that "
+                        "stops losing money at that price")
     c.add_argument("--exw", type=float, help="EXW unit price")
     c.add_argument("--offer", type=float, help="buyer's counter price per unit")
     c.add_argument("--term", default="CIF")
@@ -253,6 +275,8 @@ def main(argv=None):
     y.add_argument("--explain", action="store_true",
                    help="print EXPLAIN QUERY PLAN for the channel join")
     y.add_argument("--json", action="store_true")
+    y.add_argument("--csv", action="store_true",
+                   help="one report as CSV (needs --report, not all)")
     y.set_defaults(fn=cmd_query)
 
     s2 = sub.add_parser("mcp", help="serve the tools over MCP (stdio)")
@@ -279,6 +303,10 @@ def main(argv=None):
     a = p.parse_args(argv)
     if a.cmd == "quote" and a.offer is None and a.exw is None:
         p.error("quote needs --exw or --offer")
+    if a.cmd == "quote" and a.breakeven and a.offer is None:
+        p.error("--breakeven needs --offer and --cost")
+    if a.cmd == "quote" and not a.breakeven and a.qty is None:
+        p.error("quote needs --qty (or --breakeven)")
     try:
         return a.fn(a) or 0
     except FileNotFoundError as e:

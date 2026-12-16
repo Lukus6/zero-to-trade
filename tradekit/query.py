@@ -17,6 +17,8 @@ Input JSON shape:
 qty_pcs / amount_usd may be null; quality() reports that instead of
 silently averaging over holes.
 """
+import csv
+import io
 import sqlite3
 
 STAGES = ("inquiry", "quoted", "negotiating", "won", "lost")
@@ -188,3 +190,23 @@ def report(data, name="all"):
         return {name: REPORTS[name](con)}
     finally:
         con.close()
+
+
+def to_csv(rows):
+    """One report as CSV text, for pasting into a spreadsheet or weekly.
+
+    List reports (funnel/channel/monthly/tiers) keep their column order;
+    the quality report is a dict and becomes check,count rows. None
+    becomes an empty cell, not the text "None".
+    """
+    buf = io.StringIO()
+    w = csv.writer(buf, lineterminator="\n")
+    if isinstance(rows, dict):
+        w.writerow(["check", "count"])
+        for k, v in rows.items():
+            w.writerow([k, v])
+    elif rows:
+        w.writerow(list(rows[0]))
+        for row in rows:
+            w.writerow(["" if row[k] is None else row[k] for k in rows[0]])
+    return buf.getvalue()

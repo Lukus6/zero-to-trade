@@ -1,6 +1,6 @@
 import unittest
 
-from tradekit.quote import counter, ladder
+from tradekit.quote import breakeven_qty, counter, ladder
 
 COSTS = dict(inland_total=350, port_total=420, freight_total=4200, insurance_rate=0.003)
 
@@ -28,6 +28,31 @@ class QuoteTest(unittest.TestCase):
     def test_counter_fob_ignores_freight(self):
         a = counter(120, "FOB", 100, 10, freight_total=999)
         self.assertEqual(a["profit_unit"], 20)
+
+    def test_breakeven_cif(self):
+        r = breakeven_qty(120, "CIF", 100, **COSTS)
+        self.assertTrue(r["possible"])
+        self.assertEqual(r["breakeven_qty"], 254)
+        # one tyre less loses money, the break-even quantity does not
+        self.assertLess(counter(120, "CIF", 100, 253, **COSTS)["profit_total"], 0)
+        self.assertGreaterEqual(
+            counter(120, "CIF", 100, 254, **COSTS)["profit_total"], 0)
+
+    def test_breakeven_impossible_below_cost(self):
+        r = breakeven_qty(99, "CIF", 100, freight_total=4200)
+        self.assertFalse(r["possible"])
+        self.assertIsNone(r["breakeven_qty"])
+
+    def test_breakeven_fob_ignores_freight(self):
+        a = breakeven_qty(120, "FOB", 100, inland_total=350,
+                          port_total=420, freight_total=99999)
+        self.assertEqual(a["fixed_total"], 770)
+        self.assertEqual(a["breakeven_qty"], 39)  # ceil(770 / 20)
+
+    def test_breakeven_no_fixed_costs(self):
+        self.assertEqual(breakeven_qty(120, "EXW", 100)["breakeven_qty"], 1)
+        with self.assertRaises(ValueError):
+            breakeven_qty(120, "DDP", 100)
 
     def test_validation(self):
         with self.assertRaises(ValueError):

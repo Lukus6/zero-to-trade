@@ -78,6 +78,14 @@
     $ python -m tradekit quote --offer 135 --term CIF --cost 104 --qty 240 --inland 350 --port-fees 420 --freight 4200 --insurance 0.003
     offer 135.0 CIF: logistics 21.15/pc, profit 9.85/pc = 2363.08 total (7.3%)
 
+反过来问也行：CIF 120 这个价，至少卖多少条才不亏？
+
+    $ python -m tradekit quote --offer 120 --term CIF --cost 100 --breakeven --inland 350 --port-fees 420 --freight 4200 --insurance 0.003
+    breakeven 254 pcs at 120.0 CIF: fixed 4970.0, contribution 19.6/pc, profit at that qty 9.42
+
+如果还价低于单位成本加保险，它会直接说多少条都回不了本，因为卖得
+越多亏得越多。
+
 ## load：一个柜装多少条
 
     $ python -m tradekit load 315/80R22.5 40HQ --kg 68 --history data/load_history.example.json
@@ -122,7 +130,8 @@
 质量校验（空值、重复、孤儿外键、异常阶段、赢单无金额）。先跑
 `quality` 再看别的：数据是脏的，算出来的成交率就是假的。阶段指询盘
 现在停在哪一步，不是历史上到过哪一步，所以 funnel 的百分比是占比，
-不是转化率。样例数据为虚构。
+不是转化率。样例数据为虚构。加 `--csv`（一次一份报表）可以把同样的
+数字导出成 CSV，贴进表格或周报。
 
 ## mcp：同一套工具，也能被 AI 客户端调用
 
@@ -164,7 +173,9 @@ agent 按客户所处阶段排下一步：记忆文件存每个客户的阶段�
 
 ## 效果怎么样
 
-`python eval/run_eval.py` 一秒内重跑下面所有结果。
+`python eval/run_eval.py` 一秒内重跑下面所有结果。加 `--check` 还会
+把核心指标和 `eval/baseline.json` 里的下限对一遍，任何一项掉到下限
+以下就退出码 1，改坏了当场报错，不会只打印一个更小的数就过去。
 
 买家匹配：30 个虚构买家，2 个卖家画像，相关度人工标注（2 = 优先联系，1 = 可以试试，0 = 不合适）：
 

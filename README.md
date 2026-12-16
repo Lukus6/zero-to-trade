@@ -117,6 +117,15 @@ of 104?
     $ python -m tradekit quote --offer 135 --term CIF --cost 104 --qty 240 --inland 350 --port-fees 420 --freight 4200 --insurance 0.003
     offer 135.0 CIF: logistics 21.15/pc, profit 9.85/pc = 2363.08 total (7.3%)
 
+Or the other way round: at 120 CIF, how many tyres before this stops
+losing money?
+
+    $ python -m tradekit quote --offer 120 --term CIF --cost 100 --breakeven --inland 350 --port-fees 420 --freight 4200 --insurance 0.003
+    breakeven 254 pcs at 120.0 CIF: fixed 4970.0, contribution 19.6/pc, profit at that qty 9.42
+
+If the offer is under unit cost plus insurance, it says no quantity
+breaks even, because selling more only loses more.
+
 ## load: tyres per container
 
     $ python -m tradekit load 315/80R22.5 40HQ --kg 68 --history data/load_history.example.json
@@ -189,7 +198,8 @@ buyer ids, unknown stages, won-without-amount). Run `quality` first:
 a win rate computed from dirty data is a fake number. Stage means
 where an inquiry sits now, not how far it ever got, so funnel
 percentages are shares of the total, not a conversion rate. Sample
-data is fictional, like everything in `data/`.
+data is fictional, like everything in `data/`. Add `--csv` (one report
+at a time) to get the same numbers as CSV for a spreadsheet.
 
 ## mcp: the same tools, callable by an AI client
 
@@ -241,6 +251,9 @@ leaves the machine.
 ## How well does it work
 
 `python eval/run_eval.py` reruns everything below in under a second.
+`--check` also compares the headline metrics against the floors in
+`eval/baseline.json` and exits 1 if any drops below, so a regression
+fails loudly instead of printing a smaller number.
 
 Buyer matching, 30 fictional buyers, 2 seller profiles, relevance graded
 by hand (2 = contact first, 1 = worth a try, 0 = wrong fit):

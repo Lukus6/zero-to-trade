@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.9.0 - 2026-12-16
+
+Three additions. `quote --breakeven` answers the negotiation question
+the ladder could not: at the buyer's price, how many tyres before the
+shipment stops losing money (fixed per-shipment costs divided by the
+per-tyre contribution), and says plainly when the price is under unit
+cost and no quantity fixes it. `query --csv` prints one report as CSV
+for a spreadsheet or weekly review instead of terminal key=value
+lines; the quality report becomes check,count rows. The eval gained a
+regression gate: `python eval/run_eval.py --check` compares P@5,
+nDCG@10, precision and recall against floors in `eval/baseline.json`
+and exits 1 below any of them, so a change that makes matching or
+extraction worse fails instead of printing a smaller number.
+10 new tests, 128 total.
+
 ## 0.8.0 - 2026-12-16
 
 New `agent` command. It plans the next steps for a client from a

@@ -1,0 +1,7 @@
+{
+  "_note": "Floors for python eval/run_eval.py --check. Current scores 2026-12-16: P@5 1.00, nDCG@10 0.964, precision 1.00, recall 0.99 (training set, see RESULTS.md).",
+  "match_rules_p_at_5": 1.0,
+  "match_rules_ndcg10": 0.96,
+  "extract_precision": 0.99,
+  "extract_recall": 0.98
+}

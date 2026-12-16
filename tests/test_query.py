@@ -1,3 +1,5 @@
+import csv
+import io
 import json
 import os
 import unittest
@@ -80,6 +82,23 @@ class TestQuery(unittest.TestCase):
         self.assertEqual(sorted(r), sorted(query.REPORTS))
         with self.assertRaises(ValueError):
             query.report(DATA, "nope")
+
+    def test_to_csv_list_report(self):
+        rows = list(csv.DictReader(io.StringIO(
+            query.to_csv(query.channel(self.con)))))
+        self.assertEqual(rows[0]["channel"], "instagram")
+        self.assertEqual(rows[0]["won"], "2")
+
+    def test_to_csv_quality_dict_and_none_cells(self):
+        rows = list(csv.DictReader(io.StringIO(
+            query.to_csv(query.quality(self.con)))))
+        self.assertEqual({r["check"]: r["count"] for r in rows}
+                         ["buyers_missing_channel"], "1")
+        monthly = query.to_csv(query.monthly(self.con))
+        self.assertNotIn("None", monthly)  # first month has no delta
+
+    def test_to_csv_empty(self):
+        self.assertEqual(query.to_csv([]), "")
 
     def test_bad_input_shape(self):
         with self.assertRaises(ValueError):
