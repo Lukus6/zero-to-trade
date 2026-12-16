@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b1220">
+<meta name="theme-color" content="#fafafa">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>AI 外贸工作台 · zero-to-trade</title>
@@ -3223,5 +3223,631 @@ renderHome();renderCrm();
 })();
 </script>
 
+<style>
+/* ===== 视觉重做 2026-12-16：顶级 AI 工具设计语言 =====
+   Linear 灰阶与密度 / ChatGPT·Claude 居中命令栏 / Notion 留白字体 /
+   HubSpot 清爽数据卡 / Pipedrive 管道 / OKKI·询盘云会话入口 / 纷享销客阶段纪律
+   只学设计语言与布局机制，不抄 logo、商标、文案、素材。 */
+:root{
+  --bg:#fafafa; --card:#ffffff; --ink:#171717; --muted:#6e6e6e; --faint:#a3a3a3;
+  --line:#e6e6e6; --line2:#d9d9d9; --hover:#f2f2f2; --active:#ececec;
+  --accent:#2563eb; --brand:#171717; --brand2:#525252;
+  --warn:#b45309; --bad:#b91c1c; --ok:#15803d;
+  --radius:12px; --shadow:none;
+  --map-none:#e8e8e8; --map-stale:#c4c4c4; --map-a1:#bcc9da; --map-a2:#7f99b8; --map-a3:#4d6d92; --map-won:#5f8a72;
+  --composer-shadow:0 1px 2px rgba(0,0,0,.04),0 12px 32px -12px rgba(0,0,0,.14);
+}
+body{font-size:15px;line-height:1.6;letter-spacing:0;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Segoe UI",sans-serif;
+  font-variant-numeric:tabular-nums}
+::selection{background:#171717;color:#fff}
+a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:3px}
+a:hover{text-decoration-color:var(--ink)}
+
+/* --- 顶栏：无渐变横幅，细线分层 --- */
+header{background:rgba(250,250,250,.85);backdrop-filter:blur(14px);color:var(--ink);
+  border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) 16px 10px}
+header .wrap{max-width:1120px;gap:10px}
+.logo{width:30px;height:30px;border-radius:8px;background:var(--ink);color:var(--bg);font-size:14px;font-weight:600}
+header h1{font-size:15px;font-weight:600;letter-spacing:0}
+header p{display:none}
+header .gh{color:var(--muted);border:1px solid var(--line);background:transparent;border-radius:8px;padding:5px 11px;font-size:13px;text-decoration:none}
+header .gh:hover{color:var(--ink);background:var(--hover)}
+header .cmdk{margin-left:auto;background:var(--card);color:var(--faint);border:1px solid var(--line);border-radius:8px;padding:6px 10px 6px 12px;font-size:13px;min-width:190px;justify-content:flex-start}
+header .cmdk:hover{border-color:var(--line2);color:var(--muted)}
+header .cmdk kbd{margin-left:auto;background:var(--hover);border-color:var(--line);color:var(--faint)}
+main{max-width:1120px;padding:24px 20px 110px}
+.view{animation:fadein .22s ease both}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+
+/* --- 卡片：1px 细线，无阴影，小圆角 --- */
+.card{border:1px solid var(--line);border-radius:var(--radius);box-shadow:none;padding:20px}
+h2{font-size:15px;font-weight:600;letter-spacing:0;margin:0 0 14px}
+h2 .sub{font-size:12.5px;color:var(--faint);font-weight:400}
+.grid{gap:12px}
+.list{gap:0}
+.list>.card{border-radius:0;border-top:0;padding:16px 20px}
+.list>.card:first-child{border-top:1px solid var(--line);border-radius:var(--radius) var(--radius) 0 0}
+.list>.card:last-child{border-radius:0 0 var(--radius) var(--radius)}
+.list>.card:only-child{border-radius:var(--radius)}
+
+/* --- 数据卡（HubSpot 清爽） --- */
+.stat{padding:16px 18px}
+.stat b{font-size:28px;font-weight:600;letter-spacing:-.02em;color:var(--ink)}
+.stat span{font-size:12.5px;color:var(--muted)}
+.stat.hot b{color:var(--ink)}
+.stat.hot span::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--bad);margin-right:6px;vertical-align:2px}
+.stat:hover{border-color:var(--line2);background:var(--card)}
+.queue{box-shadow:none}
+.queue b{font-size:14px;font-weight:600}
+.queue .n{font-size:20px;font-weight:600;color:var(--ink)}
+.queue.urgent .n,.queue.stale .n,.queue.quoted .n{color:var(--ink)}
+.queue:hover{border-color:var(--line2)}
+
+/* --- 漏斗：单色细条 --- */
+.frow{font-size:13px;color:var(--muted)}
+.frow b{color:var(--ink);font-weight:600;text-align:right}
+.bar{height:6px;background:var(--hover);border-radius:3px}
+.bar i{background:var(--ink);border-radius:3px;transition:width .45s cubic-bezier(.2,.8,.2,1)}
+
+/* --- 工具/功能卡 --- */
+.tool{border:1px solid var(--line);border-radius:var(--radius);box-shadow:none;padding:18px;transition:border-color .15s ease,background .15s ease}
+.tool:hover{transform:none;border-color:var(--line2);background:#fdfdfd}
+.tool .ic{font-size:0;margin-bottom:12px;color:var(--ink);display:block}
+.tool b{font-size:14.5px;font-weight:600}
+.tool span{font-size:12.5px;color:var(--muted)}
+.apps{gap:12px}
+.apps a{border:1px solid var(--line);border-radius:var(--radius);padding:16px 6px;font-size:13px;color:var(--ink);text-decoration:none;transition:border-color .15s ease}
+.apps a:hover{border-color:var(--line2)}
+.apps a:active{transform:none}
+.apps .ic{font-size:0;color:var(--muted)}
+
+/* --- 客户卡 --- */
+.avatar{width:36px;height:36px;background:var(--hover);color:var(--muted);font-weight:600;font-size:14px;border:1px solid var(--line)}
+.cust b{font-size:15px;font-weight:600}
+.meta{font-size:12.5px;color:var(--muted)}
+.pill{background:var(--hover);color:var(--muted);border:1px solid transparent;padding:1px 8px;font-size:11.5px;font-weight:500}
+.pill::before{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--faint);margin-right:5px;vertical-align:2px}
+.pill.due{background:var(--hover);color:var(--warn)}.pill.due::before{background:var(--warn)}
+.pill.over{background:var(--hover);color:var(--bad)}.pill.over::before{background:var(--bad)}
+.pill.ok{background:var(--hover);color:var(--ok)}.pill.ok::before{background:var(--ok)}
+.pill.grey{background:var(--hover);color:var(--muted)}
+.path i{background:transparent;border:1px solid var(--line);color:var(--faint);border-radius:999px}
+.path i.on{background:var(--ink);border-color:var(--ink);color:var(--bg);font-weight:600}
+.path i.past{background:var(--hover);border-color:transparent;color:var(--muted)}
+.nextwarn{color:var(--bad);font-weight:500}
+.timeline{border-left:1px solid var(--line)}
+.timeline li::before{background:var(--card);border:1.5px solid var(--faint);left:-4.5px;width:7px;height:7px}
+summary{color:var(--muted)}
+summary:hover{color:var(--ink)}
+
+/* --- 按钮 --- */
+.btn{background:var(--ink);color:var(--bg);font-weight:500;padding:9px 16px;border-radius:8px;transition:opacity .15s ease,background .15s ease}
+.btn:hover{opacity:.86}
+.btn:active{transform:none;opacity:.75}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line2)}
+.btn.ghost:hover{background:var(--hover);opacity:1}
+.btn.plain{background:transparent;color:var(--muted)}
+.btn.plain:hover{background:var(--hover);color:var(--ink);opacity:1}
+.btn.danger{background:transparent;color:var(--bad)}
+.btn.danger:hover{background:#fdf2f2;opacity:1}
+.btn.sm{padding:5px 11px;font-size:13px;border-radius:7px}
+a.btn{text-decoration:none}
+.chip{border:1px solid var(--line);background:transparent;color:var(--muted);padding:5px 13px;font-size:13px;transition:all .15s ease}
+.chip:hover{color:var(--ink);border-color:var(--line2)}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:500}
+.viewtoggle button{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:8px}
+.viewtoggle button.on{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:500}
+
+/* --- 表单 --- */
+label{font-size:12.5px;color:var(--muted)}
+input,select,textarea{padding:9px 12px;border:1px solid var(--line2);border-radius:8px;background:var(--card);margin-top:5px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px rgba(23,23,23,.08)}
+.result{border-top:1px solid var(--line)}
+.verdict{font-size:16px;font-weight:600;letter-spacing:-.01em}
+table{font-size:13.5px}
+th{color:var(--faint);font-weight:500;font-size:12px}
+td,th{padding:8px 6px;border-bottom:1px solid var(--line)}
+.note{color:var(--faint);font-size:12.5px}
+.warn{color:var(--warn)}.bad{color:var(--bad)}.ok{color:var(--ok)}
+
+/* --- 看板（Pipedrive 管道，灰阶版） --- */
+.bcol{background:transparent;border:0;border-radius:0;padding:0 4px}
+.bcol h3{font-size:12.5px;font-weight:600;color:var(--muted);text-transform:none;padding:2px 4px 10px;border-bottom:1px solid var(--line);margin-bottom:10px}
+.bcol.over{background:var(--hover);border-radius:10px}
+.bcard{border:1px solid var(--line);border-radius:10px;box-shadow:none;padding:12px}
+.bcard:hover{border-color:var(--line2)}
+.bcard.rotten{border-color:var(--line);border-left:2px solid var(--bad);background:var(--card)}
+.bcard .next{color:var(--warn);font-weight:500}
+.bcard .next.ok{color:var(--faint)}
+
+/* --- 地图 --- */
+.mapwrap svg{background:transparent;border-radius:0}
+.mapwrap path{stroke:var(--bg);stroke-width:.6}
+.mapwrap path:hover,.mapwrap path.sel{stroke:var(--ink);stroke-width:1.4}
+.legend{color:var(--muted)}
+.legend i{border-radius:2px}
+.mapcust{border:1px solid var(--line);background:transparent;border-radius:10px;padding:11px 14px}
+.mapcust:hover{border-color:var(--line2)}
+.mapcust:active{transform:none}
+.cust.flash{outline:1.5px solid var(--ink);outline-offset:-1.5px}
+
+/* --- 底部标签（移动）/ 侧边栏（桌面） --- */
+nav.tabs{background:rgba(250,250,250,.88);backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+nav.tabs button{font-size:11.5px;color:var(--faint);padding:8px 0 6px}
+nav.tabs button .ic{display:grid;place-items:center;height:24px;font-size:0}
+nav.tabs button.on{color:var(--ink);font-weight:600}
+footer{color:var(--faint);font-size:12px;padding:28px 16px 0}
+.toast{background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 16px;font-size:13.5px;box-shadow:var(--composer-shadow)}
+.modal{background:rgba(23,23,23,.4);backdrop-filter:blur(4px)}
+.modalcard{border-radius:16px;border:1px solid var(--line);box-shadow:var(--composer-shadow);padding:22px}
+kbd{background:var(--hover);border:1px solid var(--line);border-bottom-width:1px;color:var(--faint);border-radius:4px}
+
+/* --- 命令面板 --- */
+.palette{background:rgba(23,23,23,.35);backdrop-filter:blur(6px)}
+.palette .box{border-radius:16px;border:1px solid var(--line);box-shadow:0 24px 64px -16px rgba(0,0,0,.28)}
+.palette input{padding:18px 20px;font-size:16px}
+.palette ul{padding:8px}
+.palette li{border-radius:9px;padding:10px 12px;font-size:14px;color:var(--ink)}
+.palette li.sel{background:var(--hover)}
+.palette li .tag{color:var(--faint);font-size:12px}
+.palette .foot{color:var(--faint)}
+.empty{color:var(--faint)}
+.empty .ic{font-size:0;color:var(--faint);display:grid;place-items:center;margin-bottom:10px}
+.onboard ol{color:var(--muted)}
+.onboard .done{color:var(--faint)}
+
+/* --- SVG 图标 --- */
+svg.icn{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:-4px}
+.tool .ic svg.icn,.apps .ic svg.icn{width:22px;height:22px}
+nav.tabs button .ic svg.icn{width:22px;height:22px}
+.btn svg.icn,a.btn svg.icn{width:15px;height:15px;vertical-align:-2.5px;margin-right:5px}
+.chip svg.icn{width:14px;height:14px;vertical-align:-2.5px;margin-right:4px}
+.palette li svg.icn{width:17px;height:17px;color:var(--muted)}
+.queue b svg.icn{width:16px;height:16px;vertical-align:-3px;margin-right:6px;color:var(--muted)}
+h2 svg.icn{width:17px;height:17px;vertical-align:-3px;margin-right:6px;color:var(--muted)}
+.mapcust svg.icn{width:15px;height:15px;vertical-align:-2.5px;margin-right:5px;color:var(--muted)}
+
+/* --- AI 命令栏（首页第一屏） --- */
+.hero{max-width:760px;margin:40px auto 8px;text-align:center;padding:0 4px}
+.hero .hello{font-size:30px;font-weight:600;letter-spacing:-.025em;line-height:1.25;margin:0}
+.hero .hello-sub{color:var(--muted);font-size:14.5px;margin:10px 0 26px}
+.composer{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line2);
+  border-radius:26px;padding:8px 8px 8px 22px;box-shadow:var(--composer-shadow);text-align:left;
+  transition:border-color .15s ease,box-shadow .15s ease}
+.composer:focus-within{border-color:var(--faint)}
+.composer input{flex:1;border:0;background:transparent;margin:0;padding:8px 0;font-size:16px;color:var(--ink);min-width:0}
+.composer input:focus{outline:none;box-shadow:none}
+.composer input::placeholder{color:var(--faint)}
+.composer .send{flex:none;width:38px;height:38px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);
+  display:grid;place-items:center;cursor:pointer;transition:opacity .15s ease}
+.composer .send:hover{opacity:.85}
+.composer .send svg.icn{width:18px;height:18px;stroke-width:2}
+.hero-chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:16px}
+.hero-chips button{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;
+  padding:6px 14px;font:inherit;font-size:13px;cursor:pointer;transition:all .15s ease}
+.hero-chips button:hover{color:var(--ink);border-color:var(--line2);background:var(--card)}
+.hero-note{color:var(--faint);font-size:12px;margin-top:14px}
+.today-line{max-width:760px;margin:22px auto 0;color:var(--muted);font-size:13.5px;text-align:center}
+.today-line b{color:var(--ink);font-weight:600}
+.today-line .dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--faint);margin:0 10px;vertical-align:3px}
+.today-line .dot.hot{background:var(--bad)}
+.answer{max-width:760px;margin:18px auto 0;text-align:left}
+.answer .a-head{display:flex;gap:10px;align-items:flex-start;margin-bottom:12px}
+.answer .a-mark{flex:none;width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center}
+.answer .a-mark svg.icn{width:14px;height:14px}
+.answer .a-text{font-size:15px;line-height:1.65;padding-top:2px}
+.answer .a-rows{display:grid;gap:8px;margin-left:36px}
+.answer .a-row{display:flex;justify-content:space-between;gap:12px;width:100%;text-align:left;border:1px solid var(--line);
+  background:var(--card);border-radius:12px;padding:12px 16px;font:inherit;cursor:pointer;color:var(--ink);
+  animation:risein .3s ease both}
+.answer .a-row:hover{border-color:var(--line2)}
+.answer .a-row .meta{white-space:nowrap}
+@keyframes risein{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.thinking{display:inline-flex;gap:4px;padding:6px 0}
+.thinking i{width:6px;height:6px;border-radius:50%;background:var(--faint);animation:blink 1s infinite}
+.thinking i:nth-child(2){animation-delay:.15s}.thinking i:nth-child(3){animation-delay:.3s}
+@keyframes blink{0%,100%{opacity:.25}50%{opacity:1}}
+.home-rest{margin-top:36px}
+.sec-label{font-size:12.5px;font-weight:600;color:var(--faint);letter-spacing:.04em;margin:32px 2px 12px}
+
+/* --- 深色：高级灰，不是深蓝 --- */
+body.dark{--bg:#0a0a0a;--card:#141414;--ink:#ededed;--muted:#a1a1a1;--faint:#6e6e6e;
+  --line:#262626;--line2:#383838;--hover:#1c1c1c;--active:#242424;
+  --warn:#d97706;--bad:#e05252;--ok:#4caf7d;
+  --map-none:#232323;--map-stale:#3d3d3d;--map-a1:#33465e;--map-a2:#4d6d92;--map-a3:#7f99b8;--map-won:#3f6b55;
+  --composer-shadow:0 1px 2px rgba(0,0,0,.5),0 16px 40px -16px rgba(0,0,0,.8)}
+body.dark header{background:rgba(10,10,10,.85)}
+body.dark nav.tabs{background:rgba(10,10,10,.9)}
+body.dark input,body.dark select,body.dark textarea{background:var(--card);color:var(--ink)}
+body.dark .chip{background:transparent;color:var(--muted)}
+body.dark .chip.on{background:var(--ink);color:#0a0a0a;border-color:var(--ink)}
+body.dark .btn{background:var(--ink);color:#0a0a0a}
+body.dark .btn.ghost{background:transparent;color:var(--ink)}
+body.dark .btn.plain{background:transparent;color:var(--muted)}
+body.dark .btn.danger{background:transparent;color:var(--bad)}
+body.dark .btn.danger:hover{background:#2a1515}
+body.dark .viewtoggle button{background:transparent}
+body.dark .viewtoggle button.on{background:var(--ink);color:#0a0a0a;border-color:var(--ink)}
+body.dark .path i.on{color:#0a0a0a}
+body.dark .toast{background:var(--ink);color:#0a0a0a}
+body.dark .tool:hover{background:#181818}
+body.dark .bcard.rotten{background:var(--card)}
+body.dark ::selection{background:#ededed;color:#0a0a0a}
+body.dark input:focus,body.dark select:focus,body.dark textarea:focus{box-shadow:0 0 0 3px rgba(237,237,237,.12)}
+@media(prefers-color-scheme:dark){
+  body:not(.light):not(.dark){--bg:#0a0a0a;--card:#141414;--ink:#ededed;--muted:#a1a1a1;--faint:#6e6e6e;
+    --line:#262626;--line2:#383838;--hover:#1c1c1c;--active:#242424;
+    --warn:#d97706;--bad:#e05252;--ok:#4caf7d;
+    --map-none:#232323;--map-stale:#3d3d3d;--map-a1:#33465e;--map-a2:#4d6d92;--map-a3:#7f99b8;--map-won:#3f6b55;
+    --composer-shadow:0 1px 2px rgba(0,0,0,.5),0 16px 40px -16px rgba(0,0,0,.8)}
+  body:not(.light):not(.dark) header{background:rgba(10,10,10,.85)}
+  body:not(.light):not(.dark) nav.tabs{background:rgba(10,10,10,.9)}
+  body:not(.light):not(.dark) input,body:not(.light):not(.dark) select,body:not(.light):not(.dark) textarea{background:var(--card);color:var(--ink)}
+  body:not(.light):not(.dark) .chip{background:transparent;color:var(--muted)}
+  body:not(.light):not(.dark) .chip.on{background:var(--ink);color:#0a0a0a;border-color:var(--ink)}
+  body:not(.light):not(.dark) .btn{background:var(--ink);color:#0a0a0a}
+  body:not(.light):not(.dark) .btn.ghost{background:transparent;color:var(--ink)}
+  body:not(.light):not(.dark) .btn.plain{background:transparent;color:var(--muted)}
+  body:not(.light):not(.dark) .btn.danger{background:transparent;color:var(--bad)}
+  body:not(.light):not(.dark) .viewtoggle button{background:transparent}
+  body:not(.light):not(.dark) .viewtoggle button.on{background:var(--ink);color:#0a0a0a;border-color:var(--ink)}
+  body:not(.light):not(.dark) .path i.on{color:#0a0a0a}
+  body:not(.light):not(.dark) .toast{background:var(--ink);color:#0a0a0a}
+  body:not(.light):not(.dark) .tool:hover{background:#181818}
+  body:not(.light):not(.dark) .bcard.rotten{background:var(--card)}
+  body:not(.light):not(.dark) input:focus,body:not(.light):not(.dark) select:focus,body:not(.light):not(.dark) textarea:focus{box-shadow:0 0 0 3px rgba(237,237,237,.12)}
+}
+
+/* --- 桌面：左侧边栏（Linear / ChatGPT / Notion 结构） --- */
+@media(min-width:1024px){
+  header{display:none}
+  main{margin-left:232px;max-width:1080px;padding:36px 40px 64px}
+  nav.tabs{top:0;bottom:0;left:0;right:auto;width:232px;border-top:0;border-right:1px solid var(--line);
+    background:var(--bg);backdrop-filter:none;padding:20px 12px}
+  nav.tabs .wrap{display:flex;flex-direction:column;gap:2px;max-width:none}
+  nav.tabs button{display:flex;align-items:center;gap:10px;text-align:left;font-size:14px;color:var(--muted);
+    padding:8px 10px;border-radius:8px}
+  nav.tabs button .ic{display:grid;place-items:center;height:auto}
+  nav.tabs button:hover{background:var(--hover);color:var(--ink)}
+  nav.tabs button.on{background:var(--active);color:var(--ink);font-weight:600}
+  nav.tabs button kbd{margin-left:auto}
+  .side-brand{display:flex;align-items:center;gap:10px;padding:2px 10px 18px}
+  .side-brand .logo{width:28px;height:28px;font-size:13px}
+  .side-brand b{font-size:14.5px;font-weight:600}
+  .side-search{white-space:nowrap;display:flex;align-items:center;gap:8px;width:100%;border:1px solid var(--line);background:var(--card);
+    color:var(--faint);border-radius:8px;padding:7px 10px;font:inherit;font-size:13px;cursor:pointer;margin-bottom:16px;text-align:left}
+  .side-search:hover{border-color:var(--line2);color:var(--muted)}
+  .side-search kbd{margin-left:auto}
+  .side-foot{margin-top:auto;padding-top:16px;border-top:1px solid var(--line);display:grid;gap:2px}
+  .side-foot a,.side-foot button{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:8px;
+    color:var(--muted);font-size:13.5px;text-decoration:none;background:none;border:0;font:inherit;cursor:pointer;text-align:left;width:100%}
+  .side-foot a:hover,.side-foot button:hover{background:var(--hover);color:var(--ink)}
+  .hero{margin-top:64px}
+  .hero .hello{font-size:34px}
+}
+@media(max-width:1023px){
+  .side-brand,.side-search,.side-foot{display:none}
+  .hero{margin-top:28px}
+  .hero .hello{font-size:26px}
+  header .cmdk{min-width:0}
+  header .cmdk .lbl{display:none}
+  nav.tabs button kbd{display:none}
+  header .cmdk kbd{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+</style>
+<script>
+/* ===== 视觉重做 2026-12-16：图标系统 + AI 命令栏 + 侧边栏 =====
+   设计语言对标：Linear 灰阶/侧边栏/快捷键、ChatGPT·Claude 居中命令栏、
+   Notion 留白字体、HubSpot 数据卡、Pipedrive 管道、OKKI 助手入口、询盘云会话工作台。
+   只学设计语言与布局机制，不抄 logo/商标/文案/素材。功能零改动。 */
+(function(){
+"use strict";
+const $s=s=>document.querySelector(s), $$s=s=>[...document.querySelectorAll(s)];
+
+/* ---------- 线条 SVG 图标（统一 24 网格、1.7 描边） ---------- */
+const P={
+home:'<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/>',
+calc:'<rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M8.5 6.5h7"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 18h.01M12 18h.01M15.5 18h.01"/>',
+users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8"/><path d="M17.6 15.3c2 .6 3.4 2.2 3.9 4.7"/>',
+user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c.9-3.8 4-6 8-6s7.1 2.2 8 6"/>',
+globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.5 2.6 3.8 5.7 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/>',
+grid:'<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>',
+search:'<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+arrowUp:'<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>',
+plus:'<path d="M12 5v14M5 12h14"/>',
+mail:'<rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+phone:'<path d="M5 3h4l2 5-2.5 1.5a12 12 0 0 0 5 5L15 12l5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2z"/>',
+message:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+camera:'<path d="M4 7h3l2-2.5h6L17 7h3a1.5 1.5 0 0 1 1.5 1.5V19a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 19V8.5A1.5 1.5 0 0 1 4 7z"/><circle cx="12" cy="13.5" r="3.5"/>',
+briefcase:'<rect x="2.5" y="7" width="19" height="13" rx="2"/><path d="M8.5 7V5a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v2"/><path d="M2.5 13h19"/>',
+tag:'<path d="M12.6 2.6 21 11a2 2 0 0 1 0 2.8l-7.2 7.2a2 2 0 0 1-2.8 0L2.6 12.6A2 2 0 0 1 2 11.2V4a2 2 0 0 1 2-2h7.2a2 2 0 0 1 1.4.6z"/><circle cx="7.5" cy="7.5" r="1" fill="currentColor"/>',
+box:'<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/>',
+ruler:'<path d="M3 17 17 3l4 4L7 21z"/><path d="m8 16 1.5 1.5M11 13l1.5 1.5M14 10l1.5 1.5"/>',
+file:'<path d="M14 2.5H6A1.5 1.5 0 0 0 4.5 4v16A1.5 1.5 0 0 0 6 21.5h12a1.5 1.5 0 0 0 1.5-1.5V8z"/><path d="M14 2.5V8h5.5"/><path d="M8.5 13h7M8.5 17h7"/>',
+target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>',
+alert:'<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',
+moon:'<path d="M20.5 13.5A8.5 8.5 0 1 1 10.5 3.5a7 7 0 0 0 10 10z"/>',
+check:'<path d="m4 12.5 5 5L20 6.5"/>',
+x:'<path d="M18 6 6 18M6 6l12 12"/>',
+star:'<path d="m12 3 2.7 5.6 6.1.8-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1L3.2 9.4l6.1-.8z"/>',
+clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
+calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+chart:'<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',
+sliders:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>',
+zap:'<path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5z"/>',
+shield:'<path d="M12 2.5 4.5 5v6c0 5 3.2 8.7 7.5 10.5C16.3 19.7 19.5 16 19.5 11V5z"/><path d="m9 11.5 2.2 2.2L15.5 9.5"/>',
+truck:'<path d="M2.5 6h12v11h-12z"/><path d="M14.5 10h4l3 3.5V17h-7"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="17.5" cy="17.5" r="1.8"/>',
+layers:'<path d="m12 3 9.5 5L12 13 2.5 8z"/><path d="m2.5 13 9.5 5 9.5-5"/>',
+list:'<path d="M8.5 6h13M8.5 12h13M8.5 18h13"/><path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',
+send:'<path d="m21.5 2.5-10 10"/><path d="M21.5 2.5 14.8 21.5l-3.3-9-9-3.3z"/>',
+download:'<path d="M12 3v12"/><path d="m6.5 10.5 5.5 5.5 5.5-5.5"/><path d="M4 20.5h16"/>',
+upload:'<path d="M12 15V3"/><path d="m6.5 8.5 5.5-5.5 5.5 5.5"/><path d="M4 20.5h16"/>',
+trash:'<path d="M4 7h16M9.5 7V4.5h5V7M6 7l1 13.5h10L18 7"/><path d="M10 11v6M14 11v6"/>',
+pen:'<path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4z"/>',
+sparkles:'<path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/><circle cx="12" cy="12" r="3.2"/>',
+banknote:'<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5h.01M18 14.5h.01"/>',
+scale:'<path d="M12 3v18M6 21h12"/><path d="M12 6H5m7 0h7"/><path d="m5 6-2.5 6a3.6 3.6 0 0 0 5 0zM19 6l-2.5 6a3.6 3.6 0 0 0 5 0z"/>',
+anchor:'<circle cx="12" cy="5" r="2.5"/><path d="M12 7.5V21M5 13H2.5a9.5 9.5 0 0 0 19 0H19"/><path d="m5 13-1.8-2M5 13l2.2-1.6M19 13l1.8-2M19 13l-2.2-1.6"/>',
+book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2.5H6.5A2.5 2.5 0 0 0 4 5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',
+bell:'<path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/>',
+pin:'<path d="M12 21.5S5 15.8 5 10a7 7 0 0 1 14 0c0 5.8-7 11.5-7 11.5z"/><circle cx="12" cy="10" r="2.6"/>',
+refresh:'<path d="M20.5 12a8.5 8.5 0 1 1-2.5-6"/><path d="M21 3.5V8h-4.5"/>',
+eye:'<path d="M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7z"/><circle cx="12" cy="12" r="3"/>',
+lock:'<rect x="4.5" y="11" width="15" height="10" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/>',
+printer:'<path d="M7 8V3h10v5"/><rect x="3" y="8" width="18" height="8" rx="2"/><path d="M7 13h10v8H7z"/>',
+mic:'<rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>',
+video:'<rect x="2.5" y="6" width="13" height="12" rx="2"/><path d="m15.5 10.5 6-3.5v10l-6-3.5"/>',
+image:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m4 18 5.5-5.5 3 3L17 11l3 3.5"/>',
+link:'<path d="M10 14a5 5 0 0 0 7.1 0l2.8-2.8a5 5 0 0 0-7.1-7.1L11.5 5.4"/><path d="M14 10a5 5 0 0 0-7.1 0L4.1 12.8a5 5 0 0 0 7.1 7.1l1.3-1.3"/>',
+copy:'<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 4 3h9A1.5 1.5 0 0 1 14.5 4.5V6"/>',
+gift:'<rect x="3" y="8" width="18" height="4"/><path d="M5 12v9h14v-9M12 8v13"/><path d="M12 8s-4.5.2-4.5-2.4C7.5 3.4 12 3.6 12 8zM12 8s4.5.2 4.5-2.4C16.5 3.4 12 3.6 12 8z"/>',
+flag:'<path d="M5 21.5v-18"/><path d="M5 4c4-2.2 8 2.2 14 0v9c-6 2.2-10-2.2-14 0"/>',
+heart:'<path d="M12 20.5S3.5 15.4 3.5 9.6A4.6 4.6 0 0 1 12 6.7a4.6 4.6 0 0 1 8.5 2.9c0 5.8-8.5 10.9-8.5 10.9z"/>',
+keyboard:'<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M6 14h.01M18 14h.01M9.5 14h5"/>',
+sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5 5l1.4 1.4M17.6 17.6 19 19M19 5l-1.4 1.4M6.4 17.6 5 19"/>',
+type:'<path d="M5 6V4h14v2M12 4v16M9.5 20h5"/>',
+compass:'<circle cx="12" cy="12" r="9.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',
+wallet:'<path d="M3 7.5A2.5 2.5 0 0 1 5.5 5h13A2.5 2.5 0 0 1 21 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5z"/><path d="M16.5 12.5h.01"/>',
+factory:'<path d="M3 21V10l6 4v-4l6 4V5h6v16z"/><path d="M7 17.5h.01M12 17.5h.01M17 17.5h.01"/>',
+dot:'<circle cx="12" cy="12" r="3.2"/>'
+};
+const icn=n=>`<svg class="icn" viewBox="0 0 24 24" aria-hidden="true">${P[n]||P.dot}</svg>`;
+const EMOJI={
+"⌂":"home","🏠":"home","🧮":"calc","👥":"users","👤":"user","🌍":"globe","🌐":"globe","🧰":"grid","🔍":"search","➕":"plus",
+"💲":"banknote","💵":"banknote","💰":"wallet","📦":"box","🛞":"target","🏷️":"tag","🏷":"tag","✉️":"mail","✉":"mail",
+"🎯":"target","💬":"message","📘":"book","📷":"camera","💼":"briefcase","📞":"phone","🔥":"zap","💤":"moon","🌙":"moon",
+"⚠️":"alert","⚠":"alert","✅":"check","✔️":"check","❌":"x","⭐":"star","★":"star","☆":"star","🕘":"clock","🕐":"clock",
+"📅":"calendar","🗓️":"calendar","🧾":"file","📜":"file","📄":"file","📋":"list","📊":"chart","📈":"chart","📉":"chart",
+"🎂":"gift","🎁":"gift","🤝":"users","🧭":"compass","💾":"download","⬇️":"download","⬆️":"upload","🎉":"sparkles",
+"🔠":"type","⌨️":"keyboard","🚢":"anchor","🚚":"truck","🏭":"factory","🔒":"lock","🔓":"lock","👀":"eye","👁️":"eye",
+"🔔":"bell","📍":"pin","🔄":"refresh","🖨️":"printer","🎤":"mic","🎥":"video","🖼️":"image","🔗":"link","📋":"list",
+"🛡️":"shield","🛡":"shield","⚖️":"scale","📐":"ruler","📏":"ruler","✏️":"pen","🗑️":"trash","📤":"send","📥":"download",
+"💡":"sparkles","🤖":"sparkles","✨":"sparkles","🚀":"zap","⏰":"clock","📌":"pin","🏳️":"flag","🚩":"flag","❤️":"heart",
+"☀️":"sun","⚙️":"sliders","🔧":"sliders","🧲":"target","🗂️":"layers","🗃️":"layers","📁":"layers","📂":"layers",
+"🌎":"globe","🌏":"globe","🗺️":"globe","🏢":"factory","🏬":"factory","💳":"wallet","🧮":"calc","🔢":"calc",
+"📝":"pen","✍️":"pen","📖":"book","📚":"book","🎓":"book","💻":"keyboard","📱":"phone","☎️":"phone","📧":"mail",
+"📩":"mail","📨":"mail","🗣️":"message","💭":"message","👋":"message","🙏":"message","👍":"check","👎":"x",
+"🔑":"lock","🗝️":"lock","🧪":"compass","🔬":"search","🧠":"sparkles","🎨":"image","🎬":"video","📸":"camera",
+"🌡️":"chart","🌡":"chart","⛽":"truck","🛢️":"box","⚓":"anchor","✈️":"send","🛫":"send","🧳":"briefcase","🎒":"briefcase",
+"🏆":"star","🥇":"star","💎":"star","🔮":"sparkles","🧿":"eye","🪙":"banknote","💸":"banknote","🧧":"gift",
+"📣":"bell","📢":"bell","🔊":"bell","🎵":"bell","🌊":"anchor","🏖️":"sun","❄️":"sun","🌧️":"sun","⛈️":"zap",
+"🍀":"sparkles","🌱":"sparkles","🌳":"sparkles","🔥":"zap","💧":"dot","⚡":"zap","🌀":"refresh","♻️":"refresh","✕":"x","✖":"x","✓":"check","☰":"list","▦":"grid","▤":"list","⌂":"home","↑":"arrowUp","↓":"download","←":"arrowUp","→":"send","＋":"plus","－":"x"
+};
+const EMOJI_RE=/^([\u{1F000}-\u{1FAFF}\u{2190}-\u{2BFF}]️?)\s*/u;
+function iconFor(e){return icn(EMOJI[e]||EMOJI[e.replace(/️$/,"")]||"dot");}
+function swapLeading(el){
+  const n=el.firstChild;
+  if(!n||n.nodeType!==3)return;
+  const m=n.textContent.match(EMOJI_RE);
+  if(!m)return;
+  n.textContent=n.textContent.slice(m[0].length);
+  el.insertAdjacentHTML("afterbegin",iconFor(m[1]));
+}
+function processIcons(root){
+  root.querySelectorAll(".ic").forEach(el=>{
+    const t=el.textContent.trim();
+    if(t&&EMOJI_RE.test(t)&&!el.querySelector("svg"))el.innerHTML=iconFor(t.match(EMOJI_RE)[1]);
+  });
+  root.querySelectorAll("button,a.btn,.chip,.queue b,.mapcust span,.palette li>span:first-child,h2").forEach(el=>{
+    if(el.closest("textarea"))return;
+    swapLeading(el);
+  });
+  root.querySelectorAll(".verdict").forEach(el=>swapLeading(el));
+}
+processIcons(document);
+let iconQueued=false;
+new MutationObserver(muts=>{
+  if(iconQueued)return;
+  if(!muts.some(m=>m.addedNodes.length))return;
+  iconQueued=true;
+  requestAnimationFrame(()=>{iconQueued=false;processIcons(document);recolorMap();});
+}).observe(document.body,{childList:true,subtree:true});
+
+/* ---------- 地图降饱和（灰阶+蓝灰） ---------- */
+const MAP_TOKEN={"#d7dee8":"var(--map-none)","#12b76a":"var(--map-won)","#84caff":"var(--map-a1)",
+  "#2e90fa":"var(--map-a2)","#175cd3":"var(--map-a3)","#98a2b3":"var(--map-stale)"};
+function recolorMap(){
+  $$s("#mapWrap path").forEach(p=>{
+    const t=MAP_TOKEN[(p.getAttribute("fill")||"").toLowerCase()];
+    if(t)p.style.fill=t;
+  });
+  const sw=["var(--map-won)","var(--map-a2)","var(--map-stale)","var(--map-none)"];
+  $$s(".legend i").forEach((el,i)=>{if(sw[i])el.style.background=sw[i];});
+}
+recolorMap();
+
+/* ---------- 桌面侧边栏（Linear / ChatGPT 结构） ---------- */
+const nav=$s("nav.tabs"), navWrap=nav.querySelector(".wrap");
+const brand=document.createElement("div");brand.className="side-brand";
+brand.innerHTML=`<div class="logo">贸</div><b>AI 外贸工作台</b>`;
+navWrap.before(brand);
+const sideSearch=document.createElement("button");sideSearch.className="side-search";sideSearch.type="button";
+sideSearch.innerHTML=`${icn("search")}<span>搜索 / 执行</span><kbd>${/Mac|iPhone|iPad/.test(navigator.platform)?"⌘K":"Ctrl K"}</kbd>`;
+brand.after(sideSearch);
+sideSearch.onclick=()=>{const c=$s("header .cmdk");if(c)c.click();};
+$$s("nav.tabs .wrap button").forEach((b,i)=>{
+  const k=document.createElement("kbd");k.textContent=String(i+1);b.appendChild(k);
+});
+const foot=document.createElement("div");foot.className="side-foot";
+foot.innerHTML=`<a href="https://github.com/Lukus6/zero-to-trade" target="_blank" rel="noopener">${icn("link")}<span>GitHub 仓库</span></a>
+<button type="button" id="sideLang">${icn("globe")}<span>English</span></button>
+<button type="button" id="sideTheme">${icn("moon")}<span>深色 / 浅色</span></button>`;
+navWrap.after(foot);
+foot.querySelector("#sideLang").onclick=()=>{const l=$s("#langBtn");if(l)l.click();};
+foot.querySelector("#sideTheme").onclick=()=>{
+  const dark=document.body.classList.contains("dark")||
+    (!document.body.classList.contains("light")&&matchMedia("(prefers-color-scheme: dark)").matches);
+  document.body.classList.toggle("dark",!dark);
+  document.body.classList.toggle("light",dark);
+  try{store.set("dark",!dark);}catch(e){}
+  syncThemeMeta();
+};
+function syncThemeMeta(){
+  const dark=document.body.classList.contains("dark")||
+    (!document.body.classList.contains("light")&&matchMedia("(prefers-color-scheme: dark)").matches);
+  const m=document.querySelector('meta[name="theme-color"]');
+  if(m)m.setAttribute("content",dark?"#0a0a0a":"#fafafa");
+}
+syncThemeMeta();
+/* 顶栏命令按钮图标换线条 */
+const cmdkBtn=$s("header .cmdk");
+if(cmdkBtn){const sp=cmdkBtn.querySelector("span");if(sp)sp.innerHTML=icn("search");}
+
+/* ---------- AI 命令栏（首页第一屏，本地规则 Agent） ---------- */
+const home=$s("#view-home");
+const hero=document.createElement("div");hero.className="hero";
+const hour=new Date().getHours();
+const greet=hour<6?"夜深了":hour<12?"上午好":hour<14?"中午好":hour<18?"下午好":"晚上好";
+hero.innerHTML=`
+  <p class="hello">${greet}，今天先跟谁？</p>
+  <p class="hello-sub">问我，或输入命令——查客户、算报价、排跟进，直接执行。</p>
+  <div class="composer" role="search">
+    <span id="composerSlot" style="flex:1;display:flex;min-width:0"></span>
+    <button class="send" id="composerSend" type="button" aria-label="执行">${icn("arrowUp")}</button>
+  </div>
+  <div class="hero-chips" id="heroChips"></div>
+  <p class="hero-note">本地规则执行，不联网、没有云端模型；客户数据只存这台设备。</p>
+  <div class="today-line" id="todayLine"></div>
+  <div class="answer" id="answer" aria-live="polite"></div>`;
+home.insertBefore(hero,home.firstChild);
+/* 把原全局搜索框搬进命令栏：搜索功能原样保留，回车走命令执行 */
+const gs=$s("#globalSearch"), gsCard=gs?gs.closest(".card"):null;
+if(gs){
+  gs.placeholder="问我，或输入命令：查客户、算报价、排跟进…";
+  gs.setAttribute("aria-label","命令栏");
+  $s("#composerSlot").appendChild(gs);
+  const out=$s("#globalOut");
+  if(out){out.className="answer";out.id="globalOut";hero.appendChild(out);}
+  if(gsCard)gsCard.remove();
+}
+const SUGGEST=["今天跟谁","哪些客户沉睡了","已报价未回的","算一单报价","看世界地图","新客户"];
+$s("#heroChips").innerHTML=SUGGEST.map(s=>`<button type="button" data-cmd="${s}">${s}</button>`).join("");
+$$s("#heroChips button").forEach(b=>b.onclick=()=>runCommand(b.dataset.cmd));
+$s("#composerSend").onclick=()=>runCommand(gs?gs.value:"");
+if(gs)gs.addEventListener("keydown",e=>{
+  if(e.key==="Enter"){e.preventDefault();runCommand(gs.value);}
+});
+function todaySummary(){
+  const act=customers.filter(c=>c.stage!=="已成交"&&c.stage!=="已流失");
+  const due=act.filter(c=>{const d=dueInfo(c);return d&&(d.cls==="over"||d.label==="今天跟进");});
+  const stale=act.filter(isStale);
+  const quoted=customers.filter(c=>c.stage==="已报价");
+  const won=customers.filter(c=>c.stage==="已成交");
+  $s("#todayLine").innerHTML=
+    `<span><span class="dot${due.length?" hot":""}"></span>今日待跟进 <b>${due.length}</b></span>`+
+    `<span><span class="dot"></span>已报价未回 <b>${quoted.length}</b></span>`+
+    `<span><span class="dot"></span>沉睡 <b>${stale.length}</b></span>`+
+    `<span><span class="dot"></span>已成交 <b>${won.length}</b></span>`;
+  return{due,stale,quoted,won,act};
+}
+todaySummary();
+const _renderHome=renderHome;
+renderHome=function(){_renderHome();todaySummary();};
+function answerHtml(text,rows){
+  const a=$s("#answer");
+  a.innerHTML=`<div class="a-head"><span class="a-mark">${icn("sparkles")}</span><div class="a-text">${text}</div></div>`+
+    (rows&&rows.length?`<div class="a-rows">${rows.map((r,i)=>
+      `<button type="button" class="a-row" data-arow="${i}" style="animation-delay:${i*60}ms"><span>${r.label}</span><span class="meta">${r.meta||""}</span></button>`).join("")}</div>`:"");
+  a.querySelectorAll("[data-arow]").forEach(b=>b.onclick=()=>rows[+b.dataset.arow].run());
+  a.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+function thinkingThen(fn){
+  const a=$s("#answer");
+  a.innerHTML=`<div class="a-head"><span class="a-mark">${icn("sparkles")}</span><span class="thinking"><i></i><i></i><i></i></span></div>`;
+  setTimeout(fn,420);
+}
+function custRows(list){
+  return list.slice(0,6).map(c=>({label:`<b>${esc(c.company)}</b>`,
+    meta:[c.country,c.stage,(dueInfo(c)||{}).label].filter(Boolean).join(" · "),
+    run:()=>jumpToCust(c.id)}));
+}
+function runCommand(raw){
+  const q=String(raw||"").trim();
+  if(!q){if(gs)gs.focus();return;}
+  const s=todaySummary();
+  thinkingThen(()=>{
+    if(/今天|待跟进|跟谁|优先/.test(q)){
+      if(!s.due.length)return answerHtml("今天没有到期要跟的客户。可以去盘活沉睡客户，或开发新客户。",[
+        {label:"看沉睡客户",meta:s.stale.length+" 个",run:()=>runCommand("沉睡")},
+        {label:"建新客户",meta:"",run:()=>{show("crm");openCustForm();}}]);
+      return answerHtml(`今天有 <b>${s.due.length}</b> 个客户要跟，逾期排最前。点开直接处理：`,custRows(s.due));
+    }
+    if(/沉睡|没回|唤醒|流失/.test(q)){
+      if(!s.stale.length)return answerHtml("没有沉睡客户，跟进节奏健康。");
+      return answerHtml(`<b>${s.stale.length}</b> 个客户超 14 天没动。点开看，工具箱里有唤醒话术：`,custRows(s.stale));
+    }
+    if(/已报价|报价未回|追单/.test(q)&&!/算|计算/.test(q)){
+      if(!s.quoted.length)return answerHtml("现在没有已报价未回的客户。");
+      return answerHtml(`<b>${s.quoted.length}</b> 个客户报了价没下文，追问卡在哪：`,custRows(s.quoted));
+    }
+    if(/报价|算价|fob|cif|cfr/i.test(q))return answerHtml("打开报价计算：退税、FOB/CFR/CIF 阶梯、汇率保本线都在里面。",[
+      {label:"报价计算",meta:"工具",run:()=>show("tools","quote")}]);
+    if(/装柜|集装箱|柜/.test(q))return answerHtml("打开装柜计算：一柜多少条、柜门、最后一柜剩余量。",[
+      {label:"装柜计算",meta:"工具",run:()=>show("tools","load")}]);
+    if(/规格|尺寸|外径/.test(q))return answerHtml("打开规格对照：外径口算和相近规格。",[
+      {label:"规格对照",meta:"工具",run:()=>show("tools","size")}]);
+    if(/hs|编码|海关编码/i.test(q))return answerHtml("打开 HS 编码：给 6 位建议，后 4 位各国不同、要去确认。",[
+      {label:"HS 编码",meta:"工具",run:()=>show("tools","hs")}]);
+    if(/询盘/.test(q))return answerHtml("打开询盘检查：规格、数量、目的港三件套齐不齐，缺什么生成追问话术。",[
+      {label:"询盘检查",meta:"工具",run:()=>show("tools","inquiry")}]);
+    if(/地图|国家|分布/.test(q))return answerHtml("打开世界地图：移到哪个国家，就看这个国家有哪些客户。",[
+      {label:"客户地图",meta:"页面",run:()=>show("map")}]);
+    if(/新客户|建客户|加客户/.test(q))return answerHtml("去建新客户：公司名必填，国家填英文或中文名都能上地图。",[
+      {label:"建新客户",meta:"动作",run:()=>{show("crm");openCustForm();}}]);
+    if(/客户|名单/.test(q))return answerHtml(`在跟客户 <b>${s.act.length}</b> 个，已成交 <b>${s.won.length}</b> 个。`,[
+      {label:"打开客户页",meta:"列表 / 管道看板",run:()=>show("crm")},...custRows(s.act)]);
+    if(/工具箱|功能|更多/.test(q))return answerHtml("低频功能都在工具箱，带分组和搜索。",[
+      {label:"打开工具箱",meta:"页面",run:()=>show("more")}]);
+    /* 查客户/工具/功能 */
+    const kw=q.replace(/^(查|找|搜|看看|打开)\s*/,"").toLowerCase();
+    const cs=customers.filter(c=>[c.company,c.country,c.contact,c.note].join(" ").toLowerCase().includes(kw));
+    const ts=TOOLS.filter(t=>(t.name+t.desc).toLowerCase().includes(kw));
+    const fs=FEATS.filter(f=>(f.name+f.desc+f.group).toLowerCase().includes(kw)).slice(0,5);
+    if(cs.length||ts.length||fs.length){
+      return answerHtml(`找到 ${cs.length} 个客户、${ts.length} 个工具、${fs.length} 个功能：`,[
+        ...custRows(cs),
+        ...ts.map(t=>({label:`<b>${t.name}</b>`,meta:"工具",run:()=>show("tools",t.id)})),
+        ...fs.map(f=>({label:`<b>${f.name}</b>`,meta:"工具箱 · "+f.group,run:()=>{show("more");openFeat(f.id);}}))]);
+    }
+    answerHtml(`本地规则没听懂「${esc(q)}」。我能执行的是查客户、算报价、排跟进、看地图这类确定动作，试试下面这些：`,[
+      {label:"今天跟谁",meta:"",run:()=>runCommand("今天跟谁")},
+      {label:"哪些客户沉睡了",meta:"",run:()=>runCommand("沉睡")},
+      {label:"算一单报价",meta:"",run:()=>runCommand("报价")}]);
+  });
+}
+/* 首页分区标签：命令栏之下才是数据 */
+const statsEl=$s("#stats");
+if(statsEl){
+  const lbl=document.createElement("div");lbl.className="sec-label";lbl.textContent="今日数据";
+  statsEl.before(lbl);statsEl.classList.add("home-rest");
+  lbl.style.marginTop="36px";statsEl.style.marginTop="0";
+}
+processIcons(document);recolorMap();
+})();
+
+</script>
 </body>
 </html>
