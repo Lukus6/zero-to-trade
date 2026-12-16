@@ -2912,5 +2912,316 @@ $("#featSearch").oninput=renderMore;
 renderMore();
 renderCrm();
 </script>
+<!-- bench-upgrade 2026-12-16: 对标 OKKI/询盘云/纷享销客/HubSpot/Pipedrive/Salesforce/Linear/Notion/Raycast，只吸收机制 -->
+<style id="bench-upgrade">
+:root{--focus:#84adff}
+*{font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:6px}
+kbd{font:11px/1 ui-monospace,monospace;background:rgba(127,140,160,.16);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:2px 5px;color:var(--muted)}
+header .cmdk{margin-left:auto;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+header .cmdk kbd{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.3);color:#fff}
+header .gh{margin-left:8px}
+@media(max-width:560px){header .cmdk .lbl{display:none}header .gh{display:none}}
+.stat{cursor:pointer}.stat:hover{border-color:#bcd2ff}
+.queues{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media(max-width:640px){.queues{grid-template-columns:1fr}}
+.queue{text-align:left;cursor:pointer;font:inherit;color:inherit}
+.queue b{font-size:15px}.queue .n{float:right;font-size:22px;font-weight:800}
+.queue span{color:var(--muted);font-size:12.5px;display:block;margin-top:2px}
+.queue.urgent .n{color:var(--bad)}.queue.stale .n{color:var(--warn)}.queue.quoted .n{color:var(--brand)}
+.onboard{display:flex;gap:12px;align-items:flex-start}
+.onboard ol{margin:6px 0 0;padding-left:20px;color:var(--muted);font-size:13.5px}
+.onboard .done{color:var(--ok);text-decoration:line-through}
+.empty{text-align:center;padding:26px 16px;color:var(--muted)}
+.empty .ic{font-size:30px;display:block;margin-bottom:6px}
+.empty p{margin:0 0 12px}
+.path{display:flex;gap:3px;margin:8px 0 2px;flex-wrap:wrap}
+.path i{font-style:normal;font-size:11px;padding:2px 7px;border-radius:999px;background:rgba(127,140,160,.13);color:var(--muted)}
+.path i.on{background:var(--brand);color:#fff;font-weight:700}
+.path i.past{background:#d3f8df;color:var(--ok)}
+.nextwarn{color:var(--bad);font-size:12.5px;font-weight:600;margin-top:4px}
+.viewtoggle{display:flex;gap:6px;margin:0 0 10px}
+.viewtoggle button{border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:999px;padding:6px 14px;font:inherit;font-size:13px;cursor:pointer}
+.viewtoggle button.on{background:var(--brand);color:#fff;border-color:var(--brand);font-weight:700}
+.board{display:flex;gap:10px;overflow-x:auto;padding-bottom:10px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+.bcol{flex:0 0 230px;scroll-snap-align:start;background:rgba(127,140,160,.07);border:1px solid var(--line);border-radius:14px;padding:10px;min-height:120px}
+.bcol.over{border-color:var(--brand);background:rgba(11,95,255,.07)}
+.bcol h3{margin:0 0 8px;font-size:13.5px;display:flex;justify-content:space-between}
+.bcol h3 span{color:var(--muted);font-weight:400}
+.bcard{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:10px;margin-bottom:8px;cursor:grab;box-shadow:var(--shadow)}
+.bcard:active{cursor:grabbing}
+.bcard b{font-size:14px;display:block}
+.bcard .meta{font-size:12px;color:var(--muted)}
+.bcard.rotten{border-color:#fecdca;background:#fff8f7}
+.bcard .next{font-size:12px;margin-top:5px;color:var(--warn);font-weight:600}
+.bcard .next.ok{color:var(--muted);font-weight:400}
+.palette{position:fixed;inset:0;z-index:60;background:rgba(11,18,32,.5);display:none;align-items:flex-start;justify-content:center;padding:9vh 14px 14px}
+.palette.on{display:flex}
+.palette .box{background:var(--card);color:var(--ink);width:min(620px,100%);border-radius:16px;box-shadow:0 24px 60px -12px rgba(0,0,0,.45);overflow:hidden;animation:rise .16s ease both}
+.palette input{width:100%;border:0;border-bottom:1px solid var(--line);padding:16px;font:inherit;font-size:16px;background:transparent;color:inherit;margin:0}
+.palette input:focus{outline:none}
+.palette ul{list-style:none;margin:0;padding:6px;max-height:52vh;overflow:auto}
+.palette li{display:flex;align-items:center;gap:10px;padding:10px 11px;border-radius:10px;cursor:pointer;font-size:14.5px}
+.palette li.sel{background:rgba(11,95,255,.1)}
+.palette li .tag{margin-left:auto;color:var(--muted);font-size:12px;white-space:nowrap}
+.palette .foot{padding:9px 14px;border-top:1px solid var(--line);color:var(--muted);font-size:12px;display:flex;gap:14px;flex-wrap:wrap}
+@media(max-width:640px){.palette{padding:0}.palette .box{border-radius:0;height:100%}.palette ul{max-height:calc(100vh - 150px)}}
+@media(hover:hover){.cust .row{opacity:.55;transition:opacity .15s}.cust:hover .row,.cust:focus-within .row{opacity:1}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media(prefers-color-scheme:dark){
+ body:not(.light){--bg:#0d1420;--card:#16202f;--ink:#e6edf7;--muted:#93a4bb;--line:#26344a;--shadow:0 1px 2px rgba(0,0,0,.4)}
+ body:not(.light) .bcard.rotten{background:#2a1a18}
+}
+</style>
+<div class="palette" id="palette" role="dialog" aria-modal="true" aria-label="命令面板">
+ <div class="box">
+  <input id="paletteInput" placeholder="搜客户、工具、功能，或直接执行动作…" autocomplete="off" aria-label="命令面板搜索">
+  <ul id="paletteList" role="listbox"></ul>
+  <div class="foot"><span><kbd>↑↓</kbd> 选择</span><span><kbd>Enter</kbd> 打开</span><span><kbd>Esc</kbd> 关闭</span><span><kbd>1–5</kbd> 切页面</span><span><kbd>n</kbd> 新客户</span><span><kbd>/</kbd> 搜索</span><span><kbd>?</kbd> 快捷键</span></div>
+ </div>
+</div>
+<script>
+/* ===== 顶尖对标升级 2026-12-16（机制来源见 benchmark-2026-12-16.md） ===== */
+(function(){
+"use strict";
+const STAGE_GUIDE={"新线索":"先确认三件套：规格、数量、目的港","已联系":"三件套齐了就报价，别拖","已报价":"报价后 3 天内追一次，问卡在哪","谈判中":"每次让步换回一个条件","已成交":"定金到账才排单，提单逐字核","已流失":"记下丢单原因，30 天后再激活"};
+const VIEWS=["home","tools","crm","map","more"];
+let crmMode=localStorage.getItem("ztt-crm-mode")||"list";
+
+/* --- 首页：客群队列（OKKI 重点待跟进/沉睡盘活 + 询盘云指标穿透） --- */
+const home=$("#view-home");
+const onboard=document.createElement("div");onboard.id="onboardCard";
+home.insertBefore(onboard,home.firstChild);
+const queues=document.createElement("div");queues.className="queues";queues.id="queues";queues.style.margin="12px 0";
+$("#stats").after(queues);
+function queueData(){
+  const act=customers.filter(c=>c.stage!=="已成交"&&c.stage!=="已流失");
+  return {
+    urgent:act.filter(c=>{const d=dueInfo(c);return d&&(d.cls==="over"||d.label==="今天跟进");}),
+    stale:act.filter(isStale),
+    quoted:customers.filter(c=>c.stage==="已报价")
+  };
+}
+function goQueue(kind){
+  show("crm");
+  const q=queueData()[kind];
+  stageFilter="全部";
+  $$("#stageChips .chip").forEach(x=>x.classList.toggle("on",x.dataset.stage==="全部"));
+  $("#crmSearch").value="";renderCrm();
+  if(q.length)jumpToCust(q[0].id);
+  toast(kind==="urgent"?"先跟最紧急的":kind==="stale"?"沉睡客户，逐个唤醒":"已报价未回，追卡点");
+}
+function renderQueues(){
+  const q=queueData();
+  queues.innerHTML=`
+   <button class="card queue urgent" data-q="urgent"><span class="n">${q.urgent.length}</span><b>🔥 紧急待跟进</b><span>逾期和今天到期的，先清这批</span></button>
+   <button class="card queue quoted" data-q="quoted"><span class="n">${q.quoted.length}</span><b>💲 已报价未回</b><span>报了价没下文，追问卡在哪</span></button>
+   <button class="card queue stale" data-q="stale"><span class="n">${q.stale.length}</span><b>💤 沉睡盘活</b><span>超 14 天没动，发唤醒话术</span></button>`;
+  $$("#queues [data-q]").forEach(b=>b.onclick=()=>goQueue(b.dataset.q));
+  /* stats 穿透 */
+  $$("#stats .stat").forEach((el,i)=>{el.title="点开看名单";el.onclick=()=>{
+    if(i===0)goQueue("urgent");else if(i===2)goQueue("stale");
+    else{show("crm");stageFilter=i===3?"已成交":"全部";
+      $$("#stageChips .chip").forEach(x=>x.classList.toggle("on",x.dataset.stage===stageFilter));renderCrm();}
+  };});
+  renderOnboard();
+}
+
+/* --- 新手清单（Linear 强默认+真任务清单，Notion 渐进披露） --- */
+function renderOnboard(){
+  if(localStorage.getItem("ztt-onboard-done")){onboard.innerHTML="";return;}
+  const steps=[
+    {t:"建第一个客户（或导入 Excel/CSV）",done:customers.some(c=>!/示例/.test(c.company||"")),act:()=>{show("crm");openCustForm();}},
+    {t:"用报价工具算一单（退税、FOB/CIF）",done:!!localStorage.getItem("ztt-did-quote"),act:()=>show("tools","quote")},
+    {t:"打开世界地图看各国客户分布",done:!!localStorage.getItem("ztt-did-map"),act:()=>show("map")}
+  ];
+  if(steps.every(s=>s.done)){localStorage.setItem("ztt-onboard-done","1");onboard.innerHTML="";return;}
+  onboard.innerHTML=`<div class="card onboard" style="margin-bottom:12px"><div style="flex:1">
+    <h2 style="margin:0">三步上手<span class="sub">做完自动消失，不用看教程</span></h2>
+    <ol>${steps.map((s,i)=>`<li class="${s.done?"done":""}">${s.done?"✓ ":""}<a href="#" data-step="${i}">${s.t}</a></li>`).join("")}</ol></div>
+    <button class="btn plain sm" id="onboardX" aria-label="关闭新手清单">✕</button></div>`;
+  $$("#onboardCard [data-step]").forEach(a=>a.onclick=e=>{e.preventDefault();steps[+a.dataset.step].act();});
+  $("#onboardX").onclick=()=>{localStorage.setItem("ztt-onboard-done","1");onboard.innerHTML="";};
+}
+const _show=show;
+show=function(view,tool){
+  _show(view,tool);
+  if(view==="map")localStorage.setItem("ztt-did-map","1");
+  if(view==="tools"&&tool==="quote")localStorage.setItem("ztt-did-quote","1");
+  $$("nav.tabs button").forEach(b=>b.setAttribute("aria-current",b.dataset.view===view?"page":"false"));
+  renderOnboard();
+};
+$$("nav.tabs button").forEach((b,i)=>{b.title=`快捷键 ${i+1}`;b.setAttribute("aria-label",b.textContent.trim()+`（快捷键 ${i+1}）`);});
+
+/* --- 客户卡：阶段路径（Salesforce Path）+ 下一步强制（Pipedrive） --- */
+function enhanceCards(root){
+  $$(root+" .cust").forEach(el=>{
+    if(el.dataset.bench)return;el.dataset.bench="1";
+    const id=+el.id.replace("cust-","");const c=customers.find(x=>x.id===id);if(!c)return;
+    const grow=el.querySelector(".grow");if(!grow)return;
+    const idx=STAGES.indexOf(c.stage);
+    const path=document.createElement("div");path.className="path";
+    path.innerHTML=STAGES.map((s,i)=>`<i class="${i===idx?"on":i<idx?"past":""}">${s}</i>`).join("");
+    path.title=STAGE_GUIDE[c.stage]||"";
+    grow.appendChild(path);
+    const guide=document.createElement("div");guide.className="meta";guide.textContent="本阶段："+(STAGE_GUIDE[c.stage]||"");
+    grow.appendChild(guide);
+    if(c.stage!=="已成交"&&c.stage!=="已流失"&&!c.next){
+      const w=document.createElement("div");w.className="nextwarn";
+      w.textContent="⚠ 没定下次跟进日期——没日期的客户最容易丢，点编辑补上";
+      grow.appendChild(w);
+    }
+  });
+}
+const _renderCrm=renderCrm;
+renderCrm=function(){_renderCrm();enhanceCards("#custList");renderBoard();emptyStates();};
+const _renderHome=renderHome;
+renderHome=function(){_renderHome();enhanceCards("#dueList");renderQueues();};
+
+/* --- 空状态单动作（Linear 消灭空状态 / Notion 模板） --- */
+function emptyStates(){
+  const list=$("#custList");
+  if(customers.length===0){
+    list.innerHTML=`<div class="card empty"><span class="ic">👥</span><p>还没有客户。建第一个，或先恢复示例看看长什么样。</p>
+     <button class="btn" id="emptyAdd">+ 建第一个客户</button> <button class="btn plain" id="emptySeed">恢复示例客户</button></div>`;
+    $("#emptyAdd").onclick=()=>openCustForm();
+    $("#emptySeed").onclick=()=>$("#seedBtn").click();
+  }else if(!list.querySelector(".cust")&&crmMode==="list"){
+    list.innerHTML=`<div class="card empty"><span class="ic">🔍</span><p>没找到符合的客户，换个关键词或阶段试试。</p>
+     <button class="btn plain" id="emptyClear">清掉搜索和筛选</button></div>`;
+    $("#emptyClear").onclick=()=>{$("#crmSearch").value="";stageFilter="全部";
+      $$("#stageChips .chip").forEach(x=>x.classList.toggle("on",x.dataset.stage==="全部"));renderCrm();};
+  }
+}
+
+/* --- 管道看板（Pipedrive/HubSpot 拖拽改阶段 + 腐烂变色） --- */
+const toggle=document.createElement("div");toggle.className="viewtoggle";toggle.setAttribute("role","tablist");
+toggle.innerHTML=`<button data-mode="list" role="tab">☰ 列表</button><button data-mode="board" role="tab">▦ 管道看板</button><span class="meta" style="align-self:center">看板里拖卡片改阶段，超 14 天没动的卡片变红</span>`;
+$("#stageChips").before(toggle);
+const board=document.createElement("div");board.id="board";board.className="board";board.style.display="none";
+$("#custList").after(board);
+function setMode(m){crmMode=m;localStorage.setItem("ztt-crm-mode",m);
+  $$(".viewtoggle button").forEach(b=>b.classList.toggle("on",b.dataset.mode===m));
+  $("#custList").style.display=m==="list"?"":"none";
+  board.style.display=m==="board"?"flex":"none";
+  if(m==="board")renderBoard();}
+$$(".viewtoggle button").forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
+function renderBoard(){
+  if(crmMode!=="board")return;
+  const q=($("#crmSearch").value||"").toLowerCase();
+  board.innerHTML=STAGES.map(s=>{
+    const rows=customers.filter(c=>c.stage===s&&(!q||[c.company,c.country,c.contact].join(" ").toLowerCase().includes(q)));
+    return `<div class="bcol" data-stage="${s}"><h3>${s}<span>${rows.length} 个</span></h3>`+
+      (rows.length?rows.map(c=>{
+        const rotten=isStale(c)&&s!=="已成交"&&s!=="已流失";
+        const due=dueInfo(c);
+        return `<div class="bcard${rotten?" rotten":""}" draggable="true" data-id="${c.id}" tabindex="0" aria-label="${esc(c.company)}，${s}">
+          <b>${esc(c.company)}</b><div class="meta">${[c.country,c.contact].filter(Boolean).map(esc).join(" · ")||"—"}</div>
+          <div class="next${due?"":" ok"}">${due?due.label:"⚠ 没定下次跟进"}${rotten?" · 已沉睡":""}</div></div>`;
+      }).join(""):`<p class="meta" style="margin:4px 2px">空的，把卡片拖进来</p>`)+`</div>`;
+  }).join("");
+  $$("#board .bcard").forEach(card=>{
+    card.ondragstart=e=>e.dataTransfer.setData("text/plain",card.dataset.id);
+    card.onclick=()=>jumpToCust(+card.dataset.id);
+    card.onkeydown=e=>{if(e.key==="Enter")jumpToCust(+card.dataset.id);};
+  });
+  $$("#board .bcol").forEach(col=>{
+    col.ondragover=e=>{e.preventDefault();col.classList.add("over");};
+    col.ondragleave=()=>col.classList.remove("over");
+    col.ondrop=e=>{e.preventDefault();col.classList.remove("over");
+      const c=customers.find(x=>x.id===+e.dataTransfer.getData("text/plain"));if(!c)return;
+      if(c.stage===col.dataset.stage)return;
+      c.stage=col.dataset.stage;c.log=c.log||[];
+      c.log.push({t:todayStr(),text:"看板拖拽推进到「"+c.stage+"」"});
+      save();renderCrm();toast(c.company+" → "+c.stage);};
+  });
+}
+setMode(crmMode);
+
+/* --- 命令面板 Cmd+K（Linear/Raycast：搜客户+工具+功能+动作合一） --- */
+const ghBtn=document.querySelector("header .gh");
+const cmdk=document.createElement("button");cmdk.className="cmdk";
+cmdk.innerHTML=`<span>🔍</span><span class="lbl">搜索 / 执行</span><kbd>${/Mac|iPhone|iPad/.test(navigator.platform)?"⌘K":"Ctrl K"}</kbd>`;
+cmdk.setAttribute("aria-label","打开命令面板");
+ghBtn.before(cmdk);
+const palette=$("#palette"),pInput=$("#paletteInput"),pList=$("#paletteList");
+let pItems=[],pSel=0;
+function paletteData(q){
+  q=(q||"").trim().toLowerCase();
+  const acts=[
+    {ic:"➕",label:"新客户",tag:"动作 · n",run:()=>{show("crm");openCustForm();}},
+    {ic:"⌂",label:"去工作台",tag:"页面 · 1",run:()=>show("home")},
+    {ic:"🧮",label:"去工具",tag:"页面 · 2",run:()=>show("tools")},
+    {ic:"👥",label:"去客户",tag:"页面 · 3",run:()=>show("crm")},
+    {ic:"🌍",label:"去世界地图",tag:"页面 · 4",run:()=>show("map")},
+    {ic:"🧰",label:"去工具箱",tag:"页面 · 5",run:()=>show("more")},
+    {ic:"⬇️",label:"导出客户备份",tag:"动作",run:()=>$("#exportBtn").click()},
+  ];
+  const tools=TOOLS.map(t=>({ic:t.ic,label:t.name,tag:"工具",run:()=>show("tools",t.id)}));
+  const custs=customers.map(c=>({ic:"👤",label:c.company,tag:[c.country,c.stage].filter(Boolean).join(" · "),run:()=>jumpToCust(c.id)}));
+  const feats=FEATS.map(f=>({ic:f.ic,label:f.name,tag:"工具箱 · "+f.group,run:()=>{show("more");openFeat(f.id);}}));
+  const all=[...acts,...tools,...custs,...feats];
+  if(!q){
+    const recent=JSON.parse(localStorage.getItem("ztt-recent")||"[]");
+    const rec=recent.map(l=>all.find(a=>a.label===l)).filter(Boolean);
+    return [...rec,...acts.slice(0,4),...tools.slice(0,3)].slice(0,9);
+  }
+  return all.filter(a=>(a.label+" "+a.tag).toLowerCase().includes(q)).slice(0,12);
+}
+function renderPalette(){
+  pItems=paletteData(pInput.value);pSel=Math.min(pSel,Math.max(0,pItems.length-1));
+  pList.innerHTML=pItems.length?pItems.map((a,i)=>
+    `<li role="option" data-i="${i}" class="${i===pSel?"sel":""}" aria-selected="${i===pSel}"><span>${a.ic}</span>${esc(a.label)}<span class="tag">${esc(a.tag)}</span></li>`).join("")
+    :`<li style="cursor:default;color:var(--muted)">没找到，换个词试试</li>`;
+  $$("#paletteList li[data-i]").forEach(li=>{
+    li.onclick=()=>runPalette(+li.dataset.i);
+    li.onmouseenter=()=>{pSel=+li.dataset.i;renderPalette();};
+  });
+}
+function runPalette(i){
+  const a=pItems[i];if(!a)return;
+  const recent=[a.label,...JSON.parse(localStorage.getItem("ztt-recent")||"[]").filter(l=>l!==a.label)].slice(0,5);
+  localStorage.setItem("ztt-recent",JSON.stringify(recent));
+  closePalette();a.run();
+}
+function openPalette(){palette.classList.add("on");pInput.value="";pSel=0;renderPalette();setTimeout(()=>pInput.focus(),30);}
+function closePalette(){palette.classList.remove("on");}
+cmdk.onclick=openPalette;
+palette.onclick=e=>{if(e.target===palette)closePalette();};
+pInput.oninput=()=>{pSel=0;renderPalette();};
+pInput.onkeydown=e=>{
+  if(e.key==="ArrowDown"){e.preventDefault();pSel=Math.min(pSel+1,pItems.length-1);renderPalette();}
+  else if(e.key==="ArrowUp"){e.preventDefault();pSel=Math.max(pSel-1,0);renderPalette();}
+  else if(e.key==="Enter"){e.preventDefault();runPalette(pSel);}
+  else if(e.key==="Escape")closePalette();
+};
+
+/* --- 快捷键体系（Pipedrive 1–8 切导航、/ 搜索；Linear 单键助记） --- */
+document.addEventListener("keydown",e=>{
+  const tag=(e.target.tagName||"").toLowerCase();
+  const typing=tag==="input"||tag==="textarea"||tag==="select"||e.target.isContentEditable;
+  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="k"){e.preventDefault();palette.classList.contains("on")?closePalette():openPalette();return;}
+  if(e.key==="Escape"){closePalette();return;}
+  if(typing||e.metaKey||e.ctrlKey||e.altKey)return;
+  if(e.key>="1"&&e.key<="5")show(VIEWS[+e.key-1]);
+  else if(e.key==="/"){e.preventDefault();
+    const cur=document.querySelector(".view.on").id;
+    if(cur==="view-crm")$("#crmSearch").focus();
+    else if(cur==="view-more")$("#featSearch").focus();
+    else openPalette();}
+  else if(e.key.toLowerCase()==="n"){show("crm");openCustForm();}
+  else if(e.key==="?")openPalette();
+});
+
+/* --- 搜索防抖（响应速度：输入不卡） --- */
+let deb=null;
+const crmSearch=$("#crmSearch");
+crmSearch.removeAttribute("oninput");
+crmSearch.addEventListener("input",()=>{clearTimeout(deb);deb=setTimeout(renderCrm,120);});
+$("#toast").setAttribute("aria-live","polite");
+renderHome();renderCrm();
+})();
+</script>
+
 </body>
 </html>
