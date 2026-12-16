@@ -84,6 +84,12 @@ Metrische Größen werden aus der Größenangabe berechnet. Zollgrößen wie `12
 
 Eine einzelne, eigenständige HTML-Datei, öffnet sich in jedem Browser und lässt sich sauber als PDF drucken. Zeilensummen und Anzahlung werden aus Menge und Stückpreis berechnet, nie aus der Eingabe übernommen.
 
+## agent: nächsten Schritt planen, die Regeln entscheiden
+
+    python -m tradekit agent "Kilima Truck Parts" --file inquiry.txt --memory clients.json
+
+Der Agent plant aus der Phase jedes Kunden, die in einer Speicherdatei steht. Mit `--live` darf ein Modell (DeepSeek, Schlüssel aus der Umgebungsvariable `DEEPSEEK_API_KEY`, nie im Repo gespeichert) Aktionen vorschlagen, aber jeder Vorschlag wird vor der Ausführung geprüft: kein Preis unter der Untergrenze, erste Bestellung mit mindestens 30 % Anzahlung, kein Versand vor der Anzahlung, kein Kontakt zu T3-Käufern, kein Angebot für einen Markt ohne Zertifikat, kein Versprechen über die Monatskapazität hinaus. Fällt das Modell aus oder antwortet es wirr, gilt der Regelplan und der Fehler wird gedruckt. Ohne `--live` verlässt nichts die Maschine.
+
 ## Wie gut funktioniert es
 
 `python eval/run_eval.py` rechnet alles Folgende in unter einer Sekunde neu.

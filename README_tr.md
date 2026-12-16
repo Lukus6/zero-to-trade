@@ -84,6 +84,12 @@ Metrik ebatlar ebat metninden hesaplanır. `12R22.5` ve `12.00R20` gibi inç eba
 
 Tek başına çalışan tek bir HTML dosyası; her tarayıcıda açılır ve PDF'e temiz yazdırılır. Satır toplamları ve avans, miktar ve birim fiyattan hesaplanır, asla girdiden kopyalanmaz.
 
+## agent: sonraki adımı planla, son söz kuralların
+
+    python -m tradekit agent "Kilima Truck Parts" --file inquiry.txt --memory clients.json
+
+Agent, her müşterinin bellek dosyasında tutulan aşamasına göre plan yapar. `--live` ile bir model (DeepSeek, anahtar `DEEPSEEK_API_KEY` ortam değişkeninden okunur, depoda asla saklanmaz) eylem önerebilir, ancak her öneri çalışmadan önce denetlenir: taban fiyatın altında teklif yok, ilk siparişte en az %30 depozito, depozito gelmeden sevkiyat yok, T3 alıcılarla temas yok, sertifikası olmayan pazara teklif yok, aylık kapasitenin üzerinde söz yok. Model zaman aşımına uğrarsa ya da bozuk cevap verirse kural planı devreye girer ve hata yazdırılır. `--live` olmadan hiçbir şey makineden çıkmaz.
+
 ## Ne kadar iyi çalışıyor
 
 `python eval/run_eval.py` aşağıdakilerin hepsini bir saniyeden kısa sürede yeniden çalıştırır.

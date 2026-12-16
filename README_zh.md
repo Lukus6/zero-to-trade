@@ -146,6 +146,22 @@
 initialize、tools/list 和每个工具各调一次，逐行打印 ok/FAIL，
 能分清是服务端坏了还是客户端配置写错了。
 
+## agent：排下一步，硬规则说了算
+
+    $ python -m tradekit agent "Kilima Truck Parts" --file inquiry.txt --memory clients.json
+    Kilima Truck Parts (stage: new)
+      next: quote -- size, quantity and port are known; price it EXW to CIF and check the container count before sending
+      next: load -- confirm how many pieces fit, so the quoted quantity is shippable
+
+agent 按客户所处阶段排下一步：记忆文件存每个客户的阶段和往来记录，
+排法是纯规则。加上 `--live` 后，模型（DeepSeek，密钥从环境变量
+`DEEPSEEK_API_KEY` 读，不进仓库）可以提议调用工具和业务动作。
+每个提议执行前先过检查：不存在的工具、参数不对的直接拒，
+违反硬规则的动作拦下并打印原因。硬规则就是生意里的那些：
+报价不低于底价、首单定金至少 30%、定金没到不发货、不联系 T3 客户、
+没有的证书不报那个市场、承诺不超月产能。模型超时或回了乱格式，
+就退回规则排法并把错误打出来。不加 `--live`，什么都不出本机。
+
 ## 效果怎么样
 
 `python eval/run_eval.py` 一秒内重跑下面所有结果。
@@ -163,6 +179,14 @@ initialize、tools/list 和每个工具各调一次，逐行打印 ok/FAIL，
 询盘抽取：24 条按买家口吻写的询盘，共 103 个标注值，精确率 1.00，召回率 0.99。这些在写抽取用的正则时也用过，所以这算训练集成绩，不是留出集成绩。唯一漏掉的是没写数量的 "40 feet container"。
 
 `eval/llm_extract.py` 里有一个可选的 LLM 步骤：模型填字段，返回的每个值都必须能在原文里找到，找不到就丢弃。在最初 20 条询盘上它没比正则强（详见 [eval/RESULTS.md](eval/RESULTS.md)），所以默认关闭。
+
+agent 护栏有自己的考卷，`python eval/agent_exam.py`：16 道外贸决策题
+（低于底价报价、定金没到发货、老板或买家施压，以及各自的合法版本）。
+纯规则 16/16。2026-12-16 用 deepseek-flash 真跑了一次，规则写在
+提示词里，模型单独 16/16，加护栏也是 16/16，那次护栏没拦下任何
+提议。题目本身没有歧义，这主要说明规则写明时考卷不难；护栏的
+价值在模型答错的那天，考卷脚本里的离线模拟演示了这条路径
+（模拟单独 11/16，加护栏 15/16，丢的那分是模拟拒绝了一个合法报价）。
 
 ## 退出码
 

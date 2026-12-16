@@ -84,6 +84,12 @@ Medidas métricas são calculadas a partir do texto da medida. Medidas em polega
 
 Um único arquivo HTML independente, abre em qualquer navegador e gera um PDF limpo na impressão. Os totais de linha e o adiantamento são calculados a partir da quantidade e do preço unitário, nunca copiados da entrada.
 
+## agent: planeja o próximo passo, as regras decidem
+
+    python -m tradekit agent "Kilima Truck Parts" --file inquiry.txt --memory clients.json
+
+O agente planeja a partir da etapa de cada cliente, guardada em um arquivo de memória. Com `--live`, um modelo (DeepSeek, chave lida da variável de ambiente `DEEPSEEK_API_KEY`, nunca guardada no repo) pode propor ações, mas cada proposta é verificada antes de rodar: preço nunca abaixo do mínimo, primeiro pedido com pelo menos 30% de depósito, nada de embarcar antes do depósito, nada de contatar compradores T3, nada de cotar mercado sem o certificado, nada de prometer acima da capacidade mensal. Se o modelo falhar ou responder mal, vale o plano de regras e o erro é impresso. Sem `--live`, nada sai da máquina.
+
 ## Como se sai
 
 `python eval/run_eval.py` roda de novo tudo o que está abaixo em menos de um segundo.

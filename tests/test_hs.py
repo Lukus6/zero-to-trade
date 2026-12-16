@@ -26,8 +26,14 @@ class TestHs(unittest.TestCase):
         self.assertEqual(r[0]["code"], "401220")
 
     def test_inner_tube(self):
+        # 401310 covers motor cars, buses and lorries in HS 2022;
+        # a truck tube belongs there, not in 401390 (other).
         r = hs.suggest("inner tube for truck tyre")
-        self.assertEqual(r[0]["code"], "401390")
+        self.assertEqual(r[0]["code"], "401310")
+
+    def test_retreaded_aircraft(self):
+        r = hs.suggest("retreaded aircraft tyre")
+        self.assertEqual(r[0]["code"], "401213")
 
     def test_inner_tube_car(self):
         r = hs.suggest("car inner tube")

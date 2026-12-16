@@ -22,7 +22,10 @@ import sys
 
 from . import __version__, buyers, hs, inquiry, load, quote, sizes
 
-SUPPORTED_PROTOCOLS = ("2024-11-05", "2025-03-26", "2025-06-18")
+# 2026-07-28 dropped the initialize handshake; supporting it
+# needs a second transport path, not just a version string.
+SUPPORTED_PROTOCOLS = ("2024-11-05", "2025-03-26", "2025-06-18",
+                       "2025-11-25")
 DEFAULT_PROTOCOL = "2025-06-18"
 
 

@@ -84,6 +84,12 @@ Ukuran metrik dihitung dari teks ukuran. Ukuran inci seperti `12R22.5` dan `12.0
 
 Satu file HTML mandiri, bisa dibuka di browser apa pun dan dicetak rapi ke PDF. Total per baris dan uang muka dihitung dari jumlah dan harga satuan, tidak pernah disalin dari input.
 
+## agent: rencanakan langkah berikutnya, aturan yang menentukan
+
+    python -m tradekit agent "Kilima Truck Parts" --file inquiry.txt --memory clients.json
+
+Agent merencanakan dari tahap tiap pelanggan yang disimpan di berkas memori. Dengan `--live`, model (DeepSeek, kunci dibaca dari variabel lingkungan `DEEPSEEK_API_KEY`, tidak pernah disimpan di repo) boleh mengusulkan tindakan, tetapi setiap usulan diperiksa sebelum dijalankan: harga tidak di bawah batas bawah, pesanan pertama dengan deposit minimal 30%, tidak ada pengiriman sebelum deposit masuk, tidak menghubungi pembeli T3, tidak mengutip pasar tanpa sertifikatnya, tidak menjanjikan melebihi kapasitas bulanan. Jika model gagal atau menjawab asal, rencana aturan yang dipakai dan galatnya dicetak. Tanpa `--live`, tidak ada yang keluar dari mesin.
+
 ## Seberapa bagus hasilnya
 
 `python eval/run_eval.py` menjalankan ulang semua hasil di bawah dalam waktu kurang dari satu detik.

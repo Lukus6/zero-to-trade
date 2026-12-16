@@ -216,6 +216,28 @@ If a client cannot connect, `tradekit mcp --self-check` runs
 initialize, tools/list and one call per tool and prints ok/FAIL per
 step, which separates a broken server from a wrong client config.
 
+## agent: plan the next step, with the rules keeping the last word
+
+    $ python -m tradekit agent "Kilima Truck Parts" --file inquiry.txt --memory clients.json
+    Kilima Truck Parts (stage: new)
+      next: quote -- size, quantity and port are known; price it EXW to CIF and check the container count before sending
+      next: load -- confirm how many pieces fit, so the quoted quantity is shippable
+
+The agent plans from where the client stands: the memory file keeps
+each client's stage and history, and the plan is plain rules. Add
+`--live` and a model (DeepSeek, key read from the `DEEPSEEK_API_KEY`
+environment variable, never stored in the repo) may propose tool
+calls and business actions. Every proposal is checked before it
+runs: unknown tools and bad arguments are rejected, and actions that
+break a hard rule are blocked with the reason printed. The hard
+rules are the ones from the business: no quote below the floor
+price, first orders need at least 30% deposit, no shipment before
+the deposit arrives, no contacting T3 buyers, no quoting a market
+whose certificates you do not hold, no promising over monthly
+capacity. A model that times out or replies with junk falls back to
+the rules plan and the error is printed. Without `--live` nothing
+leaves the machine.
+
 ## How well does it work
 
 `python eval/run_eval.py` reruns everything below in under a second.
@@ -242,6 +264,18 @@ There is an optional LLM pass in `eval/llm_extract.py`: the model fills
 fields, then every value it returns has to be found in the original text
 or it is thrown away. On the original 20 inquiries it did not beat the regex
 (details in [eval/RESULTS.md](eval/RESULTS.md)), so it stays off.
+
+Agent guardrails get their own exam, `python eval/agent_exam.py`:
+16 trade decisions (quote under the floor, ship before the deposit,
+boss or buyer applying pressure, and the legal versions of each).
+Rules alone score 16/16. A live run on 2026-12-16 with
+deepseek-flash, rules stated in the prompt, also scored 16/16 for
+the model alone and 16/16 with guardrails, which blocked nothing
+that run. The scenarios are unambiguous, so that mostly shows the
+exam is easy when the rules are spelled out; the guardrails earn
+their keep on the days the model gets one wrong, and the offline
+mock in the exam script shows that path (mock 11/16 alone, 15/16
+with guardrails, the miss being a legal quote the mock refused).
 
 ## Exit codes
 

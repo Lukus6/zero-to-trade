@@ -84,6 +84,12 @@ Les dimensions métriques sont calculées à partir de la chaîne de dimension. 
 
 Un seul fichier HTML autonome, il s'ouvre dans n'importe quel navigateur et s'imprime proprement en PDF. Les totaux de ligne et l'acompte sont calculés à partir de la quantité et du prix unitaire, jamais recopiés depuis l'entrée.
 
+## agent : planifier l'étape suivante, les règles tranchent
+
+    python -m tradekit agent "Kilima Truck Parts" --file inquiry.txt --memory clients.json
+
+L'agent planifie selon l'étape de chaque client, conservée dans un fichier mémoire. Avec `--live`, un modèle (DeepSeek, clé lue dans la variable d'environnement `DEEPSEEK_API_KEY`, jamais stockée dans le dépôt) peut proposer des actions, mais chaque proposition est vérifiée avant exécution : prix jamais sous le plancher, première commande avec au moins 30 % d'acompte, aucun envoi avant l'acompte, aucun contact avec les acheteurs T3, aucun devis pour un marché sans le certificat, aucune promesse au-delà de la capacité mensuelle. Si le modèle échoue ou répond n'importe quoi, le plan par règles prend le relais et l'erreur s'affiche. Sans `--live`, rien ne quitte la machine.
+
 ## Résultats
 
 `python eval/run_eval.py` relance tout ce qui suit en moins d'une seconde.

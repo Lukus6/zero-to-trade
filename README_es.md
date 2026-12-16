@@ -84,6 +84,12 @@ Las medidas métricas se calculan a partir del texto de la medida. Las medidas e
 
 Un único archivo HTML autocontenido, se abre en cualquier navegador y se imprime bien en PDF. Los totales por línea y el anticipo se calculan a partir de la cantidad y el precio unitario, nunca se copian de la entrada.
 
+## agent: planifica el siguiente paso, las reglas deciden
+
+    python -m tradekit agent "Kilima Truck Parts" --file inquiry.txt --memory clients.json
+
+El agente planifica según la etapa de cada cliente, guardada en un archivo de memoria. Con `--live`, un modelo (DeepSeek, clave desde la variable de entorno `DEEPSEEK_API_KEY`, nunca guardada en el repo) puede proponer acciones, pero cada propuesta se comprueba antes de ejecutarse: precio no inferior al mínimo, primer pedido con al menos 30% de depósito, nada de envíos antes del depósito, nada de contactar compradores T3, nada de cotizar mercados sin el certificado, nada de prometer por encima de la capacidad mensual. Si el modelo falla o responde mal, se usa el plan de reglas y se imprime el error. Sin `--live`, nada sale de la máquina.
+
 ## Qué tal funciona
 
 `python eval/run_eval.py` vuelve a ejecutar todo lo de abajo en menos de un segundo.

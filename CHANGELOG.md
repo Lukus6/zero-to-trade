@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.8.0 - 2026-12-16
+
+New `agent` command. It plans the next steps for a client from a
+memory file that keeps each client's stage and history; the plan is
+plain rules and runs offline. With `--live`, a model (DeepSeek, key
+from the `DEEPSEEK_API_KEY` environment variable) may propose tool
+calls and business actions, and every proposal is checked before it
+runs: unknown tools and bad arguments are rejected, and actions
+that break a hard rule (quote below the floor price, first order
+under 30% deposit, shipment before the deposit, contacting a T3
+buyer, quoting a market without its certificate, promising over
+monthly capacity) are blocked with the reason printed. Model
+timeouts and malformed replies fall back to the rules plan with the
+error shown. `eval/agent_exam.py` scores the guardrails on 16 trade
+decisions; the live numbers are in eval/RESULTS.md.
+
+Fact corrections from the same round: the HS table gained 401213
+(retreaded aircraft tyres) and 401310 now covers buses and lorries
+as HS 2022 has it; the web workbench certificate notes for Egypt
+(GOEIC E-mark registration, not factory registration) and Vietnam
+(QCVN 34, not CR) were corrected; the MCP server now also accepts
+protocol 2025-11-25. 20 new tests, 118 total.
+
 ## 0.7.0 - 2026-12-15
 
 `inquiry --profile profile.json` now compares the certificates the

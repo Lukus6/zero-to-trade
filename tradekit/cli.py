@@ -3,7 +3,7 @@ import argparse
 import json
 import sys
 
-from . import __version__, buyers, hs, inquiry, load, mcp, pi, query, quote, sizes
+from . import __version__, agent, buyers, hs, inquiry, load, mcp, pi, query, quote, sizes
 
 
 def _json(path):
@@ -164,6 +164,29 @@ def cmd_pi(a):
         sys.stdout.write(html)
 
 
+def cmd_agent(a):
+    text = open(a.file, encoding="utf-8").read() if a.file else None
+    context = _json(a.context) if a.context else {}
+    if a.profile:
+        context.setdefault("certs_held", _json(a.profile).get("certs", []))
+    memory = agent.Memory(a.memory) if a.memory else None
+    model = agent.deepseek_model() if a.live else None
+    r = agent.run(a.client, inquiry_text=text, context=context,
+                  model=model, memory=memory)
+    if a.json:
+        print(json.dumps(r, indent=2, ensure_ascii=False, default=str))
+        return
+    print(f"{r['client']} (stage: {r['stage']})")
+    for step in r["plan"]:
+        print(f"  next: {step['step']} -- {step['why']}")
+    for b in r["blocked"]:
+        print(f"  blocked: {b['action']} -- {'; '.join(b['reasons'])}")
+    for e in r["errors"]:
+        print(f"  error: {e}")
+    if a.live:
+        print(f"  model calls: {r['calls']}, est. tokens: {r['est_tokens']}")
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="tradekit")
     p.add_argument("--version", action="version",
@@ -237,6 +260,21 @@ def main(argv=None):
                     help="run initialize, tools/list and one call per "
                          "tool, print ok/FAIL, then exit")
     s2.set_defaults(fn=cmd_mcp)
+
+    g = sub.add_parser("agent", help="plan next steps for a client; "
+                       "optionally let a model propose actions, checked "
+                       "against the hard rules before anything runs")
+    g.add_argument("client")
+    g.add_argument("--file", help="file holding the client's latest inquiry")
+    g.add_argument("--profile", help="seller profile JSON (certificates held)")
+    g.add_argument("--context", help="JSON with floor_price, first_order, "
+                   "deposit_received, capacity_containers_month")
+    g.add_argument("--memory", help="client memory JSON file, created if absent")
+    g.add_argument("--live", action="store_true",
+                   help="ask the model (DEEPSEEK_API_KEY from the "
+                        "environment); without it, rules only, offline")
+    g.add_argument("--json", action="store_true")
+    g.set_defaults(fn=cmd_agent)
 
     a = p.parse_args(argv)
     if a.cmd == "quote" and a.offer is None and a.exw is None:

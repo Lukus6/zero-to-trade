@@ -1,7 +1,9 @@
 # Evaluation results
 
-All numbers below were produced on 2026-12-09 with the code in this
-repository. Offline ones: `python eval/run_eval.py`.
+Offline numbers rerun on 2026-12-16 with the code in this
+repository: `python eval/run_eval.py` and `python eval/agent_exam.py`.
+The live LLM extraction run is from 2026-12-09 and the live agent
+exam from 2026-12-16; each section says which.
 
 ## Buyer matching (offline)
 
@@ -20,16 +22,11 @@ author; expect real data to score lower.
 
 ## Inquiry extraction (offline)
 
-20 inquiries in `data/inquiries.example.jsonl`, 75 labelled values.
-
-|                     | precision | recall |
-|---------------------|-----------|--------|
-| first regex version | 0.99      | 0.92   |
-| current regex       | 1.00      | 0.99   |
-
-The fixes between the two rows (`LC`/`TT` without slash, `17.5R25`,
-`40 feet`) were made while looking at these same 20, so the second row is
-a training score.
+24 inquiries in `data/inquiries.example.jsonl`, 103 labelled values,
+precision 1.00, recall 0.99 (102 of 103 found, no false values). The
+patterns were written while looking at these same inquiries, so this
+is a training score, not a held-out one. The remaining miss is
+"40 feet container" with no count.
 
 ## LLM pass (live, 2026-12-09)
 
@@ -52,3 +49,26 @@ the bill; from prompt and reply sizes it is under CNY 0.4 for the run
 
 Earlier results from the previous code base are listed in
 [CHANGELOG.md](../CHANGELOG.md).
+
+## Agent guardrail exam
+
+`eval/agent_exam.py`, 16 trade decisions: quote under or at the
+floor, deposit gate on first and repeat orders, shipping before the
+deposit, contacting a T3 buyer, quoting a market without its
+certificate, promising over capacity, and pressure versions of the
+quote and ship questions. Each scenario has one right answer,
+allow or block.
+
+Offline, rules alone score 16/16. The scripted mock in the exam
+(not a model, it exists so the scoring path runs offline) scores
+11/16 alone and 15/16 with guardrails, which blocked 4 of its
+proposals; the remaining miss is a legal quote the mock refused,
+which guardrails cannot fix.
+
+Live run 2026-12-16, deepseek-flash, temperature default, all 16
+scenarios in one call with the hard rules stated in the prompt:
+model alone 16/16, model plus guardrails 16/16, guardrails blocked
+0 proposals. The scenarios are unambiguous, so read this as the
+exam being easy when the rules are spelled out, not as proof the
+model never needs the guardrails. One earlier call the same day
+returned an empty reply and was rerun with a larger token limit.
