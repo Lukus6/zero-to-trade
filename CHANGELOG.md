@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.10.0 - 2026-12-17
+
+`quote` now takes `--json` in all three modes (ladder, counter-offer,
+break-even); it was the only command whose result a script could not
+read without parsing the printed line. Two guards against quiet rot:
+a test feeds every file in `data/` to the command it belongs to
+(profile and buyers rank, inquiry examples score, load history
+calibrates, the order renders a PI with the matching total, the query
+example runs all five reports), and a test checks that the commands
+the README documents are exactly the commands argparse accepts, so
+adding a command without documenting it (or the reverse) fails.
+10 new tests, 138 total.
+
 ## 0.9.0 - 2026-12-16
 
 Three additions. `quote --breakeven` answers the negotiation question

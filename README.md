@@ -124,7 +124,10 @@ losing money?
     breakeven 254 pcs at 120.0 CIF: fixed 4970.0, contribution 19.6/pc, profit at that qty 9.42
 
 If the offer is under unit cost plus insurance, it says no quantity
-breaks even, because selling more only loses more.
+breaks even, because selling more only loses more. All three modes
+take `--json`, like the other commands, so a script can read the
+ladder, the counter-offer profit or the break-even quantity without
+parsing the printed line.
 
 ## load: tyres per container
 

@@ -61,6 +61,9 @@ def _costs(a):
 def cmd_quote(a):
     if a.breakeven:
         r = quote.breakeven_qty(a.offer, a.term, a.cost, **_costs(a))
+        if a.json:
+            print(json.dumps(r, indent=2))
+            return
         if r["possible"]:
             print(f"breakeven {r['breakeven_qty']} pcs at {r['offer_unit']} "
                   f"{r['term']}: fixed {r['fixed_total']}, contribution "
@@ -72,10 +75,16 @@ def cmd_quote(a):
         return
     if a.offer is not None:
         r = quote.counter(a.offer, a.term, a.cost, a.qty, **_costs(a))
+        if a.json:
+            print(json.dumps(r, indent=2))
+            return
         print(f"offer {r['offer_unit']} {r['term']}: logistics {r['logistics_unit']}/pc, "
               f"profit {r['profit_unit']}/pc = {r['profit_total']} total ({r['margin_pct']}%)")
         return
     r = quote.ladder(a.exw, a.qty, **_costs(a))
+    if a.json:
+        print(json.dumps(r, indent=2))
+        return
     for t in quote.TERMS:
         print(f"  {t}  {r[t]:>10.2f}")
     print(f"  (insurance {r['insurance_unit']}/pc)")
@@ -205,7 +214,7 @@ def cmd_agent(a):
         print(f"  model calls: {r['calls']}, est. tokens: {r['est_tokens']}")
 
 
-def main(argv=None):
+def build_parser():
     p = argparse.ArgumentParser(prog="tradekit")
     p.add_argument("--version", action="version",
                    version=f"tradekit {__version__}")
@@ -241,6 +250,7 @@ def main(argv=None):
     c.add_argument("--port-fees", type=float, default=0.0, help="THC, docs, customs, per shipment")
     c.add_argument("--freight", type=float, default=0.0, help="ocean freight, per shipment")
     c.add_argument("--insurance", type=float, default=0.0, help="rate, e.g. 0.003")
+    c.add_argument("--json", action="store_true")
     c.set_defaults(fn=cmd_quote)
 
     l = sub.add_parser("load", help="tyres per container")
@@ -300,6 +310,11 @@ def main(argv=None):
     g.add_argument("--json", action="store_true")
     g.set_defaults(fn=cmd_agent)
 
+    return p
+
+
+def main(argv=None):
+    p = build_parser()
     a = p.parse_args(argv)
     if a.cmd == "quote" and a.offer is None and a.exw is None:
         p.error("quote needs --exw or --offer")

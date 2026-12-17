@@ -1,4 +1,9 @@
+import contextlib
+import io
+import json
 import unittest
+
+from tradekit import cli
 
 from tradekit.quote import breakeven_qty, counter, ladder
 
@@ -65,3 +70,30 @@ class QuoteTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class QuoteJsonCliTest(unittest.TestCase):
+    def _run(self, argv):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(cli.main(argv), 0)
+        return json.loads(out.getvalue())
+
+    def test_ladder_json(self):
+        r = self._run(["quote", "--exw", "118", "--qty", "240",
+                       "--freight", "4200", "--insurance", "0.003",
+                       "--json"])
+        self.assertEqual(r["EXW"], 118.0)
+        self.assertGreater(r["CIF"], r["CFR"])
+
+    def test_counter_json(self):
+        r = self._run(["quote", "--offer", "135", "--cost", "104",
+                       "--qty", "240", "--json"])
+        self.assertEqual(r["profit_unit"], 31.0)
+        self.assertEqual(r["profit_total"], 7440.0)
+
+    def test_breakeven_json(self):
+        r = self._run(["quote", "--offer", "120", "--cost", "100",
+                       "--breakeven", "--freight", "4200", "--json"])
+        self.assertTrue(r["possible"])
+        self.assertEqual(r["breakeven_qty"], 210)
