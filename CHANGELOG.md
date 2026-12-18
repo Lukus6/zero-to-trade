@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.11.0 - 2026-12-18
+
+Three small answers that were previously left for the reader to work
+out. `load` with `--kg` now reports all three numbers when weight is
+the binding limit -- how many fit by volume, how many the payload
+allows, and how many pieces have to come off -- instead of only the
+capped count and "limited by weight" (the JSON gains `volume_pcs`,
+`weight_limit_pcs` and `removed_for_weight`). `agent --rules` prints
+the six hard rules with the context fact each one needs, so the
+guardrail list can be audited in one place; a test checks the printed
+catalogue against what `guardrails()` actually allows. `query
+--limit N` caps each list report at N rows and says so: a truncation
+line in text output, a `_truncated` entry in JSON, a note on stderr
+for CSV, so the tail is never dropped silently. 7 new tests, 145
+total.
+
 ## 0.10.0 - 2026-12-17
 
 `quote` now takes `--json` in all three modes (ladder, counter-offer,

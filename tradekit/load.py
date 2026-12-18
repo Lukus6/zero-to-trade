@@ -70,12 +70,18 @@ def plan(size, container, unit_kg=None, history=None):
     if unit_kg:
         payload = CONTAINERS[container][3]
         by_weight = int(payload // unit_kg)
-        result["weight_kg"] = round(result["pcs"] * unit_kg)
+        # Keep all three numbers, not just the capped answer: how many
+        # fit by volume, how many the payload allows, and how many
+        # have to come off. "Limited by weight" alone does not tell
+        # the loader what to do.
+        result["volume_pcs"] = result["pcs"]
+        result["weight_limit_pcs"] = by_weight
+        result["removed_for_weight"] = max(0, result["pcs"] - by_weight)
         result["payload_kg"] = payload
         if by_weight < result["pcs"]:
             result["pcs"] = by_weight
-            result["weight_kg"] = round(by_weight * unit_kg)
             result["limited_by"] = "weight"
         else:
             result["limited_by"] = "volume"
+        result["weight_kg"] = round(result["pcs"] * unit_kg)
     return result

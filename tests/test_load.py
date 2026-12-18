@@ -41,5 +41,22 @@ class LoadTest(unittest.TestCase):
             plan("12R22.5", "45HC")
 
 
+
+class WeightCapDetailTest(unittest.TestCase):
+    def test_weight_cap_reports_volume_and_removed(self):
+        r = plan("315/80R22.5", "20GP", unit_kg=500)
+        self.assertEqual(r["volume_pcs"], 72)
+        self.assertEqual(r["weight_limit_pcs"], 56)  # 28200 // 500
+        self.assertEqual(r["pcs"], 56)
+        self.assertEqual(r["removed_for_weight"], 16)
+
+    def test_volume_limited_removes_nothing(self):
+        r = plan("315/80R22.5", "40HQ", unit_kg=68)
+        self.assertEqual(r["limited_by"], "volume")
+        self.assertEqual(r["removed_for_weight"], 0)
+        self.assertEqual(r["pcs"], r["volume_pcs"])
+        self.assertGreater(r["weight_limit_pcs"], r["pcs"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -104,6 +104,10 @@ def cmd_load(a):
     print(line)
     if "weight_kg" in r:
         print(f"  weight {r['weight_kg']:,} kg of {r['payload_kg']:,} kg payload, limited by {r['limited_by']}")
+        if r["limited_by"] == "weight":
+            print(f"  volume would fit {r['volume_pcs']} pcs; weight "
+                  f"caps it at {r['weight_limit_pcs']}, so "
+                  f"{r['removed_for_weight']} pcs have to come off")
 
 
 def cmd_hs(a):
@@ -164,11 +168,18 @@ def cmd_query(a):
         raise ValueError("--csv and --json are alternatives; pick one")
     if a.csv and a.report == "all":
         raise ValueError("--csv needs one report, e.g. --report channel")
-    r = query.report(data, a.report)
+    r, truncated = query.truncate(query.report(data, a.report), a.limit)
     if a.csv:
         sys.stdout.write(query.to_csv(next(iter(r.values()))))
+        for name, (shown, total) in truncated.items():
+            print(f"note: {name} truncated to {shown} of {total} rows "
+                  f"(--limit {a.limit})", file=sys.stderr)
         return
     if a.json:
+        if truncated:
+            r = dict(r, _truncated={
+                name: {"shown": shown, "total": total}
+                for name, (shown, total) in truncated.items()})
         print(json.dumps(r, indent=2, ensure_ascii=False))
         return
     for name, rows in r.items():
@@ -179,6 +190,10 @@ def cmd_query(a):
         else:
             for row in rows:
                 print("  " + "  ".join(f"{k}={v}" for k, v in row.items()))
+        if name in truncated:
+            shown, total = truncated[name]
+            print(f"  ... truncated: showing {shown} of {total} rows "
+                  f"(--limit {a.limit})")
 
 
 def cmd_pi(a):
@@ -192,6 +207,16 @@ def cmd_pi(a):
 
 
 def cmd_agent(a):
+    if a.rules:
+        if a.json:
+            print(json.dumps(list(agent.RULES), indent=2))
+            return
+        print("hard rules (a proposal that breaks one is blocked, "
+              "never run; unknown action types are blocked too):")
+        for r in agent.RULES:
+            print(f"  {r['action']:<14} {r['rule']} "
+                  f"[needs: {r['needs']}]")
+        return
     text = open(a.file, encoding="utf-8").read() if a.file else None
     context = _json(a.context) if a.context else {}
     if a.profile:
@@ -287,6 +312,9 @@ def build_parser():
     y.add_argument("--json", action="store_true")
     y.add_argument("--csv", action="store_true",
                    help="one report as CSV (needs --report, not all)")
+    y.add_argument("--limit", type=int,
+                   help="show at most N rows per report; "
+                        "truncation is noted, never silent")
     y.set_defaults(fn=cmd_query)
 
     s2 = sub.add_parser("mcp", help="serve the tools over MCP (stdio)")
@@ -298,7 +326,10 @@ def build_parser():
     g = sub.add_parser("agent", help="plan next steps for a client; "
                        "optionally let a model propose actions, checked "
                        "against the hard rules before anything runs")
-    g.add_argument("client")
+    g.add_argument("client", nargs="?",
+                   help="client name (not needed with --rules)")
+    g.add_argument("--rules", action="store_true",
+                   help="print the six hard rules and exit")
     g.add_argument("--file", help="file holding the client's latest inquiry")
     g.add_argument("--profile", help="seller profile JSON (certificates held)")
     g.add_argument("--context", help="JSON with floor_price, first_order, "
@@ -322,6 +353,8 @@ def main(argv=None):
         p.error("--breakeven needs --offer and --cost")
     if a.cmd == "quote" and not a.breakeven and a.qty is None:
         p.error("quote needs --qty (or --breakeven)")
+    if a.cmd == "agent" and not a.rules and not a.client:
+        p.error("agent needs a client name (or --rules)")
     try:
         return a.fn(a) or 0
     except FileNotFoundError as e:

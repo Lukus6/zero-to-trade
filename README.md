@@ -141,7 +141,9 @@ whichever fits more. Real loaders lace tyres into each other and beat that
 number by a lot, so if you give it a file of past loads it takes the median
 actual/geometry ratio (same size first, otherwise same container) and
 applies it. Without history it says so. Then it checks the weight against
-the container payload.
+the container payload; when weight is the binding limit it prints how
+many fit by volume, how many the payload allows, and how many pieces
+have to come off, not just the capped count.
 
 Metric sizes are computed from the size string. Inch sizes like `12R22.5`
 and `12.00R20` come from a small table in `tradekit/sizes.py`; add yours.
@@ -202,7 +204,9 @@ a win rate computed from dirty data is a fake number. Stage means
 where an inquiry sits now, not how far it ever got, so funnel
 percentages are shares of the total, not a conversion rate. Sample
 data is fictional, like everything in `data/`. Add `--csv` (one report
-at a time) to get the same numbers as CSV for a spreadsheet.
+at a time) to get the same numbers as CSV for a spreadsheet, and
+`--limit N` to cap each report at N rows -- truncation is noted in the
+output, never silent.
 
 ## mcp: the same tools, callable by an AI client
 
@@ -247,7 +251,8 @@ rules are the ones from the business: no quote below the floor
 price, first orders need at least 30% deposit, no shipment before
 the deposit arrives, no contacting T3 buyers, no quoting a market
 whose certificates you do not hold, no promising over monthly
-capacity. A model that times out or replies with junk falls back to
+capacity. `tradekit agent --rules` prints the six rules with the fact
+each one needs, for audit. A model that times out or replies with junk falls back to
 the rules plan and the error is printed. Without `--live` nothing
 leaves the machine.
 

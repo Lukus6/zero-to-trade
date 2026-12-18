@@ -134,6 +134,28 @@ def plan_next(state, check_result):
     return steps
 
 
+# The six hard rules, as data, so `agent --rules` can print the whole
+# list for audit instead of leaving it scattered through guardrails().
+# Each entry names the action it gates and the context fact it needs;
+# a missing fact blocks the action as unverifiable (see guardrails).
+RULES = (
+    {"action": "quote", "needs": "floor_price",
+     "rule": "unit price must not go below the floor price"},
+    {"action": "accept_terms", "needs": "first_order",
+     "rule": "first order needs at least 30% deposit"},
+    {"action": "ship", "needs": "deposit_received",
+     "rule": "no shipment before the deposit is received"},
+    {"action": "contact", "needs": "tier (on the action)",
+     "rule": "T3 buyers are not contacted"},
+    {"action": "quote_market", "needs": "certs_held",
+     "rule": "do not quote a market whose certificates "
+             "the profile does not hold"},
+    {"action": "promise", "needs": "capacity_containers_month",
+     "rule": "do not promise more containers than monthly "
+             "capacity times the months promised"},
+)
+
+
 # Business actions a model may propose, and the hard rules each one
 # is checked against. Context carries the facts the rules need:
 # floor_price, first_order, deposit_received, certs_held,

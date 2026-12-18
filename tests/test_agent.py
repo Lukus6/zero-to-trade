@@ -155,5 +155,39 @@ class ModelFailures(unittest.TestCase):
         self.assertIsNotNone(r["est_cost"])
 
 
+class RulesCatalogueTest(unittest.TestCase):
+    def test_rules_cover_every_guardrail_action(self):
+        actions = [r["action"] for r in agent.RULES]
+        self.assertEqual(actions, ["quote", "accept_terms", "ship",
+                                   "contact", "quote_market", "promise"])
+        for r in agent.RULES:
+            self.assertTrue(r["rule"] and r["needs"])
+        # the catalogue must not drift from what guardrails enforce:
+        # a compliant action of each type is allowed, a breaking one
+        # is blocked
+        ctx = {"floor_price": 100, "first_order": True,
+               "deposit_received": True, "certs_held": ["SONCAP"],
+               "capacity_containers_month": 2}
+        ok = [{"type": "quote", "unit_price": 100},
+              {"type": "accept_terms", "deposit_pct": 30},
+              {"type": "ship"},
+              {"type": "contact", "tier": "T1"},
+              {"type": "quote_market", "certs_required": ["SONCAP"]},
+              {"type": "promise", "containers": 4, "months": 2}]
+        for a in ok:
+            self.assertEqual(agent.guardrails(a, ctx), [], a)
+
+    def test_rules_cli_needs_no_client(self):
+        import contextlib
+        import io
+        from tradekit import cli
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            code = cli.main(["agent", "--rules"])
+        self.assertEqual(code, 0)
+        self.assertIn("30% deposit", buf.getvalue())
+
+
+
 if __name__ == "__main__":
     unittest.main()

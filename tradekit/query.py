@@ -179,17 +179,41 @@ REPORTS = {"funnel": funnel, "channel": channel, "monthly": monthly,
            "tiers": tiers, "quality": quality}
 
 
-def report(data, name="all"):
+def truncate(result, limit):
+    """Cap each list report at limit rows.
+
+    Returns (capped, truncated) where truncated maps report name to
+    (shown, total) for every report that lost rows, so callers can
+    say so instead of silently dropping the tail. The quality report
+    is a dict of counts and is never truncated.
+    """
+    if limit is None:
+        return result, {}
+    if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
+        raise ValueError("limit must be a positive integer")
+    capped, truncated = {}, {}
+    for name, rows in result.items():
+        if isinstance(rows, list) and len(rows) > limit:
+            capped[name] = rows[:limit]
+            truncated[name] = (limit, len(rows))
+        else:
+            capped[name] = rows
+    return capped, truncated
+
+
+def report(data, name="all", limit=None):
     con = connect(data)
     try:
         if name == "all":
-            return {k: fn(con) for k, fn in REPORTS.items()}
-        if name not in REPORTS:
+            full = {k: fn(con) for k, fn in REPORTS.items()}
+        elif name not in REPORTS:
             raise ValueError(f"unknown report {name!r}; "
                              f"choose from {sorted(REPORTS)} or all")
-        return {name: REPORTS[name](con)}
+        else:
+            full = {name: REPORTS[name](con)}
     finally:
         con.close()
+    return truncate(full, limit)[0]
 
 
 def to_csv(rows):

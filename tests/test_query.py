@@ -105,5 +105,26 @@ class TestQuery(unittest.TestCase):
             query.connect({"buyers": []})
 
 
+
+class TestQueryLimit(unittest.TestCase):
+    def test_limit_caps_list_reports_only(self):
+        r = query.report(DATA, "all", limit=2)
+        self.assertEqual(len(r["tiers"]), 2)
+        self.assertIsInstance(r["quality"], dict)
+        self.assertEqual(len(r["quality"]), 8)
+
+    def test_truncate_reports_what_was_cut(self):
+        capped, truncated = query.truncate(
+            query.report(DATA, "tiers"), 2)
+        self.assertEqual(len(capped["tiers"]), 2)
+        self.assertEqual(truncated["tiers"][0], 2)
+        self.assertGreater(truncated["tiers"][1], 2)
+
+    def test_bad_limit_rejected(self):
+        for bad in (0, -1, True, "2"):
+            with self.assertRaises(ValueError):
+                query.report(DATA, "tiers", limit=bad)
+
+
 if __name__ == "__main__":
     unittest.main()
