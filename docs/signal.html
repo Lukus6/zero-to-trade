@@ -141,47 +141,47 @@ footer{color:var(--muted);font-size:12.5px;text-align:center;padding:10px 16px 3
 <div class="toast" id="toast"></div>
 
 <script>
-const TODAY = new Date("2026-12-19T00:00:00");
+/* 样例事件日期按打开当天往前推，演示永远是近 90 天窗口，不写死日期装新鲜 */
 const BUYERS = [
  {name:"Sahel Truck Parts Ltd",country:"尼日利亚",cat:"TBR 卡车胎",score:97,channel:"WhatsApp",
-  event:{type:"新开分店",date:"2026-12-02",evidence:"公司主页发布第二家分店开业照片，仓库面积翻倍"},
+  event:{type:"新开分店",ago:17,evidence:"公司主页发布第二家分店开业照片，仓库面积翻倍"},
   person:{name:"Adaeze O.",role:"采购经理",verified:true},certs:"需要 SONCAP，你有 ✓",
   grade:"A",entity:"注册 9 年，2 家分店，主页持续更新",risk:"当地清关慢，首单建议 30% 定金",
   action:"当天首触，引用新店事件，先要 WhatsApp 再发规格表"},
  {name:"Andes Cargo Tyres",country:"哥伦比亚",cat:"TBR 卡车胎",score:95,channel:"邮件",
-  event:{type:"招采购负责人",date:"2026-11-28",evidence:"发布进口经理招聘，写明负责轮胎品类供应商开发"},
+  event:{type:"招采购负责人",ago:21,evidence:"发布进口经理招聘，写明负责轮胎品类供应商开发"},
   person:{name:"Lucia M.",role:"进口经理",verified:true},certs:"无强制证书门槛 ✓",
   grade:"A",entity:"商用车配件进口商，展会名录可查",risk:"西语沟通，话术备西语版",
   action:"当天首触，提招聘信号，附一页公司介绍"},
  {name:"Rift Valley Fleet Supply",country:"肯尼亚",cat:"TBR 卡车胎",score:92,channel:"LinkedIn",
-  event:{type:"车队扩张",date:"2026-11-20",evidence:"发布 40 台新卡车加入车队的照片"},
+  event:{type:"车队扩张",ago:29,evidence:"发布 40 台新卡车加入车队的照片"},
   person:{name:"Brian K.",role:"董事",verified:true},certs:"无强制证书门槛 ✓",
   grade:"A",entity:"车队+配件双业务，自用加外销",risk:"自用为主，外采量需先确认",
   action:"首触先问自用还是外销，别一上来报价"},
  {name:"Gold Coast Tyre Depot",country:"加纳",cat:"TBR 卡车胎",score:88,channel:"WhatsApp",
-  event:{type:"扩仓",date:"2026-12-10",evidence:"宣布新仓库启用，面积是旧仓 3 倍"},
+  event:{type:"扩仓",ago:9,evidence:"宣布新仓库启用，面积是旧仓 3 倍"},
   person:{name:"Kwame A.",role:"老板",verified:false},certs:"无强制证书门槛 ✓",
   grade:"B",entity:"本地批发商，主页有门店实拍",risk:"决策人身份未完全验明，先确认再深聊",
   action:"首触确认身份，扩仓意味着要备货，节奏要快"},
  {name:"Atlas Maghreb Pneus",country:"摩洛哥",cat:"PCR 乘用车胎",score:71,channel:"邮件",
-  event:{type:"代理变动",date:"2026-11-05",evidence:"原代理品牌从其官网品牌墙消失"},
+  event:{type:"代理变动",ago:44,evidence:"原代理品牌从其官网品牌墙消失"},
   person:{name:"Yasmine B.",role:"采购主管",verified:true},certs:"需要本地认证，你暂无 ⚠",
   grade:"B",entity:"区域分销商，品牌墙更新频繁",risk:"证书没齐之前报了价也进不去",
   action:"先谈认证路径，证书齐了再报价"},
  {name:"Desert Route Trading",country:"沙特",cat:"TBR 卡车胎",score:0,channel:"邮件",excluded:"需要 SASO，你没有",
-  event:{type:"新开分店",date:"2026-12-05",evidence:"新分店开业公告"},
+  event:{type:"新开分店",ago:14,evidence:"新分店开业公告"},
   person:{name:"Omar S.",role:"总经理",verified:true},certs:"需要 SASO，你没有 ✗",
   grade:"D",entity:"实体真实，信号也强",risk:"证书硬门槛，价格再低也进不去",
   action:"放弃。证书齐了再回来，别浪费首触名额"},
  {name:"Old Town Motors",country:"尼日利亚",cat:"PCR 乘用车胎",score:15,channel:"邮件",
-  event:{type:"获奖",date:"2026-08-01",evidence:"本地商业奖项，四个月前"},
+  event:{type:"获奖",ago:140,evidence:"本地商业奖项，四个月前"},
   person:{name:"",role:"未找到决策人",verified:false},certs:"未知",
   grade:"C",entity:"只有静态名录信息，无近期动态",risk:"无事件、无决策人，首触等于群发",
   action:"放回池子，等新事件出现再打"}
 ];
 const $=id=>document.getElementById(id);
 function toast(t){const el=$("toast");el.textContent=t;el.classList.add("on");setTimeout(()=>el.classList.remove("on"),1800)}
-function daysAgo(d){return Math.round((TODAY-new Date(d+"T00:00:00"))/864e5)}
+function evDate(b){const d=new Date();d.setDate(d.getDate()-b.event.ago);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function scoreClass(s){return s>=80?"":s>=55?"mid":"low"}
 
 /* tabs */
@@ -210,7 +210,7 @@ function renderBuyers(){
       <div class="score ${scoreClass(b.score)}">${b.excluded?"✗":b.score}</div>
       <div style="flex:1;min-width:0">
         <b>${b.name}</b> <span class="meta">${b.country} · ${b.cat}</span><br>
-        <span class="pill ev">⚡ ${b.event.type} · ${b.event.date}（${daysAgo(b.event.date)} 天前）</span>
+        <span class="pill ev">⚡ ${b.event.type} · ${evDate(b)}（${b.event.ago} 天前）</span>
         ${b.excluded?`<span class="pill bad">排除：${b.excluded}</span>`:`<span class="pill">首触走 ${b.channel}</span>`}
         <div class="meta" style="margin-top:4px">决策人：${b.person.name?b.person.name+" · "+b.person.role+(b.person.verified?" · 身份已验 ✓":" · 待验"):"未找到"}　|　${b.certs}</div>
         <div class="evidence">证据：${b.event.evidence}</div>
@@ -248,7 +248,7 @@ function renderCheck(){
    </div>
    <dl class="kv">
      <dt>实体核验</dt><dd>${b.entity}</dd>
-     <dt>采购事件</dt><dd>${b.event.type} · ${b.event.date}（${daysAgo(b.event.date)} 天前）<br><span class="meta">${b.event.evidence}</span></dd>
+     <dt>采购事件</dt><dd>${b.event.type} · ${evDate(b)}（${b.event.ago} 天前）<br><span class="meta">${b.event.evidence}</span></dd>
      <dt>决策人</dt><dd>${b.person.name?b.person.name+" · "+b.person.role+(b.person.verified?" · 身份已验 ✓":" · 身份待验 ⚠"):"未找到，先别首触"}</dd>
      <dt>证书匹配</dt><dd>${b.certs}</dd>
      <dt>风险点</dt><dd>${b.risk}</dd>
