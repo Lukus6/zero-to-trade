@@ -7,3 +7,12 @@ FORCE-PUSH.md
 build/
 dist/
 *.egg-info/
+
+# internal research raw material, not part of the repo
+raw-*.md
+industry-insight-*.md
+selfcheck-*.md
+redesign-*.png
+redesign-*.md
+bench-*.png
+map-check.png

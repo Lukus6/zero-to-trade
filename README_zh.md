@@ -1,15 +1,27 @@
 # zero-to-trade
 
+**给真做出口的人用的外贸工具：报价、装柜、查编码、跟客户——网页能用，命令行也能用。**
+
+[![CI](https://github.com/Lukus6/zero-to-trade/actions/workflows/ci.yml/badge.svg)](https://github.com/Lukus6/zero-to-trade/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 [English](README.md) | [简体中文](README_zh.md) | [Español](README_es.md) | [Português](README_pt.md) | [Français](README_fr.md) | [العربية](README_ar.md) | [Русский](README_ru.md) | [Deutsch](README_de.md) | [日本語](README_ja.md) | [한국어](README_ko.md) | [Türkçe](README_tr.md) | [Bahasa Indonesia](README_id.md)
 
-我在做卡车胎出口，日常活就是回询盘、报价、算装柜、查编码。这个仓库是我把这些重复活做成的工具：给买家名单排序、读询盘缺什么、算 EXW 到 CIF 的报价、一柜装多少条、查 HS 编码、出形式发票。
+**[打开 AI 外贸工作台](https://lukus6.github.io/zero-to-trade/)**——免安装，手机点开就用，可加到主屏幕。客户数据只存在你自己浏览器的 localStorage 里，不上传。
 
-**手机上直接用：[AI 外贸工作台](https://lukus6.github.io/zero-to-trade/)**——免安装，点开就用。报价、装柜、规格、HS 编码、询盘检查、买家排序都在里面，还带一个轻量客户跟进（CRM）：今日待跟进、销售漏斗、跟进记录。客户数据只存在你自己浏览器的 localStorage 里，不上传。
+![AI 外贸工作台](docs/screenshots/workbench-home.png)
 
-**行业洞察：**[轮胎外贸判断记录](insights/README.md)——每期带日期，
-过期结论标注失效。最新一期 2026-12-19：量增价跌，门在关，钱被谁赚走。
+我在做卡车胎出口，日常活就是回询盘、报价、算装柜、查编码。这个仓库是我把这些重复活做成的工具。
+
+里面有什么：
+
+- **工作台（网页）**——EXW 到 CIF 报价、装柜、规格对照、HS 编码、询盘检查、买家排序，带轻量客户跟进（今日待跟进、销售漏斗），还有一张看各国客户分布的世界地图。
+- **命令行（Python，只用标准库）**——同样的活做成命令：`match`、`inquiry`、`quote`、`load`、`hs`、`pi`、`size`，外加一层按客户阶段排下一步的 Agent，护栏写死。
+- **行业洞察**——[轮胎外贸判断记录](insights/README.md)，每期带日期，过期结论标注失效。最新一期 **2026-12-19 第一期**：量增价跌、门在关、钱被谁赚走，出海五阶与 AI 时代，系统战代替价格战。
 
 代码是 AI 写的，我负责定规则和验收——证书是硬门槛、保险按 110% 投保、金额现算不抄数，这些判断来自业务，不来自模型。评测数字的局限都写在下面。
+
+`data/` 里的示例数据都是编的，公司名是虚构的，所有地址都以 `.example` 结尾。截图用的也是虚构数据。
 
 需要 Python 3.10+，只用标准库，不联网。克隆下来就能跑。
 
@@ -21,8 +33,6 @@
 
     pip install .
     tradekit --help
-
-`data/` 里的示例数据都是编的，公司名是虚构的，所有地址都以 `.example` 结尾。
 
 ## match：按你的公司给买家排序
 

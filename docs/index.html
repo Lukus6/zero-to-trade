@@ -3822,7 +3822,7 @@ function runCommand(raw){
     if(/工具箱|功能|更多/.test(q))return answerHtml("低频功能都在工具箱，带分组和搜索。",[
       {label:"打开工具箱",meta:"页面",run:()=>show("more")}]);
     if(/洞察|行业|双反|反倾销|关税/.test(q)){
-      return answerHtml("最新一期行业洞察 <b>2026-12-19</b>：量增价跌、卡客车胎比乘用车胎抗跌；欧美门在关，增量在非洲、中东、南美；钱的大头被工厂和平台赚走。洞察有时效性，每期都带日期，过期会标注失效。",[
+      return answerHtml("最新一期行业洞察 <b>2026-12-19 第一期</b>：量增价跌、欧美门在关、钱被谁赚走；出海五阶与 AI 时代，系统战代替价格战。洞察有时效性，每期都带日期，过期会标注失效。",[
         {label:"读最新一期（2026-12-19）",meta:"轮胎外贸第一期",run:()=>window.open("https://github.com/Lukus6/zero-to-trade/blob/main/insights/2026-12-19-%E8%BD%AE%E8%83%8E%E5%A4%96%E8%B4%B8%E7%AC%AC%E4%B8%80%E6%9C%9F.md","_blank","noopener")},
         {label:"全部洞察期目",meta:"带日期索引",run:()=>window.open("https://github.com/Lukus6/zero-to-trade/tree/main/insights","_blank","noopener")}]);
     }
@@ -3856,7 +3856,7 @@ const insightCard=document.createElement("div");insightCard.className="card";ins
 insightCard.innerHTML=`
   <h2>行业洞察<span class="sub">最新一期 <b>2026-12-19</b> · 洞察有时效性，每期带日期，过期标注失效</span></h2>
   <p style="margin:6px 0"><b>轮胎外贸第一期：量增价跌，门在关，钱被谁赚走</b></p>
-  <p class="note" style="margin:6px 0">卡客车胎比乘用车胎抗跌；欧美被双反逐个关门，增量在非洲、中东、南美；钱的大头被工厂和平台赚走，只赚信息差的贸易商已经死了。数字带出处年份，未核的标未核。</p>
+  <p class="note" style="margin:6px 0">量增价跌、欧美门在关、钱被工厂和平台赚走；出海五阶与 AI 时代——信息差归零，信任越来越值钱，系统战代替价格战。数字带出处年份，作者判断标明，未核的标未核。</p>
   <div class="row" style="margin-top:10px">
     <a class="btn sm" href="${INSIGHT_LATEST}" target="_blank" rel="noopener">读最新一期 · 2026-12-19</a>
     <a class="btn ghost sm" href="${INSIGHT_INDEX}" target="_blank" rel="noopener">全部期目</a>

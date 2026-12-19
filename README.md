@@ -1,29 +1,33 @@
 # zero-to-trade
 
+**Trade tools for people who actually export: quote, load, check, follow up — in the browser or on the command line.**
+
 [![CI](https://github.com/Lukus6/zero-to-trade/actions/workflows/ci.yml/badge.svg)](https://github.com/Lukus6/zero-to-trade/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 [English](README.md) | [简体中文](README_zh.md) | [Español](README_es.md) | [Português](README_pt.md) | [Français](README_fr.md) | [العربية](README_ar.md) | [Русский](README_ru.md) | [Deutsch](README_de.md) | [日本語](README_ja.md) | [한국어](README_ko.md) | [Türkçe](README_tr.md) | [Bahasa Indonesia](README_id.md)
 
+**[Open the AI Trade Workbench](https://lukus6.github.io/zero-to-trade/)** — no install, works on your phone, add it to your home screen. Customer data stays in your own browser's localStorage, nothing is uploaded.
+
+![AI Trade Workbench](docs/screenshots/workbench-home.png)
+
 I export truck tyres. The daily work is answering inquiries, quoting,
 working out how many tyres fit in a container, checking HS codes. This
-repo is those repetitive jobs turned into tools: rank a
-buyer list, read an inquiry for what is missing, quote EXW to CIF, count
-tyres per container, look up the HS code, issue the proforma invoice.
+repo is those repetitive jobs turned into tools.
 
-**Use it on your phone: [AI Trade Workbench](https://lukus6.github.io/zero-to-trade/)** —
-no install, just open the link. Quoting, container loading, tyre sizes,
-HS codes, inquiry checking and buyer ranking, plus a lightweight customer
-follow-up (CRM): today's follow-ups, a sales funnel, follow-up notes.
-Customer data stays in your own browser's localStorage, nothing is uploaded.
+What is inside:
 
-**Industry insights:** [dated notes on the tyre export trade](insights/README.md) —
-every issue carries its date, expired calls are marked as superseded.
-Latest: 2026-12-19, volume up price down, doors closing, who takes the money.
+- **Workbench (web)** — quoting EXW to CIF, container loading, tyre sizes, HS codes, inquiry checking, buyer ranking, a lightweight CRM with today's follow-ups and a sales funnel, and a world map of where your customers are.
+- **CLI (Python, stdlib only)** — the same jobs as commands: `match`, `inquiry`, `quote`, `load`, `hs`, `pi`, `size`, plus an agent layer that plans next steps per customer stage behind hard guardrails.
+- **Industry insights** — [dated notes on the tyre export trade](insights/README.md). Every issue carries its date; expired calls are marked as superseded. Latest: **2026-12-19, issue 1** — volume up price down, doors closing, who takes the money, the five stages of going global, and the AI era: system war replaces price war.
 
 The code was written by AI. The rules and the checking are mine:
 certificates as a hard gate, insurance at 110% of value, totals computed
 instead of copied. Those calls come from the business, not the model.
 The limits of the eval numbers are written out below.
+
+All sample data in `data/` is made up. Company names are fictional and
+every address ends in `.example`. Screenshots use the same fictional data.
 
 Python 3.10+, standard library only, no network. Clone it and run.
 
@@ -35,9 +39,6 @@ Or install it, which puts a `tradekit` command on your path:
 
     pip install .
     tradekit --help
-
-All sample data in `data/` is made up. Company names are fictional and
-every address ends in `.example`.
 
 ## match: rank buyers for your company
 
