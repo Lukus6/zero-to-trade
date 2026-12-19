@@ -3,7 +3,7 @@ import argparse
 import json
 import sys
 
-from . import __version__, agent, buyers, hs, inquiry, load, mcp, pi, query, quote, sizes
+from . import __version__, agent, buyers, hs, inquiry, load, mcp, pi, query, quote, signals, sizes
 
 
 def _json(path):
@@ -239,6 +239,26 @@ def cmd_agent(a):
         print(f"  model calls: {r['calls']}, est. tokens: {r['est_tokens']}")
 
 
+def cmd_signal(a):
+    data = _json(a.file)
+    seller, rows_in = data["seller"], data["buyers"]
+    rows = signals.rank(rows_in, seller, top=a.top)
+    if a.json:
+        print(json.dumps(rows, indent=2, ensure_ascii=False))
+        return
+    for i, r in enumerate(rows, 1):
+        print(f"{i:>2}. {r['score']:>3}  {r['name']} ({r['country']}) via {r['channel']}")
+        print("      " + "; ".join(r["reasons"]))
+    gone = [signals.score_buyer(b, seller) for b in rows_in]
+    gone = [g for g in gone if g["score"] is None]
+    if gone:
+        print("\nfiltered out: " + ", ".join(
+            f"{g['name']} ({g['excluded']})" for g in gone))
+    if rows and a.draft:
+        print("\nfirst-touch draft for #1 (edit before sending):")
+        print(signals.first_touch(rows[0], seller))
+
+
 def build_parser():
     p = argparse.ArgumentParser(prog="tradekit")
     p.add_argument("--version", action="version",
@@ -340,6 +360,15 @@ def build_parser():
                         "environment); without it, rules only, offline")
     g.add_argument("--json", action="store_true")
     g.set_defaults(fn=cmd_agent)
+
+    sg = sub.add_parser("signal", help="rank buyers by buying signal: "
+                        "recent event + named decision maker")
+    sg.add_argument("file", help="JSON {seller: {...}, buyers: [...]}")
+    sg.add_argument("--top", type=int, default=10)
+    sg.add_argument("--draft", action="store_true",
+                    help="also draft a first-touch message for #1")
+    sg.add_argument("--json", action="store_true")
+    sg.set_defaults(fn=cmd_signal)
 
     return p
 

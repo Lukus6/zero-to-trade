@@ -1,24 +1,32 @@
 # zero-to-trade
 
-**Trade tools for people who actually export: quote, load, check, follow up — in the browser or on the command line.**
+**Find buyers by buying signal, not platform traffic: the right event + the right person, and your data never leaves your machine.**
 
 [![CI](https://github.com/Lukus6/zero-to-trade/actions/workflows/ci.yml/badge.svg)](https://github.com/Lukus6/zero-to-trade/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 [English](README.md) | [简体中文](README_zh.md) | [Español](README_es.md) | [Português](README_pt.md) | [Français](README_fr.md) | [العربية](README_ar.md) | [Русский](README_ru.md) | [Deutsch](README_de.md) | [日本語](README_ja.md) | [한국어](README_ko.md) | [Türkçe](README_tr.md) | [Bahasa Indonesia](README_id.md)
 
-**[Open the AI Trade Workbench](https://lukus6.github.io/zero-to-trade/)** — no install, works on your phone, add it to your home screen. Customer data stays in your own browser's localStorage, nothing is uploaded.
+**[Open the Signal Toolbox](https://lukus6.github.io/zero-to-trade/signal.html)** — find buyers by signal, grade them A/B/C/D, draft the first touch, check duty risk and counter-offer profit. No install, works on your phone, nothing is uploaded.
 
-![AI Trade Workbench](docs/screenshots/workbench-home.png)
+**[Open the AI Trade Workbench](https://lukus6.github.io/zero-to-trade/)** — quoting, loading, inquiry checks and follow-ups. Customer data stays in your own browser's localStorage.
 
-I export truck tyres. The daily work is answering inquiries, quoting,
-working out how many tyres fit in a container, checking HS codes. This
-repo is those repetitive jobs turned into tools.
+![Signal Toolbox](docs/screenshots/signal-mobile.png)
+
+Platforms sell traffic: you wait for inquiries or pay to be seen, and
+your customer data lives on their servers. This repo works the other
+way. A buyer who just opened a branch, expanded a warehouse or hired
+a purchasing manager is inside a buying window — find that event,
+name the decision maker, and touch them before the platform auction
+starts. Then quote, load and follow up with the same local tools.
+
+I export truck tyres. This is that daily work turned into tools.
 
 What is inside:
 
+- **Signal toolbox (web)** — signal-ranked buyer cards (event + date + evidence, decision maker, score, first-touch channel), one tap into an A/B/C/D due-diligence card, a first-touch draft that references the event and never quotes a price, plus a duty-risk radar and a counter-offer profit guard.
 - **Workbench (web)** — quoting EXW to CIF, container loading, tyre sizes, HS codes, inquiry checking, buyer ranking, a lightweight CRM with today's follow-ups and a sales funnel, and a world map of where your customers are.
-- **CLI (Python, stdlib only)** — the same jobs as commands: `match`, `inquiry`, `quote`, `load`, `hs`, `pi`, `size`, plus an agent layer that plans next steps per customer stage behind hard guardrails.
+- **CLI (Python, stdlib only)** — the same jobs as commands: `signal`, `match`, `inquiry`, `quote`, `load`, `hs`, `pi`, `size`, plus an agent layer that plans next steps per customer stage behind hard guardrails.
 - **Industry insights** — [dated notes on the tyre export trade](insights/README.md). Every issue carries its date; expired calls are marked as superseded. Latest: **2026-12-19, issue 1** — volume up price down, doors closing, who takes the money, the five stages of going global, and the AI era: system war replaces price war.
 
 The code was written by AI. The rules and the checking are mine:
@@ -39,6 +47,31 @@ Or install it, which puts a `tradekit` command on your path:
 
     pip install .
     tradekit --help
+
+## signal: find buyers by buying signal
+
+Rank buyers by two things at once: a recent event that opens a buying
+window (new branch, warehouse expansion, purchasing hire, agency
+change, fleet growth — last 90 days, with evidence and date) and a
+named, verified decision maker. Scoring is deterministic rules, so
+every point can be explained. Certificates stay a hard gate.
+
+    $ python -m tradekit signal data/signals.example.json --draft
+     1.  97  Sahel Truck Parts Ltd (Nigeria) via WhatsApp
+          new branch 17d ago (+27); decision maker named: Purchasing
+          Manager (+25); identity verified (+10); category fit (+20);
+          target market (+15)
+    ...
+    filtered out: Desert Route Trading (needs SASO)
+
+    first-touch draft for #1 (edit before sending):
+    Hi Adaeze, saw you opened a new branch -- congratulations. ...
+
+The draft references the event, confirms category fit and asks for
+WhatsApp. It never quotes a price: a price with no spec just gets
+shopped around. The web version chains the whole flow — buyer card,
+due-diligence grade, draft — at
+[lukus6.github.io/zero-to-trade/signal.html](https://lukus6.github.io/zero-to-trade/signal.html).
 
 ## match: rank buyers for your company
 

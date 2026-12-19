@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>信号找客工具箱 · zero-to-trade</title>
+<meta name="description" content="不靠平台流量，按采购信号找客户：对的事件+对的人。找客人、背调客人、关税雷达、报价防亏，数据只在本地。">
+<style>
+:root{--bg:#f4f6f9;--card:#fff;--ink:#101828;--muted:#667085;--line:#e4e9f0;--brand:#0b5fff;--brand2:#00a3a3;--warn:#b54708;--bad:#b42318;--ok:#067647;--radius:16px;--shadow:0 1px 2px rgba(16,24,40,.05),0 8px 24px -12px rgba(16,24,40,.18)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",Segoe UI,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.55}
+header{background:linear-gradient(135deg,#0b1220,#123a6d 60%,#007a7a);color:#fff;padding:calc(18px + env(safe-area-inset-top)) 16px 18px}
+header .wrap{max-width:1060px;margin:0 auto}
+header h1{font-size:24px;margin:0 0 6px;line-height:1.25}
+header p{margin:0;opacity:.88;font-size:14px;max-width:720px}
+header .chain{margin-top:12px;display:flex;gap:6px;flex-wrap:wrap;font-size:13px}
+header .chain span{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);padding:4px 11px;border-radius:999px}
+main{max-width:1060px;margin:0 auto;padding:16px 14px 60px}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+@media(max-width:640px){.tabs{grid-template-columns:repeat(2,1fr)}}
+.tabs button{appearance:none;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:12px 8px;font:inherit;font-weight:700;cursor:pointer;box-shadow:var(--shadow)}
+.tabs button small{display:block;font-weight:400;color:var(--muted);font-size:12px;margin-top:2px}
+.tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.tabs button.on small{color:#c7d2e0}
+.view{display:none}.view.on{display:block;animation:rise .3s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;margin-bottom:12px}
+h2{font-size:17px;margin:0 0 4px} .sub{color:var(--muted);font-size:13px;margin:0 0 12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+select,input,textarea{font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fbfcfe;color:var(--ink)}
+label{font-size:12.5px;color:var(--muted);display:block}
+label select,label input{width:100%;margin-top:4px}
+.grid{display:grid;gap:12px}.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}
+@media(max-width:640px){.g2,.g3{grid-template-columns:1fr 1fr}}
+.btn{appearance:none;border:0;background:var(--brand);color:#fff;font:inherit;font-weight:600;padding:10px 18px;border-radius:12px;cursor:pointer}
+.btn:active{transform:scale(.97)} .btn.ghost{background:#eef4ff;color:#175cd3} .btn.sm{padding:7px 13px;font-size:13.5px}
+.buyer{border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px;cursor:pointer;transition:border-color .15s,transform .15s;background:#fff}
+.buyer:hover{border-color:#bcd2ff;transform:translateY(-1px)}
+.buyer .top{display:flex;gap:10px;align-items:flex-start}
+.score{flex:none;width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font-weight:800;font-size:19px;color:#fff;background:linear-gradient(135deg,var(--brand),var(--brand2))}
+.score.mid{background:linear-gradient(135deg,#b54708,#dc6803)} .score.low{background:#98a2b3}
+.buyer b{font-size:16px} .meta{color:var(--muted);font-size:13px}
+.pill{display:inline-block;padding:1px 9px;border-radius:999px;font-size:12px;background:#eef4ff;color:#175cd3;margin:2px 4px 2px 0}
+.pill.ev{background:#ecfdf3;color:var(--ok)} .pill.warn{background:#fff4e5;color:var(--warn)} .pill.bad{background:#fef0ee;color:var(--bad)} .pill.grey{background:#f2f4f7;color:var(--muted)}
+.evidence{margin-top:8px;font-size:13.5px;background:#f8fafc;border:1px dashed var(--line);border-radius:10px;padding:8px 11px}
+.grade{font-size:34px;font-weight:800;line-height:1}
+.kv{display:grid;grid-template-columns:96px 1fr;gap:7px 12px;font-size:14px;margin-top:10px}
+.kv dt{color:var(--muted)} .kv dd{margin:0}
+textarea{width:100%;min-height:110px;resize:vertical;margin-top:8px}
+.verdict{font-size:17px;font-weight:700;margin:0 0 6px}
+table{width:100%;border-collapse:collapse;font-size:14px} td,th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left} td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.note{color:var(--muted);font-size:12.5px;margin-top:10px}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(16px);background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-size:13.5px;opacity:0;pointer-events:none;transition:.3s;z-index:30}
+.toast.on{opacity:1;transform:translateX(-50%)}
+a{color:var(--brand);text-decoration:none}
+footer{color:var(--muted);font-size:12.5px;text-align:center;padding:10px 16px 30px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>不靠平台流量，按采购信号找客户</h1>
+  <p>平台卖的是流量，等询盘、买曝光。这里反过来：谁刚开了新店、扩了仓、招了采购，谁就在采购窗口里——对的事件 + 对的人，数据只在你本地，不进任何平台。</p>
+  <div class="chain"><span>① 找客人</span><span>② 背调客人</span><span>③ 生成首触</span><span>④ 报价防亏</span></div>
+</div></header>
+<main>
+  <nav class="tabs" id="tabs">
+    <button data-v="find" class="on">🎯 找客人<small>信号排序客户卡</small></button>
+    <button data-v="check">🔎 背调客人<small>A/B/C/D 分级卡</small></button>
+    <button data-v="radar">🛡️ 关税雷达<small>反倾销先看再报</small></button>
+    <button data-v="guard">🧮 报价防亏<small>还价先算利润</small></button>
+  </nav>
+
+  <!-- 找客人 -->
+  <section class="view on" id="view-find">
+    <div class="card">
+      <h2>今天先打谁？</h2>
+      <p class="sub">近 90 天有采购事件、决策人验明身份的排最前。点任意一张卡，直接进背调。下面是脱敏虚构样例，方法论和真业务一致。</p>
+      <div class="row">
+        <label style="flex:1;min-width:130px">市场<select id="fMarket"><option value="">全部市场</option></select></label>
+        <label style="flex:1;min-width:130px">品类<select id="fCat"><option value="">全部品类</option><option>TBR 卡车胎</option><option>PCR 乘用车胎</option></select></label>
+        <label style="flex:1;min-width:130px">最低信号分<select id="fScore"><option value="0">不限</option><option value="80">80+ 只打强信号</option><option value="60">60+</option></select></label>
+      </div>
+    </div>
+    <div id="buyerList"></div>
+    <p class="note">评分是写死的规则，不是模型猜：事件类型与新旧、决策人是否具名验明、品类与市场匹配，证书不齐直接排除。每一分都能说清来历。命令行同款：<code>python -m tradekit signal data/signals.example.json --draft</code></p>
+  </section>
+
+  <!-- 背调 -->
+  <section class="view" id="view-check">
+    <div class="card">
+      <h2>背调一张卡，决定打不打</h2>
+      <p class="sub">实体、事件、决策人、证书、风险、建议动作，一卡看完。A 级当天首触，D 级直接放弃不浪费时间。</p>
+      <label>选一家样例公司<select id="checkSel"></select></label>
+    </div>
+    <div class="card" id="checkCard"></div>
+    <div class="card">
+      <h2>首触话术草稿</h2>
+      <p class="sub">引用事件证明做过功课，只确认品类、要 WhatsApp，第一条绝不报价——没规格的价只会被拿去比价。</p>
+      <textarea id="draft" readonly></textarea>
+      <div class="row" style="margin-top:10px">
+        <button class="btn" id="copyDraft">复制话术</button>
+        <button class="btn ghost" id="regenDraft">换个说法</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 关税雷达 -->
+  <section class="view" id="view-radar">
+    <div class="card">
+      <h2>报价前先看这条航线有没有雷</h2>
+      <p class="sub">选目的国，看轮胎品类的贸易救济风险等级，再把税率填进到岸成本算一遍。预置为演示口径，正式报价以目的国海关与官方公告为准。</p>
+      <div class="grid g2">
+        <label>目的市场<select id="rMarket"></select></label>
+        <label>品类<select id="rCat"><option>TBR 卡车胎</option><option>PCR 乘用车胎</option></select></label>
+        <label>CIF 单价（美元）<input id="rCif" type="number" value="139" min="0" step="0.01"></label>
+        <label>综合税率 %（可改）<input id="rDuty" type="number" value="10" min="0" step="0.1"></label>
+      </div>
+      <div id="radarOut" style="margin-top:14px"></div>
+    </div>
+  </section>
+
+  <!-- 报价防亏 -->
+  <section class="view" id="view-guard">
+    <div class="card">
+      <h2>客户还价，先算还剩多少</h2>
+      <p class="sub">填成本和客户还的 CIF 价，立刻出每条利润、利润率和保本价。低于保本价就别接，接了是给船公司打工。</p>
+      <div class="grid g3">
+        <label>出厂成本/条 $<input id="gCost" type="number" value="104" step="0.01"></label>
+        <label>数量（条）<input id="gQty" type="number" value="240" step="1"></label>
+        <label>客户还价 CIF $<input id="gOffer" type="number" value="135" step="0.01"></label>
+        <label>内陆+港杂/柜 $<input id="gInland" type="number" value="770" step="1"></label>
+        <label>海运费/柜 $<input id="gFreight" type="number" value="4200" step="1"></label>
+        <label>保险费率 %<input id="gIns" type="number" value="0.3" step="0.05"></label>
+      </div>
+      <div id="guardOut" style="margin-top:14px"></div>
+    </div>
+    <p class="note">更多工具在<a href="./">工作台</a>：装柜、HS 编码、询盘检查、客户跟进、世界地图。</p>
+  </section>
+</main>
+<footer>zero-to-trade · 样例公司与联系人全部虚构（.example 域名）· 你的真实数据只存本地浏览器，不上传</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+const TODAY = new Date("2026-12-19T00:00:00");
+const BUYERS = [
+ {name:"Sahel Truck Parts Ltd",country:"尼日利亚",cat:"TBR 卡车胎",score:97,channel:"WhatsApp",
+  event:{type:"新开分店",date:"2026-12-02",evidence:"公司主页发布第二家分店开业照片，仓库面积翻倍"},
+  person:{name:"Adaeze O.",role:"采购经理",verified:true},certs:"需要 SONCAP，你有 ✓",
+  grade:"A",entity:"注册 9 年，2 家分店，主页持续更新",risk:"当地清关慢，首单建议 30% 定金",
+  action:"当天首触，引用新店事件，先要 WhatsApp 再发规格表"},
+ {name:"Andes Cargo Tyres",country:"哥伦比亚",cat:"TBR 卡车胎",score:95,channel:"邮件",
+  event:{type:"招采购负责人",date:"2026-11-28",evidence:"发布进口经理招聘，写明负责轮胎品类供应商开发"},
+  person:{name:"Lucia M.",role:"进口经理",verified:true},certs:"无强制证书门槛 ✓",
+  grade:"A",entity:"商用车配件进口商，展会名录可查",risk:"西语沟通，话术备西语版",
+  action:"当天首触，提招聘信号，附一页公司介绍"},
+ {name:"Rift Valley Fleet Supply",country:"肯尼亚",cat:"TBR 卡车胎",score:92,channel:"LinkedIn",
+  event:{type:"车队扩张",date:"2026-11-20",evidence:"发布 40 台新卡车加入车队的照片"},
+  person:{name:"Brian K.",role:"董事",verified:true},certs:"无强制证书门槛 ✓",
+  grade:"A",entity:"车队+配件双业务，自用加外销",risk:"自用为主，外采量需先确认",
+  action:"首触先问自用还是外销，别一上来报价"},
+ {name:"Gold Coast Tyre Depot",country:"加纳",cat:"TBR 卡车胎",score:88,channel:"WhatsApp",
+  event:{type:"扩仓",date:"2026-12-10",evidence:"宣布新仓库启用，面积是旧仓 3 倍"},
+  person:{name:"Kwame A.",role:"老板",verified:false},certs:"无强制证书门槛 ✓",
+  grade:"B",entity:"本地批发商，主页有门店实拍",risk:"决策人身份未完全验明，先确认再深聊",
+  action:"首触确认身份，扩仓意味着要备货，节奏要快"},
+ {name:"Atlas Maghreb Pneus",country:"摩洛哥",cat:"PCR 乘用车胎",score:71,channel:"邮件",
+  event:{type:"代理变动",date:"2026-11-05",evidence:"原代理品牌从其官网品牌墙消失"},
+  person:{name:"Yasmine B.",role:"采购主管",verified:true},certs:"需要本地认证，你暂无 ⚠",
+  grade:"B",entity:"区域分销商，品牌墙更新频繁",risk:"证书没齐之前报了价也进不去",
+  action:"先谈认证路径，证书齐了再报价"},
+ {name:"Desert Route Trading",country:"沙特",cat:"TBR 卡车胎",score:0,channel:"邮件",excluded:"需要 SASO，你没有",
+  event:{type:"新开分店",date:"2026-12-05",evidence:"新分店开业公告"},
+  person:{name:"Omar S.",role:"总经理",verified:true},certs:"需要 SASO，你没有 ✗",
+  grade:"D",entity:"实体真实，信号也强",risk:"证书硬门槛，价格再低也进不去",
+  action:"放弃。证书齐了再回来，别浪费首触名额"},
+ {name:"Old Town Motors",country:"尼日利亚",cat:"PCR 乘用车胎",score:15,channel:"邮件",
+  event:{type:"获奖",date:"2026-08-01",evidence:"本地商业奖项，四个月前"},
+  person:{name:"",role:"未找到决策人",verified:false},certs:"未知",
+  grade:"C",entity:"只有静态名录信息，无近期动态",risk:"无事件、无决策人，首触等于群发",
+  action:"放回池子，等新事件出现再打"}
+];
+const $=id=>document.getElementById(id);
+function toast(t){const el=$("toast");el.textContent=t;el.classList.add("on");setTimeout(()=>el.classList.remove("on"),1800)}
+function daysAgo(d){return Math.round((TODAY-new Date(d+"T00:00:00"))/864e5)}
+function scoreClass(s){return s>=80?"":s>=55?"mid":"low"}
+
+/* tabs */
+$("tabs").addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b)return;
+  document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x===b));
+  document.querySelectorAll(".view").forEach(v=>v.classList.toggle("on",v.id==="view-"+b.dataset.v));
+  window.scrollTo({top:0,behavior:"smooth"});
+});
+function goCheck(i){
+  $("checkSel").value=i; renderCheck();
+  document.querySelector('#tabs button[data-v="check"]').click();
+}
+
+/* 找客人 */
+const markets=[...new Set(BUYERS.map(b=>b.country))];
+markets.forEach(m=>$("fMarket").insertAdjacentHTML("beforeend",`<option>${m}</option>`));
+function renderBuyers(){
+  const m=$("fMarket").value,c=$("fCat").value,s=+$("fScore").value;
+  const rows=BUYERS.map((b,i)=>({...b,i}))
+    .filter(b=>(!m||b.country===m)&&(!c||b.cat===c)&&(b.excluded?s===0:b.score>=s))
+    .sort((a,b)=>b.score-a.score);
+  $("buyerList").innerHTML=rows.length?rows.map(b=>`
+   <article class="buyer" onclick="goCheck(${b.i})" role="button" tabindex="0">
+    <div class="top">
+      <div class="score ${scoreClass(b.score)}">${b.excluded?"✗":b.score}</div>
+      <div style="flex:1;min-width:0">
+        <b>${b.name}</b> <span class="meta">${b.country} · ${b.cat}</span><br>
+        <span class="pill ev">⚡ ${b.event.type} · ${b.event.date}（${daysAgo(b.event.date)} 天前）</span>
+        ${b.excluded?`<span class="pill bad">排除：${b.excluded}</span>`:`<span class="pill">首触走 ${b.channel}</span>`}
+        <div class="meta" style="margin-top:4px">决策人：${b.person.name?b.person.name+" · "+b.person.role+(b.person.verified?" · 身份已验 ✓":" · 待验"):"未找到"}　|　${b.certs}</div>
+        <div class="evidence">证据：${b.event.evidence}</div>
+      </div>
+    </div>
+   </article>`).join("")
+  :`<div class="card">这个筛选下没有客户。放宽最低信号分，或换个市场。</div>`;
+}
+["fMarket","fCat","fScore"].forEach(id=>$(id).addEventListener("change",renderBuyers));
+renderBuyers();
+
+/* 背调 + 话术 */
+BUYERS.forEach((b,i)=>$("checkSel").insertAdjacentHTML("beforeend",
+  `<option value="${i}">${b.grade} 级 · ${b.name}（${b.country}）</option>`));
+let draftVariant=0;
+function draftText(b){
+  const first=b.person.name?b.person.name.split(" ")[0]:"there";
+  const hook={"新开分店":"saw you opened a new branch","扩仓":"saw you expanded your warehouse",
+    "招采购负责人":"saw your team is growing its purchasing side","车队扩张":"saw your fleet is growing",
+    "代理变动":"saw your brand lineup is changing"}[b.event.type]||"came across your company";
+  const product=b.cat.startsWith("TBR")?"truck tyres (TBR)":"passenger car tyres (PCR)";
+  if(draftVariant%2===1)
+    return `Hi ${first}, congratulations -- ${hook}. We supply ${product} container by container to distributors in ${b.country}. Worth a quick spec sheet and first-container quote on WhatsApp?`;
+  return `Hi ${first}, ${hook} -- congratulations. We supply ${product} to distributors in ${b.country} and work container by container. Is that a category your team buys direct? If yes, happy to share specs and a first-container quote on WhatsApp.`;
+}
+function renderCheck(){
+  const b=BUYERS[+$("checkSel").value];
+  const gColor={A:"var(--ok)",B:"#175cd3",C:"var(--warn)",D:"var(--bad)"}[b.grade];
+  $("checkCard").innerHTML=`
+   <div class="row" style="align-items:flex-start">
+     <div class="grade" style="color:${gColor}">${b.grade}</div>
+     <div style="flex:1;min-width:200px"><b style="font-size:17px">${b.name}</b>
+       <div class="meta">${b.country} · ${b.cat} · 信号分 ${b.excluded?"排除":b.score}</div></div>
+     <span class="pill ${b.grade==="A"?"ev":b.grade==="D"?"bad":"warn"}">${b.grade==="A"?"当天首触":b.grade==="B"?"本周首触":b.grade==="C"?"等信号":"放弃"}</span>
+   </div>
+   <dl class="kv">
+     <dt>实体核验</dt><dd>${b.entity}</dd>
+     <dt>采购事件</dt><dd>${b.event.type} · ${b.event.date}（${daysAgo(b.event.date)} 天前）<br><span class="meta">${b.event.evidence}</span></dd>
+     <dt>决策人</dt><dd>${b.person.name?b.person.name+" · "+b.person.role+(b.person.verified?" · 身份已验 ✓":" · 身份待验 ⚠"):"未找到，先别首触"}</dd>
+     <dt>证书匹配</dt><dd>${b.certs}</dd>
+     <dt>风险点</dt><dd>${b.risk}</dd>
+     <dt>建议动作</dt><dd><b>${b.action}</b>（首触渠道：${b.channel}）</dd>
+   </dl>`;
+  $("draft").value=b.grade==="D"?"这家是 D 级：证书硬门槛没过，不生成话术。把首触名额留给 A/B 级。":draftText(b);
+}
+$("checkSel").addEventListener("change",renderCheck);
+$("regenDraft").addEventListener("click",()=>{draftVariant++;renderCheck()});
+$("copyDraft").addEventListener("click",async()=>{
+  try{await navigator.clipboard.writeText($("draft").value);toast("话术已复制，改完再发")}
+  catch(e){$("draft").select();document.execCommand("copy");toast("话术已复制")}
+});
+renderCheck();
+
+/* 关税雷达（演示口径） */
+const RADAR={
+ "尼日利亚":{level:"中",note:"SONCAP 认证是硬门槛；关税与清关成本波动大，报价预留清关缓冲。",duty:20},
+ "肯尼亚":{level:"低",note:"东非共同体关税框架，重点核进口标准与清关代理资质。",duty:25},
+ "加纳":{level:"中",note:"港口费用占比高，CIF 报价要把目的港费用讲清谁承担。",duty:20},
+ "沙特":{level:"高",note:"SASO/SABER 认证先行，没证书货到港也清不了。",duty:5},
+ "哥伦比亚":{level:"中",note:"关注本地产业保护动态与进口许可要求。",duty:15},
+ "欧盟":{level:"高",note:"中国轮胎长期面临反倾销/反补贴措施，先核现行税率再报价，别用旧价。",duty:35},
+ "美国":{level:"高",note:"反倾销+反补贴+301 关税叠加，税率按企业分别裁定，必须逐单核。",duty:45},
+ "巴西":{level:"高",note:"INMETRO 认证加反倾销措施，认证周期长，提前半年布局。",duty:30}
+};
+Object.keys(RADAR).forEach(m=>$("rMarket").insertAdjacentHTML("beforeend",`<option>${m}</option>`));
+function renderRadar(){
+  const m=$("rMarket").value,r=RADAR[m],cif=+$("rCif").value||0,duty=+$("rDuty").value||0;
+  const landed=cif*(1+duty/100);
+  const color=r.level==="高"?"var(--bad)":r.level==="中"?"var(--warn)":"var(--ok)";
+  $("radarOut").innerHTML=`
+   <p class="verdict">${m} · ${$("rCat").value}：风险 <span style="color:${color}">${r.level}</span></p>
+   <p style="margin:0 0 10px">${r.note}</p>
+   <table><tr><td>CIF 单价</td><td>$${cif.toFixed(2)}</td></tr>
+   <tr><td>综合税率（演示口径，可改）</td><td>${duty}%</td></tr>
+   <tr><td><b>含税到岸成本/条</b></td><td><b>$${landed.toFixed(2)}</b></td></tr></table>
+   <p class="note">税率是演示预置，不是现行法定税率。正式报价前查目的国海关与反倾销公告原文。</p>`;
+}
+$("rMarket").addEventListener("change",()=>{$("rDuty").value=RADAR[$("rMarket").value].duty;renderRadar()});
+["rCat","rCif","rDuty"].forEach(id=>$(id).addEventListener("input",renderRadar));
+$("rDuty").value=RADAR[$("rMarket").value].duty; renderRadar();
+
+/* 报价防亏 */
+function renderGuard(){
+  const cost=+$("gCost").value||0,qty=Math.max(1,+$("gQty").value||1),
+        offer=+$("gOffer").value||0,inland=+$("gInland").value||0,
+        freight=+$("gFreight").value||0,ins=(+$("gIns").value||0)/100;
+  const logistics=(inland+freight)/qty;
+  const insurance=offer*1.1*ins/(1+1.1*ins);
+  const profit=offer-cost-logistics-insurance;
+  const margin=offer?profit/offer*100:0;
+  const breakeven=(cost+logistics)/(1-1.1*ins/(1+1.1*ins));
+  const ok=profit>0;
+  $("guardOut").innerHTML=`
+   <p class="verdict" style="color:${ok?"var(--ok)":"var(--bad)"}">${ok?"能接":"亏本，别接"}：每条 ${profit>=0?"赚":"亏"} $${Math.abs(profit).toFixed(2)}，利润率 ${margin.toFixed(1)}%</p>
+   <table>
+    <tr><td>客户还价 CIF</td><td>$${offer.toFixed(2)}</td></tr>
+    <tr><td>出厂成本</td><td>-$${cost.toFixed(2)}</td></tr>
+    <tr><td>物流摊销（内陆+港杂+海运）/条</td><td>-$${logistics.toFixed(2)}</td></tr>
+    <tr><td>保险（110% 投保）/条</td><td>-$${insurance.toFixed(2)}</td></tr>
+    <tr><td><b>整柜利润（${qty} 条）</b></td><td><b>$${(profit*qty).toFixed(0)}</b></td></tr>
+    <tr><td>保本 CIF 价</td><td>$${breakeven.toFixed(2)}</td></tr>
+   </table>
+   <p class="note">${ok?"还价高于保本价。可以接，但把账期和定金谈死再确认。":"还价低于保本价 $"+breakeven.toFixed(2)+"。要么涨价，要么换规格降成本，别硬接。"}</p>`;
+}
+["gCost","gQty","gOffer","gInland","gFreight","gIns"].forEach(id=>$(id).addEventListener("input",renderGuard));
+renderGuard();
+</script>
+</body>
+</html>
