@@ -3743,7 +3743,7 @@ if(gs){
   if(out){out.className="answer";out.id="globalOut";hero.appendChild(out);}
   if(gsCard)gsCard.remove();
 }
-const SUGGEST=["今天跟谁","哪些客户沉睡了","已报价未回的","算一单报价","看世界地图","新客户"];
+const SUGGEST=["今天跟谁","哪些客户沉睡了","已报价未回的","算一单报价","看世界地图","行业洞察"];
 $s("#heroChips").innerHTML=SUGGEST.map(s=>`<button type="button" data-cmd="${s}">${s}</button>`).join("");
 $$s("#heroChips button").forEach(b=>b.onclick=()=>runCommand(b.dataset.cmd));
 $s("#composerSend").onclick=()=>runCommand(gs?gs.value:"");
@@ -3821,6 +3821,11 @@ function runCommand(raw){
       {label:"打开客户页",meta:"列表 / 管道看板",run:()=>show("crm")},...custRows(s.act)]);
     if(/工具箱|功能|更多/.test(q))return answerHtml("低频功能都在工具箱，带分组和搜索。",[
       {label:"打开工具箱",meta:"页面",run:()=>show("more")}]);
+    if(/洞察|行业|双反|反倾销|关税/.test(q)){
+      return answerHtml("最新一期行业洞察 <b>2026-12-19</b>：量增价跌、卡客车胎比乘用车胎抗跌；欧美门在关，增量在非洲、中东、南美；钱的大头被工厂和平台赚走。洞察有时效性，每期都带日期，过期会标注失效。",[
+        {label:"读最新一期（2026-12-19）",meta:"轮胎外贸第一期",run:()=>window.open("https://github.com/Lukus6/zero-to-trade/blob/main/insights/2026-12-19-%E8%BD%AE%E8%83%8E%E5%A4%96%E8%B4%B8%E7%AC%AC%E4%B8%80%E6%9C%9F.md","_blank","noopener")},
+        {label:"全部洞察期目",meta:"带日期索引",run:()=>window.open("https://github.com/Lukus6/zero-to-trade/tree/main/insights","_blank","noopener")}]);
+    }
     /* 查客户/工具/功能 */
     const kw=q.replace(/^(查|找|搜|看看|打开)\s*/,"").toLowerCase();
     const cs=customers.filter(c=>[c.company,c.country,c.contact,c.note].join(" ").toLowerCase().includes(kw));
@@ -3844,6 +3849,26 @@ if(statsEl){
   const lbl=document.createElement("div");lbl.className="sec-label";lbl.textContent="今日数据";
   statsEl.before(lbl);statsEl.classList.add("home-rest");
   lbl.style.marginTop="36px";statsEl.style.marginTop="0";
+}
+/* ---------- 行业洞察入口（每期带日期，洞察有时效性） ---------- */
+const INSIGHT_LATEST="https://github.com/Lukus6/zero-to-trade/blob/main/insights/2026-12-19-%E8%BD%AE%E8%83%8E%E5%A4%96%E8%B4%B8%E7%AC%AC%E4%B8%80%E6%9C%9F.md", INSIGHT_INDEX="https://github.com/Lukus6/zero-to-trade/tree/main/insights";
+const insightCard=document.createElement("div");insightCard.className="card";insightCard.id="insightCard";
+insightCard.innerHTML=`
+  <h2>行业洞察<span class="sub">最新一期 <b>2026-12-19</b> · 洞察有时效性，每期带日期，过期标注失效</span></h2>
+  <p style="margin:6px 0"><b>轮胎外贸第一期：量增价跌，门在关，钱被谁赚走</b></p>
+  <p class="note" style="margin:6px 0">卡客车胎比乘用车胎抗跌；欧美被双反逐个关门，增量在非洲、中东、南美；钱的大头被工厂和平台赚走，只赚信息差的贸易商已经死了。数字带出处年份，未核的标未核。</p>
+  <div class="row" style="margin-top:10px">
+    <a class="btn sm" href="${INSIGHT_LATEST}" target="_blank" rel="noopener">读最新一期 · 2026-12-19</a>
+    <a class="btn ghost sm" href="${INSIGHT_INDEX}" target="_blank" rel="noopener">全部期目</a>
+  </div>`;
+const statsAnchor=$s(".sec-label")||$s("#stats");
+if(statsAnchor&&statsAnchor.parentNode)statsAnchor.parentNode.insertBefore(insightCard,statsAnchor);
+const sideFoot=$s(".side-foot");
+if(sideFoot){
+  const a=document.createElement("a");
+  a.href=INSIGHT_INDEX;a.target="_blank";a.rel="noopener";
+  a.innerHTML=`${icn("sparkles")}<span>行业洞察 · 2026-12-19</span>`;
+  sideFoot.insertBefore(a,sideFoot.firstChild);
 }
 processIcons(document);recolorMap();
 })();

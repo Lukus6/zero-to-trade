@@ -16,6 +16,10 @@ HS codes, inquiry checking and buyer ranking, plus a lightweight customer
 follow-up (CRM): today's follow-ups, a sales funnel, follow-up notes.
 Customer data stays in your own browser's localStorage, nothing is uploaded.
 
+**Industry insights:** [dated notes on the tyre export trade](insights/README.md) —
+every issue carries its date, expired calls are marked as superseded.
+Latest: 2026-12-19, volume up price down, doors closing, who takes the money.
+
 The code was written by AI. The rules and the checking are mine:
 certificates as a hard gate, insurance at 110% of value, totals computed
 instead of copied. Those calls come from the business, not the model.
