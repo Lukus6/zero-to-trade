@@ -72,3 +72,20 @@ model alone 16/16, model plus guardrails 16/16, guardrails blocked
 exam being easy when the rules are spelled out, not as proof the
 model never needs the guardrails. One earlier call the same day
 returned an empty reply and was rerun with a larger token limit.
+
+## Signal engine (offline, 2026-12-20)
+
+`python eval/signal_eval.py`. No labelled reply outcomes exist yet
+(zero real users), so there is no accuracy number here by design.
+On a seeded synthetic population of 2,000 fictional buyers: 516 are
+certificate-gated, 1,484 scored; invariants hold (deterministic,
+freshness decay monotone, gate cannot be outscored, scores in
+0-100). Ablation against the full engine's own top-20: removing the
+event keeps 5/20, removing the decision maker 4/20, unverified
+identity 8/20 -- the event and the person carry the ranking, as
+intended. Perturbing every event weight by +/-20% (30 seeded runs)
+keeps Spearman rho at 0.995 minimum, so the ranking does not hinge
+on the exact hand-picked weights. Throughput on the eval machine:
+about 122k buyers/sec, standard library only. The web and CLI
+engines agree on all 146 parity-grid cases
+(`tests/test_signal_parity.py`).

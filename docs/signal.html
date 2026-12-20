@@ -82,7 +82,7 @@ footer{color:var(--muted);font-size:12.5px;text-align:center;padding:10px 16px 3
       </div>
     </div>
     <div id="buyerList"></div>
-    <p class="note">评分是写死的规则，不是模型猜：事件类型与新旧、决策人是否具名验明、品类与市场匹配，证书不齐直接排除。每一分都能说清来历。命令行同款：<code>python -m tradekit signal data/signals.example.json --draft</code></p>
+    <p class="note">评分是写死的规则，不是模型猜：事件类型与新旧、决策人是否具名验明、品类与市场匹配，证书不齐直接排除。每一分都能说清来历，卡片上直接写了构成。网页和命令行是同一套引擎，有对拍测试锁死不许漂移：<code>python -m tradekit signal data/signals.example.json --draft</code></p>
   </section>
 
   <!-- 背调 -->
@@ -141,44 +141,100 @@ footer{color:var(--muted);font-size:12.5px;text-align:center;padding:10px 16px 3
 <div class="toast" id="toast"></div>
 
 <script>
+
+/* === signal-engine:start ===
+   Same scoring engine as tradekit/signals.py, ported line for line.
+   tests/test_signal_parity.py extracts this block, runs it under node,
+   and compares it against the Python engine on a generated grid, so
+   the web score and the CLI score cannot drift apart. */
+const EVENT_WEIGHT={new_branch:30,warehouse_expansion:30,purchasing_hire:28,
+ agency_change:26,fleet_expansion:26,new_tender:24,funding:18,award:6,press:4};
+const FRESH_DAYS=90;
+const DECISION_ROLES=["owner","director","purchasing","procurement","import",
+ "general manager","founder"];
+function pyRound(x){ /* Python round(): half to even, not half up */
+  const f=Math.floor(x),d=x-f;
+  if(d>0.5)return f+1; if(d<0.5)return f;
+  return f%2===0?f:f+1;
+}
+function scoreSignal(inp){
+  const held=new Set((inp.certsHeld||[]).map(c=>String(c).toUpperCase()));
+  const missing=[...new Set((inp.certsNeeded||[]).map(c=>String(c).toUpperCase()))]
+    .filter(c=>!held.has(c)).sort();
+  if(missing.length)return{score:null,excluded:"needs "+missing.join(", "),parts:{}};
+  const parts={event:0,person:0,verified:0,category:0,market:0};
+  const w=EVENT_WEIGHT[inp.eventType]||0, age=inp.ageDays;
+  if(w&&age!==null&&age!==undefined&&age>=0&&age<=FRESH_DAYS)
+    parts.event=pyRound(w*(1-age/(FRESH_DAYS*2)));
+  const role=(inp.role||"").toLowerCase();
+  if(inp.personName&&DECISION_ROLES.some(r=>role.includes(r))){
+    parts.person=25; if(inp.verified)parts.verified=10;
+  }else if(inp.personName){parts.person=8;}
+  if(inp.categoryFit)parts.category=20;
+  if(inp.marketFit)parts.market=15;
+  const total=Object.values(parts).reduce((a,b)=>a+b,0);
+  return{score:Math.min(total,100),excluded:null,parts};
+}
+/* === signal-engine:end === */
 /* 样例事件日期按打开当天往前推，演示永远是近 90 天窗口，不写死日期装新鲜 */
 const BUYERS = [
- {name:"Sahel Truck Parts Ltd",country:"尼日利亚",cat:"TBR 卡车胎",score:97,channel:"WhatsApp",
+ {name:"Sahel Truck Parts Ltd",country:"尼日利亚",cat:"TBR 卡车胎",eventKey:"new_branch",roleEn:"Purchasing Manager",certsNeeded:["SONCAP"],certsHeld:["SONCAP","GCC","ECE"],channel:"WhatsApp",
   event:{type:"新开分店",ago:17,evidence:"公司主页发布第二家分店开业照片，仓库面积翻倍"},
   person:{name:"Adaeze O.",role:"采购经理",verified:true},certs:"需要 SONCAP，你有 ✓",
   grade:"A",entity:"注册 9 年，2 家分店，主页持续更新",risk:"当地清关慢，首单建议 30% 定金",
   action:"当天首触，引用新店事件，先要 WhatsApp 再发规格表"},
- {name:"Andes Cargo Tyres",country:"哥伦比亚",cat:"TBR 卡车胎",score:95,channel:"邮件",
+ {name:"Andes Cargo Tyres",country:"哥伦比亚",cat:"TBR 卡车胎",eventKey:"purchasing_hire",roleEn:"Import Manager",certsNeeded:[],certsHeld:["SONCAP","GCC","ECE"],channel:"邮件",
   event:{type:"招采购负责人",ago:21,evidence:"发布进口经理招聘，写明负责轮胎品类供应商开发"},
   person:{name:"Lucia M.",role:"进口经理",verified:true},certs:"无强制证书门槛 ✓",
   grade:"A",entity:"商用车配件进口商，展会名录可查",risk:"西语沟通，话术备西语版",
   action:"当天首触，提招聘信号，附一页公司介绍"},
- {name:"Rift Valley Fleet Supply",country:"肯尼亚",cat:"TBR 卡车胎",score:92,channel:"LinkedIn",
+ {name:"Rift Valley Fleet Supply",country:"肯尼亚",cat:"TBR 卡车胎",eventKey:"fleet_expansion",roleEn:"Director",certsNeeded:[],certsHeld:["SONCAP","GCC","ECE"],channel:"LinkedIn",
   event:{type:"车队扩张",ago:29,evidence:"发布 40 台新卡车加入车队的照片"},
   person:{name:"Brian K.",role:"董事",verified:true},certs:"无强制证书门槛 ✓",
   grade:"A",entity:"车队+配件双业务，自用加外销",risk:"自用为主，外采量需先确认",
   action:"首触先问自用还是外销，别一上来报价"},
- {name:"Gold Coast Tyre Depot",country:"加纳",cat:"TBR 卡车胎",score:88,channel:"WhatsApp",
+ {name:"Gold Coast Tyre Depot",country:"加纳",cat:"TBR 卡车胎",eventKey:"warehouse_expansion",roleEn:"Owner",certsNeeded:[],certsHeld:["SONCAP","GCC","ECE"],channel:"WhatsApp",
   event:{type:"扩仓",ago:9,evidence:"宣布新仓库启用，面积是旧仓 3 倍"},
   person:{name:"Kwame A.",role:"老板",verified:false},certs:"无强制证书门槛 ✓",
   grade:"B",entity:"本地批发商，主页有门店实拍",risk:"决策人身份未完全验明，先确认再深聊",
   action:"首触确认身份，扩仓意味着要备货，节奏要快"},
- {name:"Atlas Maghreb Pneus",country:"摩洛哥",cat:"PCR 乘用车胎",score:71,channel:"邮件",
+ {name:"Atlas Maghreb Pneus",country:"摩洛哥",cat:"PCR 乘用车胎",eventKey:"agency_change",roleEn:"Purchasing Manager",certsNeeded:[],certsHeld:["SONCAP","GCC","ECE"],channel:"邮件",
   event:{type:"代理变动",ago:44,evidence:"原代理品牌从其官网品牌墙消失"},
   person:{name:"Yasmine B.",role:"采购主管",verified:true},certs:"需要本地认证，你暂无 ⚠",
   grade:"B",entity:"区域分销商，品牌墙更新频繁",risk:"证书没齐之前报了价也进不去",
   action:"先谈认证路径，证书齐了再报价"},
- {name:"Desert Route Trading",country:"沙特",cat:"TBR 卡车胎",score:0,channel:"邮件",excluded:"需要 SASO，你没有",
+ {name:"Desert Route Trading",country:"沙特",cat:"TBR 卡车胎",eventKey:"new_branch",roleEn:"General Manager",certsNeeded:["SASO"],certsHeld:["SONCAP","GCC","ECE"],channel:"邮件",
   event:{type:"新开分店",ago:14,evidence:"新分店开业公告"},
   person:{name:"Omar S.",role:"总经理",verified:true},certs:"需要 SASO，你没有 ✗",
   grade:"D",entity:"实体真实，信号也强",risk:"证书硬门槛，价格再低也进不去",
   action:"放弃。证书齐了再回来，别浪费首触名额"},
- {name:"Old Town Motors",country:"尼日利亚",cat:"PCR 乘用车胎",score:15,channel:"邮件",
+ {name:"Old Town Motors",country:"尼日利亚",cat:"PCR 乘用车胎",eventKey:"award",roleEn:"",certsNeeded:[],certsHeld:["SONCAP","GCC","ECE"],channel:"邮件",
   event:{type:"获奖",ago:140,evidence:"本地商业奖项，四个月前"},
   person:{name:"",role:"未找到决策人",verified:false},certs:"未知",
   grade:"C",entity:"只有静态名录信息，无近期动态",risk:"无事件、无决策人，首触等于群发",
   action:"放回池子，等新事件出现再打"}
 ];
+
+/* Scores are computed by the engine above, never hardcoded.
+   Seller profile for the demo: TBR category, the six markets below. */
+const SELLER_MARKETS=["尼日利亚","哥伦比亚","肯尼亚","加纳","摩洛哥","沙特"];
+BUYERS.forEach(b=>{
+  const r=scoreSignal({eventType:b.eventKey,ageDays:b.event.ago,
+    personName:b.person.name,role:b.roleEn,verified:b.person.verified,
+    categoryFit:b.cat.startsWith("TBR"),
+    marketFit:SELLER_MARKETS.includes(b.country),
+    certsNeeded:b.certsNeeded,certsHeld:b.certsHeld});
+  b.score=r.score===null?0:r.score;
+  b.excluded=r.excluded?("需要 "+r.excluded.replace("needs ","")+"，你没有"):null;
+  b.parts=r.parts;
+});
+function partsText(b){
+  if(b.excluded)return "证书硬门槛未过，信号再强也不打";
+  const p=b.parts;
+  return `为什么是这个分：事件 +${p.event} · 决策人 +${p.person}`+
+    (p.verified?` · 身份验明 +${p.verified}`:"")+
+    ` · 品类匹配 +${p.category} · 目标市场 +${p.market}`;
+}
 const $=id=>document.getElementById(id);
 function toast(t){const el=$("toast");el.textContent=t;el.classList.add("on");setTimeout(()=>el.classList.remove("on"),1800)}
 function evDate(b){const d=new Date();d.setDate(d.getDate()-b.event.ago);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
@@ -213,7 +269,7 @@ function renderBuyers(){
         <span class="pill ev">⚡ ${b.event.type} · ${evDate(b)}（${b.event.ago} 天前）</span>
         ${b.excluded?`<span class="pill bad">排除：${b.excluded}</span>`:`<span class="pill">首触走 ${b.channel}</span>`}
         <div class="meta" style="margin-top:4px">决策人：${b.person.name?b.person.name+" · "+b.person.role+(b.person.verified?" · 身份已验 ✓":" · 待验"):"未找到"}　|　${b.certs}</div>
-        <div class="evidence">证据：${b.event.evidence}</div>
+        <div class="evidence">证据：${b.event.evidence}<br><span class="meta">${partsText(b)}</span></div>
       </div>
     </div>
    </article>`).join("")
@@ -250,6 +306,7 @@ function renderCheck(){
      <dt>实体核验</dt><dd>${b.entity}</dd>
      <dt>采购事件</dt><dd>${b.event.type} · ${evDate(b)}（${b.event.ago} 天前）<br><span class="meta">${b.event.evidence}</span></dd>
      <dt>决策人</dt><dd>${b.person.name?b.person.name+" · "+b.person.role+(b.person.verified?" · 身份已验 ✓":" · 身份待验 ⚠"):"未找到，先别首触"}</dd>
+     <dt>信号分构成</dt><dd>${partsText(b)}</dd>
      <dt>证书匹配</dt><dd>${b.certs}</dd>
      <dt>风险点</dt><dd>${b.risk}</dd>
      <dt>建议动作</dt><dd><b>${b.action}</b>（首触渠道：${b.channel}）</dd>

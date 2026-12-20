@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.13.0 - 2026-12-20
+
+The signal toolbox now runs the real engine in the browser. Scores in
+`docs/signal.html` were hardcoded demo numbers; they are now computed
+by a JavaScript port of `tradekit/signals.py`, with the per-component
+breakdown printed on every card, and
+`tests/test_signal_parity.py` extracts that JS block, runs it under
+node on a 146-case generated grid, and compares score, exclusion and
+component points against the Python engine (including Python's
+half-to-even rounding). New `eval/signal_eval.py` measures what can
+be measured without real users: determinism, monotone freshness
+decay, certificate-gate behaviour, component ablation and weight
+sensitivity on a seeded synthetic population, plus throughput; it
+claims no accuracy number. `ARCHITECTURE.md` documents the system
+and the cost of each design decision, both READMEs gained a
+skills-to-evidence table for hiring readers, and
+`CONTRIBUTING.md` covers development. CI now also runs the eval
+regression gate, the signal invariants and the agent exam.
+6 new tests, 162 total.
+
 ## 0.12.0 - 2026-12-20
 
 `signal` (added 2026-12-19) is the eleventh command: rank buyers by

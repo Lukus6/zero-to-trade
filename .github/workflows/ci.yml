@@ -30,7 +30,10 @@ jobs:
           python -m tradekit match data/profile.example.json data/buyers.example.json --top 2
 
       - name: Offline eval
-        run: python eval/run_eval.py
+        run: |
+          python eval/run_eval.py --check
+          python eval/signal_eval.py --check
+          python eval/agent_exam.py
 
       - name: Standard library only
         run: |

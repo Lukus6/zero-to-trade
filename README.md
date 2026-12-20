@@ -29,6 +29,24 @@ What is inside:
 - **CLI (Python, stdlib only)** — the same jobs as commands: `signal`, `match`, `inquiry`, `quote`, `load`, `hs`, `pi`, `size`, plus an agent layer that plans next steps per customer stage behind hard guardrails.
 - **Industry insights** — [dated notes on the tyre export trade](insights/README.md). Every issue carries its date; expired calls are marked as superseded. Latest: **2026-12-19, issue 1** — volume up price down, doors closing, who takes the money, the five stages of going global, and the AI era: system war replaces price war.
 
+## What this repo demonstrates
+
+For a hiring manager skimming: each claim below points at code, a
+test or a runnable eval in this repo, not at a description of one.
+
+| Skill | Evidence |
+|---|---|
+| AI agent with hard guardrails | [`tradekit/agent.py`](tradekit/agent.py): model proposals validated against six business rules before running, blocked proposals carry a field-level verdict diff; [`eval/agent_exam.py`](eval/agent_exam.py) scores 16 scenarios (rules 16/16, scripted mock 11/16 alone, 15/16 with guardrails) |
+| Evaluation that can fail | [`eval/run_eval.py --check`](eval/run_eval.py) gates buyer matching (rules P@5 1.00, nDCG@10 0.964 vs BM25 0.70/0.708) and inquiry extraction (precision 1.00, recall 0.99) against floors in [`eval/baseline.json`](eval/baseline.json); caveats printed next to the numbers |
+| Explainable scoring, two implementations | [`tradekit/signals.py`](tradekit/signals.py) and its JavaScript port in [`docs/signal.html`](docs/signal.html) agree on a 146-case generated grid ([`tests/test_signal_parity.py`](tests/test_signal_parity.py)); [`eval/signal_eval.py`](eval/signal_eval.py) checks determinism, monotone decay, ablation and weight sensitivity |
+| MCP / API design | [`tradekit/mcp.py`](tradekit/mcp.py): read-only tools, inline JSON instead of file paths so the server cannot read disk, argument validation, `--self-check` |
+| Domain modelling from real trade work | certificate hard gate, CIF insurance at 110% as a division, container geometry calibrated by past loads, first-touch drafts that never quote ([`ARCHITECTURE.md`](ARCHITECTURE.md) explains each call and its cost) |
+| Engineering hygiene | 162 tests, CI on Python 3.10-3.13, stdlib-only import check, privacy scan for real emails/phones, `--json` and exit codes on every command |
+
+Architecture, design decisions and their trade-offs:
+[ARCHITECTURE.md](ARCHITECTURE.md). Developing:
+[CONTRIBUTING.md](CONTRIBUTING.md).
+
 The code was written by AI. The rules and the checking are mine:
 certificates as a hard gate, insurance at 110% of value, totals computed
 instead of copied. Those calls come from the business, not the model.
@@ -351,6 +369,8 @@ line on stderr, no traceback, so scripts can branch on the code.
 ## Tests
 
     python -m unittest discover -s tests -t .
+    python eval/run_eval.py --check
+    python eval/signal_eval.py --check
 
 ## License
 

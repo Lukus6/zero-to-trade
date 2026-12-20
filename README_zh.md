@@ -24,6 +24,23 @@
 - **命令行（Python，只用标准库）**——同样的活做成命令：`signal`、`match`、`inquiry`、`quote`、`load`、`hs`、`pi`、`size`，外加一层按客户阶段排下一步的 Agent，护栏写死。
 - **行业洞察**——[轮胎外贸判断记录](insights/README.md)，每期带日期，过期结论标注失效。最新一期 **2026-12-19 第一期**：量增价跌、门在关、钱被谁赚走，出海五阶与 AI 时代，系统战代替价格战。
 
+## 这个仓库能证明什么
+
+给用人方快速扫的：下面每条都指向仓库里的代码、测试或能真跑的评测，
+不是指向一段自我描述。
+
+| 能力 | 证据 |
+|---|---|
+| 带硬护栏的 AI Agent | [`tradekit/agent.py`](tradekit/agent.py)：模型提案先过六条业务硬规则才执行，被拦的提案带字段级判定差；[`eval/agent_exam.py`](eval/agent_exam.py) 16 个场景打分（纯规则 16/16，脚本 mock 单独 11/16，加护栏 15/16） |
+| 会真失败的评测 | [`eval/run_eval.py --check`](eval/run_eval.py) 给买家匹配（规则版 P@5 1.00、nDCG@10 0.964，对照 BM25 0.70/0.708）和询盘抽取（precision 1.00、recall 0.99）设了下限，低于下限直接报错；局限写在数字旁边 |
+| 可解释评分、双实现对拍 | [`tradekit/signals.py`](tradekit/signals.py) 与 [`docs/signal.html`](docs/signal.html) 里的 JS 移植版，在 146 个生成用例上逐项一致（[`tests/test_signal_parity.py`](tests/test_signal_parity.py)）；[`eval/signal_eval.py`](eval/signal_eval.py) 查确定性、衰减单调性、消融和权重敏感性 |
+| MCP / 接口设计 | [`tradekit/mcp.py`](tradekit/mcp.py)：只读工具、参数内联 JSON 不给文件路径（服务器读不了磁盘）、参数校验、`--self-check` 自检 |
+| 从真业务长出来的领域建模 | 证书硬门槛、CIF 按 110% 投保的除法、装柜几何用历史装柜校准、首触绝不报价（每条判断和代价写在 [`ARCHITECTURE.md`](ARCHITECTURE.md)） |
+| 工程习惯 | 162 项测试、CI 跑 Python 3.10-3.13、只用标准库的导入检查、真实邮箱/手机号隐私扫描、每条命令都有 `--json` 和退出码约定 |
+
+架构与设计取舍：[ARCHITECTURE.md](ARCHITECTURE.md)。
+开发说明：[CONTRIBUTING.md](CONTRIBUTING.md)。
+
 代码是 AI 写的，我负责定规则和验收——证书是硬门槛、保险按 110% 投保、金额现算不抄数，这些判断来自业务，不来自模型。评测数字的局限都写在下面。
 
 `data/` 里的示例数据都是编的，公司名是虚构的，所有地址都以 `.example` 结尾。截图用的也是虚构数据。
