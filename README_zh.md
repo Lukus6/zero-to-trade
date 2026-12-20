@@ -66,7 +66,7 @@
           ...
     11 filtered out: Lakeside Motors (category mismatch), Al Noor Tyres Trading (needs SASO), ...
 
-认证是硬门槛。买家要 SONCAP 或 INMETRO 而你没有，就直接排除并打印原因，这种情况价格再低也没用。
+认证是硬门槛。买家要 SONCAP 或 INMETRO 而你没有，就直接排除并打印原因，这种情况价格再低也没用。结尾还会按原因汇总排除数（`category mismatch x5, needs SASO x1, ...`）：十家都卡在同一张证上，和十家品类不对，是两个问题，解法也不同。
 
 联系方式只有带来源（公司官网、展商名录）时才显示。标记为个人信息的、没有来源的、从 GitHub 拿来的，一律丢掉。工具本身不爬数据，买家名单要你自己准备。
 

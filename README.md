@@ -90,7 +90,10 @@ list of buyers.
 
 Certificates are a hard gate. If a buyer needs SONCAP or INMETRO and you
 don't have it, they are dropped and the reason is printed, because no
-price will fix that.
+price will fix that. The run ends with exclusions counted by reason
+(`category mismatch x5, needs SASO x1, ...`): ten buyers lost to one
+missing certificate is a different problem from ten lost to category,
+and the fix differs.
 
 Contacts are only shown when they come with a source (company website,
 exhibitor list). Anything flagged personal, anything without a source and
@@ -290,7 +293,9 @@ price, first orders need at least 30% deposit, no shipment before
 the deposit arrives, no contacting T3 buyers, no quoting a market
 whose certificates you do not hold, no promising over monthly
 capacity. `tradekit agent --rules` prints the six rules with the fact
-each one needs, for audit. A model that times out or replies with junk falls back to
+each one needs, for audit, and every blocked proposal carries a
+field-level diff (proposed value, the limit it was checked against,
+pass or fail) so the number to change is named, not guessed. A model that times out or replies with junk falls back to
 the rules plan and the error is printed. Without `--live` nothing
 leaves the machine.
 

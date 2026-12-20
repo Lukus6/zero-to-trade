@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.12.0 - 2026-12-20
+
+`signal` (added 2026-12-19) is the eleventh command: rank buyers by
+buying signal -- a recent event plus a named decision maker -- with
+hard-gate exclusions named. Three auditability additions on top.
+`match` now ends with exclusions counted by reason (`category
+mismatch x5, needs SASO x1, ...`), because ten buyers lost to one
+missing certificate and ten lost to category call for different
+fixes. Every blocked agent proposal carries a field-level diff --
+proposed value, the limit it was checked against, pass or fail --
+instead of only a reason sentence. A test pins the MCP `serverInfo`
+version to the package version so the handshake cannot report a
+stale release. 4 new tests, 156 total.
+
 ## 0.11.0 - 2026-12-18
 
 Three small answers that were previously left for the reader to work

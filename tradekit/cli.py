@@ -29,6 +29,9 @@ def cmd_match(a):
         print(f"\n{len(gone)} filtered out: " +
               ", ".join(f"{n} ({why})" for n, why in gone[:5]) +
               (" ..." if len(gone) > 5 else ""))
+        summary = buyers.excluded_summary(seller, data)
+        print("excluded by reason: " +
+              ", ".join(f"{why} x{n}" for why, n in summary.items()))
 
 
 def cmd_inquiry(a):

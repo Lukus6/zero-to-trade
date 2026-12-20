@@ -112,3 +112,17 @@ def excluded(seller, buyers):
         if rs is None:
             out.append((b["name"], reasons[0]))
     return out
+
+
+def excluded_summary(seller, buyers):
+    """Count hard-gate exclusions by reason, most common first.
+
+    The ranked list alone does not say where the pool leaks: ten buyers
+    dropped for one missing certificate is a different problem from ten
+    dropped for category mismatch, and the fix differs (get the
+    certificate, or stop sourcing that category).
+    """
+    counts = {}
+    for _, why in excluded(seller, buyers):
+        counts[why] = counts.get(why, 0) + 1
+    return dict(sorted(counts.items(), key=lambda kv: (-kv[1], kv[0])))

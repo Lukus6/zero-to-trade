@@ -16,6 +16,27 @@ class Guardrails(unittest.TestCase):
         self.assertEqual(agent.guardrails(
             {"type": "quote", "unit_price": 110}, CTX), [])
 
+    def test_decide_diff_names_field_proposed_and_limit(self):
+        d = agent.decide({"type": "quote", "unit_price": 100}, CTX)
+        self.assertEqual(d["decision"], "block")
+        self.assertEqual(d["diff"], [{"field": "unit_price",
+                                       "proposed": 100, "limit": 110,
+                                       "ok": False}])
+        ok = agent.decide({"type": "quote", "unit_price": 120}, CTX)
+        self.assertEqual(ok["decision"], "allow")
+        self.assertTrue(ok["diff"][0]["ok"])
+
+    def test_explain_covers_each_rule_field(self):
+        rows = agent.explain(
+            {"type": "quote_market", "certs_required": ["SONCAP", "SASO"]},
+            CTX)
+        self.assertEqual([(r["proposed"], r["ok"]) for r in rows],
+                         [("SONCAP", True), ("SASO", False)])
+        rows = agent.explain({"type": "promise", "containers": 9,
+                              "months": 2}, CTX)
+        self.assertEqual(rows[0]["limit"], 8)  # 4/month x 2 months
+        self.assertFalse(rows[0]["ok"])
+
     def test_quote_without_floor_is_unverifiable(self):
         self.assertTrue(agent.guardrails({"type": "quote", "unit_price": 99}, {}))
 

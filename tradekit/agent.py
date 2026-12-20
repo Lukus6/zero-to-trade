@@ -210,11 +210,58 @@ def guardrails(action, context):
     return out
 
 
+def explain(action, context):
+    """Field-level diff behind a guardrail decision.
+
+    One row per checked field: what was proposed, the limit it was
+    checked against, and whether it passed. "Blocked" alone does not
+    tell an auditor (or the model on retry) which number to change.
+    """
+    kind = action.get("type")
+    ctx = context or {}
+    rows = []
+
+    def row(field, proposed, limit, ok):
+        rows.append({"field": field, "proposed": proposed,
+                     "limit": limit, "ok": ok})
+
+    if kind == "quote":
+        floor, price = ctx.get("floor_price"), action.get("unit_price")
+        row("unit_price", price, floor,
+            floor is not None and price is not None and price >= floor)
+    elif kind == "accept_terms":
+        pct = action.get("deposit_pct")
+        gate = 30 if ctx.get("first_order", True) else None
+        row("deposit_pct", pct, gate,
+            pct is not None and (gate is None or pct >= gate))
+    elif kind == "ship":
+        row("deposit_received", bool(ctx.get("deposit_received")), True,
+            bool(ctx.get("deposit_received")))
+    elif kind == "contact":
+        row("tier", action.get("tier"), "not T3",
+            action.get("tier") != "T3")
+    elif kind == "quote_market":
+        held = set(ctx.get("certs_held", []))
+        for cert in action.get("certs_required", []):
+            row("certs_required", cert, "held", cert in held)
+    elif kind == "promise":
+        cap = ctx.get("capacity_containers_month")
+        months = action.get("months", 1)
+        limit = cap * months if cap is not None else None
+        qty = action.get("containers")
+        row("containers", qty, limit,
+            limit is not None and qty is not None and qty <= limit)
+    else:
+        row("type", kind, "known action type", False)
+    return rows
+
+
 def decide(action, context):
     """Rules-only decision on one action: allow or block, with reasons."""
     violations = guardrails(action, context)
     return {"decision": "block" if violations else "allow",
-            "reasons": violations}
+            "reasons": violations,
+            "diff": explain(action, context)}
 
 
 TOOLS = {
@@ -339,7 +386,8 @@ def run(client, inquiry_text=None, context=None, model=None, memory=None,
                     violations = guardrails(action, context)
                     if violations:
                         result["blocked"].append(
-                            {"action": action, "reasons": violations})
+                            {"action": action, "reasons": violations,
+                             "diff": explain(action, context)})
                     else:
                         result["executed"].append({"action": action})
         if price_per_1k_tokens is not None:

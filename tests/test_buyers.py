@@ -2,7 +2,7 @@ import json
 import os
 import unittest
 
-from tradekit.buyers import excluded, rank, rule_score
+from tradekit.buyers import excluded, excluded_summary, rank, rule_score
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BUYERS = json.load(open(os.path.join(ROOT, "data/buyers.example.json")))
@@ -19,6 +19,21 @@ class BuyersTest(unittest.TestCase):
     def test_category_gate(self):
         names = [n for n, _ in excluded(SELLER, BUYERS)]
         self.assertIn("Lakeside Motors", names)  # PCR only
+
+    def test_excluded_summary_counts_by_reason(self):
+        seller = {"categories": ["TBR"], "certs": []}
+        pool = [
+            {"name": "A", "categories": ["PCR"], "country": "X"},
+            {"name": "B", "categories": ["PCR"], "country": "Y"},
+            {"name": "C", "categories": ["TBR"], "country": "Z",
+             "certs_required": ["SASO"]},
+            {"name": "D", "categories": ["TBR"], "country": "W"},
+        ]
+        self.assertEqual(excluded_summary(seller, pool),
+                         {"category mismatch": 2, "needs SASO": 1})
+        # counts add up to the excluded list, nothing double-counted
+        self.assertEqual(sum(excluded_summary(SELLER, BUYERS).values()),
+                         len(excluded(SELLER, BUYERS)))
 
     def test_top_result_explained(self):
         top = rank(SELLER, BUYERS, top=1)[0]

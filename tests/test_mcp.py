@@ -2,6 +2,7 @@ import io
 import json
 import unittest
 
+import tradekit
 from tradekit import mcp
 
 
@@ -17,6 +18,11 @@ class TestMcp(unittest.TestCase):
         r = rpc("initialize", {"protocolVersion": "2025-03-26"})
         self.assertEqual(r["result"]["protocolVersion"], "2025-03-26")
         self.assertEqual(r["result"]["serverInfo"]["name"], "tradekit")
+
+    def test_server_info_version_matches_package(self):
+        r = rpc("initialize", {"protocolVersion": "2025-03-26"})
+        self.assertEqual(r["result"]["serverInfo"]["version"],
+                         tradekit.__version__)
 
     def test_initialize_unknown_protocol_falls_back(self):
         r = rpc("initialize", {"protocolVersion": "1999-01-01"})
