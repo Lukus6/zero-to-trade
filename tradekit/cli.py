@@ -3,7 +3,7 @@ import argparse
 import json
 import sys
 
-from . import __version__, agent, buyers, hs, inquiry, load, mcp, pi, query, quote, signals, sizes
+from . import __version__, agent, buyers, dedup, hs, inquiry, load, mcp, pi, query, quote, signals, sizes
 
 
 def _json(path):
@@ -32,6 +32,30 @@ def cmd_match(a):
         summary = buyers.excluded_summary(seller, data)
         print("excluded by reason: " +
               ", ".join(f"{why} x{n}" for why, n in summary.items()))
+
+
+def cmd_dedupe(a):
+    data = _json(a.buyers)
+    merged, report = dedup.dedupe(data, threshold=a.threshold)
+    if a.out:
+        with open(a.out, "w", encoding="utf-8") as f:
+            json.dump(merged, f, indent=2, ensure_ascii=False)
+            f.write("\n")
+    if a.json:
+        print(json.dumps({"buyers": merged, "merged_groups": report},
+                         indent=2, ensure_ascii=False))
+        return
+    print(f"{len(data)} records in, {len(merged)} buyers out, "
+          f"{len(report)} duplicate group(s) merged")
+    for g in report:
+        print(f"  {g['kept']}: {g['merged_from']} records "
+              f"({'; '.join(g['reasons'])})")
+        if g["aliases"]:
+            print("    also listed as: " + ", ".join(g["aliases"]))
+        for c in g["conflicts"]:
+            print("    conflict, check by hand: " + c)
+    if a.out:
+        print(f"wrote {a.out}")
 
 
 def cmd_inquiry(a):
@@ -363,6 +387,16 @@ def build_parser():
                         "environment); without it, rules only, offline")
     g.add_argument("--json", action="store_true")
     g.set_defaults(fn=cmd_agent)
+
+
+    dd = sub.add_parser("dedupe", help="merge duplicate buyer records "
+                        "(same company, different spellings)")
+    dd.add_argument("buyers", help="buyer list JSON")
+    dd.add_argument("--out", help="write the merged buyer list here")
+    dd.add_argument("--threshold", type=float, default=0.88,
+                    help="name similarity needed to merge (default 0.88)")
+    dd.add_argument("--json", action="store_true")
+    dd.set_defaults(fn=cmd_dedupe)
 
     sg = sub.add_parser("signal", help="rank buyers by buying signal: "
                         "recent event + named decision maker")

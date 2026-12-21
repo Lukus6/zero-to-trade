@@ -90,6 +90,12 @@ Um único arquivo HTML independente, abre em qualquer navegador e gera um PDF li
 
 O agente planeja a partir da etapa de cada cliente, guardada em um arquivo de memória. Com `--live`, um modelo (DeepSeek, chave lida da variável de ambiente `DEEPSEEK_API_KEY`, nunca guardada no repo) pode propor ações, mas cada proposta é verificada antes de rodar: preço nunca abaixo do mínimo, primeiro pedido com pelo menos 30% de depósito, nada de embarcar antes do depósito, nada de contatar compradores T3, nada de cotar mercado sem o certificado, nada de prometer acima da capacidade mensal. Se o modelo falhar ou responder mal, vale o plano de regras e o erro é impresso. Sem `--live`, nada sai da máquina.
 
+## dedupe: o mesmo comprador, grafias diferentes
+
+    python -m tradekit dedupe buyers.json --out buyers.clean.json
+
+Listas de compradores reunidas em feiras e diretórios repetem a mesma empresa duas ou três vezes com grafias diferentes. A fusão só acontece com o mesmo domínio de e-mail, o mesmo telefone, o mesmo nome sem sufixos jurídicos ou um nome muito parecido no mesmo país. O mesmo nome em dois países não basta, números fictícios não identificam ninguém e um telefone partilhado por três empresas com nomes diferentes conta como central, não como um comprador. Ao fundir, os campos de lista são unidos e os conflitos são impressos para uma pessoa decidir, em vez de serem sobrescritos em silêncio.
+
 ## Como se sai
 
 `python eval/run_eval.py` roda de novo tudo o que está abaixo em menos de um segundo.
@@ -104,7 +110,7 @@ Correspondência de compradores, 30 compradores fictícios, 2 perfis de vendedor
 
 Ressalva: a mesma pessoa escreveu as regras e os rótulos, então as regras jogam em casa. A busca por texto sozinha é claramente pior; misturá-la a 10% só ajuda a desempatar.
 
-Extração de dados das consultas, 20 consultas escritas do jeito que os compradores escrevem, 75 valores rotulados: precisão 1.00, recall 0.99. Essas 20 também foram usadas ao escrever os padrões, então trate isso como resultado no conjunto de treino, não num conjunto de teste separado. O erro que sobra é "40 feet container" sem quantidade.
+Extração de dados das consultas, 24 consultas escritas do jeito que os compradores escrevem, 103 valores rotulados: precisão 1.00, recall 0.99. Essas 24 também foram usadas ao escrever os padrões, então trate isso como resultado no conjunto de treino, não num conjunto de teste separado. O erro que sobra é "40 feet container" sem quantidade.
 
 Há uma etapa opcional com LLM em `eval/llm_extract.py`: o modelo preenche os campos e cada valor devolvido precisa ser encontrado no texto original, senão é descartado. Nas mesmas 20 consultas ele não superou a regex (detalhes em [eval/RESULTS.md](eval/RESULTS.md)), então fica desligado.
 

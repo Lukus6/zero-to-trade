@@ -90,6 +90,12 @@ Un seul fichier HTML autonome, il s'ouvre dans n'importe quel navigateur et s'im
 
 L'agent planifie selon l'étape de chaque client, conservée dans un fichier mémoire. Avec `--live`, un modèle (DeepSeek, clé lue dans la variable d'environnement `DEEPSEEK_API_KEY`, jamais stockée dans le dépôt) peut proposer des actions, mais chaque proposition est vérifiée avant exécution : prix jamais sous le plancher, première commande avec au moins 30 % d'acompte, aucun envoi avant l'acompte, aucun contact avec les acheteurs T3, aucun devis pour un marché sans le certificat, aucune promesse au-delà de la capacité mensuelle. Si le modèle échoue ou répond n'importe quoi, le plan par règles prend le relais et l'erreur s'affiche. Sans `--live`, rien ne quitte la machine.
 
+## dedupe : le même acheteur, des graphies différentes
+
+    python -m tradekit dedupe buyers.json --out buyers.clean.json
+
+Les listes d'acheteurs réunies dans les salons et les annuaires répètent la même entreprise deux ou trois fois sous des graphies différentes. La fusion exige le même domaine d'e-mail, le même téléphone, le même nom sans suffixes juridiques ou un nom très proche dans le même pays. Le même nom dans deux pays ne suffit pas, les numéros fictifs n'identifient personne, et un téléphone partagé par trois entreprises aux noms différents vaut standard, pas acheteur unique. À la fusion, les champs listes sont réunis et les conflits sont imprimés pour être tranchés par une personne au lieu d'être écrasés en silence.
+
 ## Résultats
 
 `python eval/run_eval.py` relance tout ce qui suit en moins d'une seconde.
@@ -104,7 +110,7 @@ Mise en relation avec les acheteurs, 30 acheteurs fictifs, 2 profils vendeur, pe
 
 Réserve : la même personne a écrit les règles et les étiquettes, donc les règles jouent à domicile. La recherche textuelle seule est nettement moins bonne ; la mélanger à 10 % ne sert qu'à départager les ex aequo.
 
-Extraction des demandes, 20 demandes écrites comme les acheteurs les écrivent, 75 valeurs étiquetées : précision 1.00, rappel 0.99. Ces 20 demandes ont aussi servi à écrire les motifs, donc considérez ce score comme un score sur les données d'entraînement, pas sur un jeu de test indépendant. La seule erreur restante est "40 feet container" sans nombre.
+Extraction des demandes, 24 demandes écrites comme les acheteurs les écrivent, 103 valeurs étiquetées : précision 1.00, rappel 0.99. Ces 24 demandes ont aussi servi à écrire les motifs, donc considérez ce score comme un score sur les données d'entraînement, pas sur un jeu de test indépendant. La seule erreur restante est "40 feet container" sans nombre.
 
 Une passe LLM optionnelle existe dans `eval/llm_extract.py` : le modèle remplit les champs, puis chaque valeur renvoyée doit se retrouver dans le texte d'origine, sinon elle est jetée. Sur les mêmes 20 demandes, il n'a pas fait mieux que la regex (détails dans [eval/RESULTS.md](eval/RESULTS.md)), donc elle reste désactivée.
 

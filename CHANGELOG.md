@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.14.0 - 2026-12-21
+
+New `dedupe` command: merge duplicate buyer records before ranking
+or outreach. A pair merges only on a shared email domain, a shared
+phone, an identical name once legal suffixes and punctuation are
+stripped, or a very similar name in the same country. Same name in
+different countries does not merge on the name alone, placeholder
+numbers identify nobody, and a phone or domain shared by three or
+more differently named records counts as a switchboard. Merging
+unions list fields, keeps other spellings under `aliases`, and
+prints field conflicts instead of overwriting them.
+`eval/dedup_eval.py` scores 16 hand-labelled synthetic pairs
+(precision 1.00, recall 1.00; synthetic, so it shows the rules
+behave as written, not real-list accuracy).
+
+Fact corrections from the 2026-12-21 check of 12 hardcoded rules:
+the workbench certificate table now says Saudi Arabia needs
+SASO/SABER plus the Gulf GSO tyre certificate and the SASO tyre
+energy label, the UAE needs an ECAS certificate plus GSO
+registration (used and retreaded tyres banned), and Ghana moves to
+GSA EasyPASS pre-shipment CoC from 2026-07-01. Nigeria SONCAP,
+Brazil INMETRO and Uganda UNBS PVoC checked correct; Tanzania TBS
+PVoC could not be confirmed against the official list and stays
+marked unverified in the round record. Four inch sizes
+(13R22.5, 11R24.5, 10.00R20, 7.50R16) and Turkey's 60 percent
+anti-dumping duty on Chinese heavy tyres to 2029-02-06 checked
+correct. The ten translated READMEs carried stale inquiry
+extraction numbers (20 inquiries, 75 values) against the English
+24 and 103; aligned. 14 new tests, 176 total.
+
 ## 0.13.0 - 2026-12-20
 
 The signal toolbox now runs the real engine in the browser. Scores in

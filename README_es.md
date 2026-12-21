@@ -90,6 +90,12 @@ Un único archivo HTML autocontenido, se abre en cualquier navegador y se imprim
 
 El agente planifica según la etapa de cada cliente, guardada en un archivo de memoria. Con `--live`, un modelo (DeepSeek, clave desde la variable de entorno `DEEPSEEK_API_KEY`, nunca guardada en el repo) puede proponer acciones, pero cada propuesta se comprueba antes de ejecutarse: precio no inferior al mínimo, primer pedido con al menos 30% de depósito, nada de envíos antes del depósito, nada de contactar compradores T3, nada de cotizar mercados sin el certificado, nada de prometer por encima de la capacidad mensual. Si el modelo falla o responde mal, se usa el plan de reglas y se imprime el error. Sin `--live`, nada sale de la máquina.
 
+## dedupe: el mismo comprador, distintas grafías
+
+    python -m tradekit dedupe buyers.json --out buyers.clean.json
+
+Las listas de compradores reunidas en ferias y directorios repiten la misma empresa dos o tres veces con grafías distintas. Solo se fusiona con el mismo dominio de correo, el mismo teléfono, el mismo nombre sin sufijos legales o un nombre muy parecido en el mismo país. El mismo nombre en dos países no basta, los números de relleno no identifican a nadie y un teléfono compartido por tres empresas con nombres distintos cuenta como centralita, no como un comprador. Al fusionar se unen los campos de lista y los conflictos se imprimen para que los resuelva una persona, en vez de sobrescribirlos en silencio.
+
 ## Qué tal funciona
 
 `python eval/run_eval.py` vuelve a ejecutar todo lo de abajo en menos de un segundo.
@@ -104,7 +110,7 @@ Emparejamiento de compradores, 30 compradores ficticios, 2 perfiles de vendedor,
 
 Advertencia: la misma persona escribió las reglas y las etiquetas, así que las reglas juegan en casa. La búsqueda de texto sola es claramente peor; mezclarla al 10% solo sirve para desempatar.
 
-Extracción de datos de consultas, 20 consultas escritas como escriben los compradores, 75 valores etiquetados: precisión 1.00, recall 0.99. Estas 20 también se usaron al escribir los patrones, así que tómalo como resultado sobre datos de entrenamiento, no sobre un conjunto de prueba reservado. El fallo que queda es "40 feet container" sin cantidad.
+Extracción de datos de consultas, 24 consultas escritas como escriben los compradores, 103 valores etiquetados: precisión 1.00, recall 0.99. Estas 24 también se usaron al escribir los patrones, así que tómalo como resultado sobre datos de entrenamiento, no sobre un conjunto de prueba reservado. El fallo que queda es "40 feet container" sin cantidad.
 
 Hay un paso opcional con LLM en `eval/llm_extract.py`: el modelo rellena los campos y luego cada valor que devuelve tiene que aparecer en el texto original o se descarta. Con las mismas 20 consultas no superó a la regex (detalles en [eval/RESULTS.md](eval/RESULTS.md)), así que queda desactivado.
 

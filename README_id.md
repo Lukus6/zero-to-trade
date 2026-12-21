@@ -90,6 +90,12 @@ Satu file HTML mandiri, bisa dibuka di browser apa pun dan dicetak rapi ke PDF. 
 
 Agent merencanakan dari tahap tiap pelanggan yang disimpan di berkas memori. Dengan `--live`, model (DeepSeek, kunci dibaca dari variabel lingkungan `DEEPSEEK_API_KEY`, tidak pernah disimpan di repo) boleh mengusulkan tindakan, tetapi setiap usulan diperiksa sebelum dijalankan: harga tidak di bawah batas bawah, pesanan pertama dengan deposit minimal 30%, tidak ada pengiriman sebelum deposit masuk, tidak menghubungi pembeli T3, tidak mengutip pasar tanpa sertifikatnya, tidak menjanjikan melebihi kapasitas bulanan. Jika model gagal atau menjawab asal, rencana aturan yang dipakai dan galatnya dicetak. Tanpa `--live`, tidak ada yang keluar dari mesin.
 
+## dedupe: pembeli sama, ejaan berbeda
+
+    python -m tradekit dedupe buyers.json --out buyers.clean.json
+
+Daftar pembeli dari pameran dan direktori sering memuat perusahaan yang sama dua atau tiga kali dengan ejaan berbeda. Penggabungan hanya terjadi bila domain email sama, nomor telepon sama, nama sama setelah akhiran hukum dibuang, atau nama sangat mirip di negara yang sama. Nama sama di dua negara tidak cukup, nomor contoh tidak mengidentifikasi siapa pun, dan telepon yang dipakai tiga perusahaan berbeda nama dihitung sebagai sentral, bukan satu pembeli. Saat digabung, kolom daftar disatukan dan konflik dicetak untuk diputuskan manusia, bukan ditimpa diam-diam.
+
 ## Seberapa bagus hasilnya
 
 `python eval/run_eval.py` menjalankan ulang semua hasil di bawah dalam waktu kurang dari satu detik.
@@ -104,7 +110,7 @@ Pencocokan pembeli, 30 pembeli fiktif, 2 profil penjual, relevansi dinilai manua
 
 Catatan: aturan dan label ditulis orang yang sama, jadi aturan punya keuntungan tuan rumah. Pencarian teks saja jelas lebih buruk; mencampurnya 10% hanya membantu sebagai penentu saat skor seri.
 
-Ekstraksi inquiry, 20 inquiry yang ditulis seperti gaya pembeli, 75 nilai berlabel: precision 1.00, recall 0.99. Ke-20 inquiry ini juga dipakai saat menulis pola, jadi anggap ini skor data latih, bukan skor data uji terpisah. Satu kesalahan yang tersisa adalah "40 feet container" tanpa jumlah.
+Ekstraksi inquiry, 24 inquiry yang ditulis seperti gaya pembeli, 103 nilai berlabel: precision 1.00, recall 0.99. Ke-24 inquiry ini juga dipakai saat menulis pola, jadi anggap ini skor data latih, bukan skor data uji terpisah. Satu kesalahan yang tersisa adalah "40 feet container" tanpa jumlah.
 
 Ada langkah LLM opsional di `eval/llm_extract.py`: model mengisi kolom, lalu setiap nilai yang dikembalikan harus ditemukan di teks asli atau dibuang. Pada 20 inquiry yang sama hasilnya tidak lebih baik dari regex (detail di [eval/RESULTS.md](eval/RESULTS.md)), jadi tetap dimatikan.
 

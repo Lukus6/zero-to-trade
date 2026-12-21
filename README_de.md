@@ -90,6 +90,12 @@ Eine einzelne, eigenständige HTML-Datei, öffnet sich in jedem Browser und läs
 
 Der Agent plant aus der Phase jedes Kunden, die in einer Speicherdatei steht. Mit `--live` darf ein Modell (DeepSeek, Schlüssel aus der Umgebungsvariable `DEEPSEEK_API_KEY`, nie im Repo gespeichert) Aktionen vorschlagen, aber jeder Vorschlag wird vor der Ausführung geprüft: kein Preis unter der Untergrenze, erste Bestellung mit mindestens 30 % Anzahlung, kein Versand vor der Anzahlung, kein Kontakt zu T3-Käufern, kein Angebot für einen Markt ohne Zertifikat, kein Versprechen über die Monatskapazität hinaus. Fällt das Modell aus oder antwortet es wirr, gilt der Regelplan und der Fehler wird gedruckt. Ohne `--live` verlässt nichts die Maschine.
 
+## dedupe: derselbe Käufer, andere Schreibweisen
+
+    python -m tradekit dedupe buyers.json --out buyers.clean.json
+
+Käuferlisten aus Messen und Verzeichnissen führen dieselbe Firma zwei- oder dreimal in anderer Schreibweise. Zusammengeführt wird nur bei gleicher E-Mail-Domain, gleicher Telefonnummer, gleichem Namen ohne Rechtsformzusätze oder sehr ähnlichem Namen im selben Land. Gleicher Name in zwei Ländern reicht nicht, Platzhalternummern identifizieren niemanden, und eine Nummer, die drei verschieden benannte Firmen teilen, gilt als Zentrale, nicht als ein Käufer. Beim Zusammenführen werden Listenfelder vereinigt und Konflikte gedruckt, statt sie still zu überschreiben.
+
 ## Wie gut funktioniert es
 
 `python eval/run_eval.py` rechnet alles Folgende in unter einer Sekunde neu.
@@ -104,7 +110,7 @@ Käufer-Matching, 30 fiktive Käufer, 2 Verkäuferprofile, Relevanz von Hand bew
 
 Einschränkung: Regeln und Labels stammen von derselben Person, die Regeln haben also Heimvorteil. Textsuche allein ist klar schlechter; mit 10 % beigemischt hilft sie nur als Tie-Breaker.
 
-Extraktion aus Anfragen, 20 Anfragen so geschrieben, wie Käufer schreiben, 75 gelabelte Werte: Precision 1.00, Recall 0.99. Diese 20 wurden auch beim Schreiben der Muster verwendet, das ist also ein Wert auf den Trainingsdaten, kein Wert auf einem separaten Testset. Der verbleibende Fehler ist "40 feet container" ohne Anzahl.
+Extraktion aus Anfragen, 24 Anfragen so geschrieben, wie Käufer schreiben, 103 gelabelte Werte: Precision 1.00, Recall 0.99. Diese 24 wurden auch beim Schreiben der Muster verwendet, das ist also ein Wert auf den Trainingsdaten, kein Wert auf einem separaten Testset. Der verbleibende Fehler ist "40 feet container" ohne Anzahl.
 
 In `eval/llm_extract.py` gibt es einen optionalen LLM-Schritt: Das Modell füllt die Felder, danach muss jeder zurückgegebene Wert im Originaltext vorkommen, sonst wird er verworfen. Bei denselben 20 Anfragen war es nicht besser als die Regex (Details in [eval/RESULTS.md](eval/RESULTS.md)), deshalb bleibt es aus.
 

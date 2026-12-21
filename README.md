@@ -41,7 +41,7 @@ test or a runnable eval in this repo, not at a description of one.
 | Explainable scoring, two implementations | [`tradekit/signals.py`](tradekit/signals.py) and its JavaScript port in [`docs/signal.html`](docs/signal.html) agree on a 146-case generated grid ([`tests/test_signal_parity.py`](tests/test_signal_parity.py)); [`eval/signal_eval.py`](eval/signal_eval.py) checks determinism, monotone decay, ablation and weight sensitivity |
 | MCP / API design | [`tradekit/mcp.py`](tradekit/mcp.py): read-only tools, inline JSON instead of file paths so the server cannot read disk, argument validation, `--self-check` |
 | Domain modelling from real trade work | certificate hard gate, CIF insurance at 110% as a division, container geometry calibrated by past loads, first-touch drafts that never quote ([`ARCHITECTURE.md`](ARCHITECTURE.md) explains each call and its cost) |
-| Engineering hygiene | 162 tests, CI on Python 3.10-3.13, stdlib-only import check, privacy scan for real emails/phones, `--json` and exit codes on every command |
+| Engineering hygiene | 176 tests, CI on Python 3.10-3.13, stdlib-only import check, privacy scan for real emails/phones, `--json` and exit codes on every command |
 
 Architecture, design decisions and their trade-offs:
 [ARCHITECTURE.md](ARCHITECTURE.md). Developing:
@@ -121,6 +121,30 @@ the buyer list.
 `--mode rules` (default) uses the structured fields. There are also
 `--mode bm25` and `--mode hybrid`; the eval below shows text search on
 its own is worse, so they stay as a comparison, not a recommendation.
+
+## dedupe: same buyer, different spellings
+
+Buyer lists collected from fairs, directories and inboxes list the
+same company two or three times: a legal suffix here, punctuation
+there, a trading name next to the registered name. Ranking that
+list double-counts the buyer, and outreach can touch them twice.
+
+    $ python -m tradekit dedupe buyers.json --out buyers.clean.json
+    30 records in, 30 buyers out, 0 duplicate group(s) merged
+
+A pair merges only on a shared email domain, a shared phone, an
+identical name once legal suffixes and punctuation are stripped, or
+a very similar name in the same country. Same name in different
+countries does not merge on the name alone, placeholder numbers
+like +000 0000 0000 identify nobody, and a phone shared by three or
+more differently named records counts as a switchboard, not a
+buyer. Merging unions the list fields, keeps the other spellings
+under `aliases`, and prints field conflicts (country, type, price
+band) for a human to settle instead of overwriting them.
+`eval/dedup_eval.py` scores 16 hand-labelled synthetic pairs
+(precision 1.00, recall 1.00 on 2026-12-21); the pairs are made
+up, so that shows the rules behave as written, not accuracy on a
+real list.
 
 ## inquiry: what did they ask, what is missing
 

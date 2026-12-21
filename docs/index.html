@@ -1265,9 +1265,9 @@ feat("话术模板","🤝","谈判话术库","贵 / 再想想 / 竞品便宜",`
 `For a first order we work with 30% deposit and balance against B/L copy. After the first container, we can discuss better terms based on the payment record.`];
   el.querySelectorAll("[data-neg]").forEach(b=>b.onclick=()=>showTpl(el.querySelector("#negOut"),T[+b.dataset.neg]));});
 /* 15-16 地图市场信息 + 新市场推荐 */
-const CERT_RULES={"Nigeria":"SONCAP 认证（出口前须办）","Saudi Arabia":"SASO / SABER 平台注册","Brazil":"INMETRO 认证",
-"United Arab Emirates":"GCC 认证","Kenya":"KEBS PVoC 预检","Tanzania":"TBS PVoC 预检","Uganda":"UNBS PVoC 预检",
-"Ghana":"GSA 认证","Egypt":"GOEIC E-mark 证书注册（R30/R54）","Algeria":"进口许可证 + 质量证书","Morocco":"CMIM 认证（部分产品）",
+const CERT_RULES={"Nigeria":"SONCAP 认证（出口前须办）","Saudi Arabia":"SASO/SABER（PCoC+每票 SCoC）+ 海湾 GSO 轮胎合格证 + SASO 轮胎能效标签","Brazil":"INMETRO 认证",
+"United Arab Emirates":"ECAS 合格证（MOIAT）+ 海湾 GSO 轮胎合格注册；二手/翻新胎禁进口","Kenya":"KEBS PVoC 预检","Tanzania":"TBS PVoC 预检","Uganda":"UNBS PVoC 预检",
+"Ghana":"GSA EasyPASS 装运前合格证 CoC（2026-07-01 起强制，出口前办）","Egypt":"GOEIC E-mark 证书注册（R30/R54）","Algeria":"进口许可证 + 质量证书","Morocco":"CMIM 认证（部分产品）",
 "India":"BIS 认证（轮胎在强制目录）","Indonesia":"SNI 认证","Malaysia":"SIRIM 认证（部分轮胎）",
 "Philippines":"ICC 认证","Vietnam":"QCVN 34 认证（汽车胎，进口须认证）","Mexico":"NOM 认证","Colombia":"进口登记 + 技术法规",
 "South Africa":"NRCS 强制规范","Ethiopia":"ECAE 认证","Pakistan":"PSQCA 认证","Bangladesh":"BSTI 认证",

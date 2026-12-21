@@ -90,6 +90,12 @@ Tek başına çalışan tek bir HTML dosyası; her tarayıcıda açılır ve PDF
 
 Agent, her müşterinin bellek dosyasında tutulan aşamasına göre plan yapar. `--live` ile bir model (DeepSeek, anahtar `DEEPSEEK_API_KEY` ortam değişkeninden okunur, depoda asla saklanmaz) eylem önerebilir, ancak her öneri çalışmadan önce denetlenir: taban fiyatın altında teklif yok, ilk siparişte en az %30 depozito, depozito gelmeden sevkiyat yok, T3 alıcılarla temas yok, sertifikası olmayan pazara teklif yok, aylık kapasitenin üzerinde söz yok. Model zaman aşımına uğrarsa ya da bozuk cevap verirse kural planı devreye girer ve hata yazdırılır. `--live` olmadan hiçbir şey makineden çıkmaz.
 
+## dedupe: aynı alıcı, farklı yazımlar
+
+    python -m tradekit dedupe buyers.json --out buyers.clean.json
+
+Fuarlardan ve rehberlerden toplanan alıcı listeleri aynı şirketi farklı yazımlarla iki üç kez içerir. Birleştirme yalnızca aynı e-posta alanı, aynı telefon, hukuki ekler atıldıktan sonra aynı ad ya da aynı ülkede çok benzer ad durumunda yapılır. İki ülkede aynı ad yetmez, uydurma numaralar kimseyi tanımlamaz ve adı farklı üç şirketin paylaştığı telefon santral sayılır, tek alıcı sayılmaz. Birleştirirken liste alanları birleşir, çelişen alanlar sessizce üzerine yazılmadan basılır ve kararı insan verir.
+
 ## Ne kadar iyi çalışıyor
 
 `python eval/run_eval.py` aşağıdakilerin hepsini bir saniyeden kısa sürede yeniden çalıştırır.
@@ -104,7 +110,7 @@ Alıcı eşleştirme, 30 hayali alıcı, 2 satıcı profili, alaka elle puanland
 
 Not: kuralları ve etiketleri aynı kişi yazdı, yani kurallar ev sahibi avantajına sahip. Tek başına metin araması açıkça daha kötü; %10 oranında karıştırmak yalnızca eşitliği bozmaya yarıyor.
 
-Taleplerden bilgi çıkarımı, alıcıların yazdığı gibi yazılmış 20 talep, 75 etiketli değer: precision 1.00, recall 0.99. Bu 20 talep kalıplar yazılırken de kullanıldı, bu yüzden bunu ayrılmış bir test kümesi değil eğitim skoru olarak gör. Kalan tek hata, adet belirtilmemiş "40 feet container".
+Taleplerden bilgi çıkarımı, alıcıların yazdığı gibi yazılmış 24 talep, 103 etiketli değer: precision 1.00, recall 0.99. Bu 24 talep kalıplar yazılırken de kullanıldı, bu yüzden bunu ayrılmış bir test kümesi değil eğitim skoru olarak gör. Kalan tek hata, adet belirtilmemiş "40 feet container".
 
 `eval/llm_extract.py` içinde isteğe bağlı bir LLM adımı var: model alanları doldurur, sonra döndürdüğü her değerin orijinal metinde bulunması gerekir, yoksa atılır. Aynı 20 talepte regex'i geçemedi (ayrıntılar [eval/RESULTS.md](eval/RESULTS.md) içinde), bu yüzden kapalı duruyor.
 
