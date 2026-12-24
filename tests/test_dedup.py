@@ -127,6 +127,13 @@ class MergeTest(unittest.TestCase):
         self.assertEqual(len(merged), 3)
         self.assertEqual(report, [])
 
+    def test_report_carries_source_indices(self):
+        rows = [buyer("Alpha Tyres"), buyer("Beta Motors", "Uganda"),
+                buyer("ALPHA TYRES LTD")]
+        merged, report = dedup.dedupe(rows)
+        self.assertEqual(len(merged), 2)
+        self.assertEqual(report[0]["source_indices"], [0, 2])
+
     def test_no_duplicates_passthrough(self):
         rows = [buyer("Alpha Tyres"), buyer("Beta Motors", "Uganda")]
         merged, report = dedup.dedupe(rows)

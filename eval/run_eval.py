@@ -16,6 +16,15 @@ sys.path.insert(0, ROOT)
 
 from tradekit import buyers, inquiry  # noqa: E402
 
+try:
+    import dedup_eval  # noqa: E402  (run as eval/run_eval.py)
+except ImportError:  # imported as a module from the repo root
+    import importlib.util
+    _spec = importlib.util.spec_from_file_location(
+        "dedup_eval", os.path.join(ROOT, "eval", "dedup_eval.py"))
+    dedup_eval = importlib.util.module_from_spec(_spec)
+    _spec.loader.exec_module(dedup_eval)
+
 
 def ndcg(rels, ideal, k):
     dcg = sum((2 ** r - 1) / math.log2(i + 2) for i, r in enumerate(rels[:k]))
@@ -74,10 +83,13 @@ def metrics():
     """Headline numbers the baseline gate watches."""
     match = eval_match()
     p, r, *_ = eval_extract()
+    dp, dr, *_ = dedup_eval.scores()
     return {"match_rules_p_at_5": match["rules"][0],
             "match_rules_ndcg10": match["rules"][1],
             "extract_precision": p,
-            "extract_recall": r}
+            "extract_recall": r,
+            "dedup_precision": dp,
+            "dedup_recall": dr}
 
 
 def check(m, baseline):
@@ -103,6 +115,10 @@ if __name__ == "__main__":
     print(f"  precision {p:.2f}  recall {r:.2f}  (tp {tp}, fp {fp}, fn {fn})")
     for kind, (field, val), text in misses:
         print(f"  {kind:<6} {field}={val!r}  <- {text}")
+    dp, dr, dtp, dfp, dfn, dtn = dedup_eval.scores()
+    print(f"\ndedupe ({len(dedup_eval.PAIRS)} labelled synthetic pairs)")
+    print(f"  precision {dp:.2f}  recall {dr:.2f}  "
+          f"(tp {dtp}, fp {dfp}, fn {dfn}, tn {dtn})")
 
     if "--check" in sys.argv[1:]:
         baseline = json.load(open(os.path.join(ROOT, "eval/baseline.json")))

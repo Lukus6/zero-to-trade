@@ -3,5 +3,7 @@
   "match_rules_p_at_5": 1.0,
   "match_rules_ndcg10": 0.96,
   "extract_precision": 0.99,
-  "extract_recall": 0.98
+  "extract_recall": 0.98,
+  "dedup_precision": 0.99,
+  "dedup_recall": 0.99
 }

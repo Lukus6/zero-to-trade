@@ -46,6 +46,24 @@ PAIRS = [
 ]
 
 
+def scores():
+    """(precision, recall, tp, fp, fn, tn) on the labelled pairs."""
+    tp = fp = fn = tn = 0
+    for a, bb, same in PAIRS:
+        got = dedup.pair_reason(a, bb) is not None
+        if got and same:
+            tp += 1
+        elif got:
+            fp += 1
+        elif same:
+            fn += 1
+        else:
+            tn += 1
+    precision = tp / (tp + fp) if tp + fp else 1.0
+    recall = tp / (tp + fn) if tp + fn else 1.0
+    return precision, recall, tp, fp, fn, tn
+
+
 def main():
     tp = fp = fn = tn = 0
     for a, bb, same in PAIRS:

@@ -204,6 +204,7 @@ def dedupe(buyers, threshold=0.88):
         if len(records) > 1:
             report.append({
                 "kept": record["name"],
+                "source_indices": list(idxs),
                 "aliases": record.get("aliases", []),
                 "merged_from": len(records),
                 "reasons": sorted({why for i in idxs for why in reasons.get(i, [])}),

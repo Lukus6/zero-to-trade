@@ -26,7 +26,7 @@ What is inside:
 
 - **Signal toolbox (web)** — signal-ranked buyer cards (event + date + evidence, decision maker, score, first-touch channel), one tap into an A/B/C/D due-diligence card, a first-touch draft that references the event and never quotes a price, plus a duty-risk radar and a counter-offer profit guard.
 - **Workbench (web)** — quoting EXW to CIF, container loading, tyre sizes, HS codes, inquiry checking, buyer ranking, a lightweight CRM with today's follow-ups and a sales funnel, and a world map of where your customers are.
-- **CLI (Python, stdlib only)** — the same jobs as commands: `signal`, `match`, `inquiry`, `quote`, `load`, `hs`, `pi`, `size`, plus an agent layer that plans next steps per customer stage behind hard guardrails.
+- **CLI (Python, stdlib only)** — the same jobs as commands: `signal`, `match`, `inquiry`, `quote`, `load`, `hs`, `pi`, `size`, `query`, `mcp`, `agent`, `dedupe` — the agent layer plans next steps per customer stage behind hard guardrails, and `dedupe` merges duplicate buyer records before ranking.
 - **Industry insights** — [dated notes on the tyre export trade](insights/README.md). Every issue carries its date; expired calls are marked as superseded. Latest: **2026-12-19, issue 1** — volume up price down, doors closing, who takes the money, the five stages of going global, and the AI era: system war replaces price war.
 
 ## What this repo demonstrates
@@ -41,7 +41,7 @@ test or a runnable eval in this repo, not at a description of one.
 | Explainable scoring, two implementations | [`tradekit/signals.py`](tradekit/signals.py) and its JavaScript port in [`docs/signal.html`](docs/signal.html) agree on a 146-case generated grid ([`tests/test_signal_parity.py`](tests/test_signal_parity.py)); [`eval/signal_eval.py`](eval/signal_eval.py) checks determinism, monotone decay, ablation and weight sensitivity |
 | MCP / API design | [`tradekit/mcp.py`](tradekit/mcp.py): read-only tools, inline JSON instead of file paths so the server cannot read disk, argument validation, `--self-check` |
 | Domain modelling from real trade work | certificate hard gate, CIF insurance at 110% as a division, container geometry calibrated by past loads, first-touch drafts that never quote ([`ARCHITECTURE.md`](ARCHITECTURE.md) explains each call and its cost) |
-| Engineering hygiene | 176 tests, CI on Python 3.10-3.13, stdlib-only import check, privacy scan for real emails/phones, `--json` and exit codes on every command |
+| Engineering hygiene | 179 tests, CI on Python 3.10-3.13, stdlib-only import check, privacy scan for real emails/phones, `--json` and exit codes on every command |
 
 Architecture, design decisions and their trade-offs:
 [ARCHITECTURE.md](ARCHITECTURE.md). Developing:

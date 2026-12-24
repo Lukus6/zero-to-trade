@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.15.0 - 2026-12-24
+
+`dedupe` reports are now reversible by hand: each merged group
+carries `source_indices`, the row numbers it came from, in both
+the text report and `--json`, and `--dry-run` reports merges
+without writing a file (`--dry-run` with `--out` is an error,
+exit 2). The eval regression gate now also watches dedupe:
+`eval/run_eval.py --check` scores the 16 labelled synthetic
+pairs through `eval/dedup_eval.py` and fails below the
+precision/recall floors in `eval/baseline.json`, instead of
+printing a number nobody gates on. New
+`tests/test_readme_numbers.py` pins the README evidence table
+to the code: the stated test count must equal the suite size
+and the command list must equal the parser's subcommands —
+it caught the command list still naming 8 of 12 commands.
+3 new tests, 179 total.
+
 ## 0.14.0 - 2026-12-21
 
 New `dedupe` command: merge duplicate buyer records before ranking

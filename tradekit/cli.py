@@ -37,7 +37,10 @@ def cmd_match(a):
 def cmd_dedupe(a):
     data = _json(a.buyers)
     merged, report = dedup.dedupe(data, threshold=a.threshold)
-    if a.out:
+    if a.dry_run and a.out:
+        print("error: --dry-run writes nothing; drop --out", file=sys.stderr)
+        return 2
+    if a.out and not a.dry_run:
         with open(a.out, "w", encoding="utf-8") as f:
             json.dump(merged, f, indent=2, ensure_ascii=False)
             f.write("\n")
@@ -49,12 +52,15 @@ def cmd_dedupe(a):
           f"{len(report)} duplicate group(s) merged")
     for g in report:
         print(f"  {g['kept']}: {g['merged_from']} records "
+              f"from rows {g['source_indices']} "
               f"({'; '.join(g['reasons'])})")
         if g["aliases"]:
             print("    also listed as: " + ", ".join(g["aliases"]))
         for c in g["conflicts"]:
             print("    conflict, check by hand: " + c)
-    if a.out:
+    if a.dry_run:
+        print("dry run: nothing written")
+    elif a.out:
         print(f"wrote {a.out}")
 
 
@@ -393,6 +399,8 @@ def build_parser():
                         "(same company, different spellings)")
     dd.add_argument("buyers", help="buyer list JSON")
     dd.add_argument("--out", help="write the merged buyer list here")
+    dd.add_argument("--dry-run", action="store_true",
+                    help="report merges only, write nothing")
     dd.add_argument("--threshold", type=float, default=0.88,
                     help="name similarity needed to merge (default 0.88)")
     dd.add_argument("--json", action="store_true")
