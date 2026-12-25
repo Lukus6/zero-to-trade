@@ -20,7 +20,7 @@ import json
 import math
 import sys
 
-from . import __version__, buyers, hs, inquiry, load, quote, sizes
+from . import __version__, buyers, dedup, hs, inquiry, load, quote, sizes
 
 # 2026-07-28 dropped the initialize handshake; supporting it
 # needs a second transport path, not just a version string.
@@ -94,6 +94,18 @@ TOOLS = [
            "mode": {"type": "string", "enum": ["rules", "bm25", "hybrid"]},
            "top": {"type": "integer", "minimum": 1, "maximum": 500}},
           ["profile", "buyers"]),
+    _tool("dedupe_buyers",
+          "Merge duplicate buyer records (same company under different "
+          "spellings) before ranking or outreach. buyers is the same "
+          "JSON list the CLI reads from a file. Returns the merged "
+          "list plus one report entry per merge, with the source row "
+          "indices so a merge can be undone by hand. Read-only: "
+          "nothing is written anywhere.",
+          {"buyers": {"type": "array", "maxItems": 5000,
+                      "items": {"type": "object"}},
+           "threshold": {"type": "number", "minimum": 0.5,
+                         "maximum": 1.0}},
+          ["buyers"]),
     _tool("size_info",
           "Dimensions of a tyre size and the nearest sizes by width and "
           "overall diameter on the same rim. Nearest by dimensions only, "
@@ -185,6 +197,12 @@ def call_tool(name, args):
                 "filtered_out": [{"name": n, "reason": why}
                                   for n, why in buyers.excluded(
                                       args["profile"], args["buyers"])]}
+    if name == "dedupe_buyers":
+        merged, report = dedup.dedupe(
+            args["buyers"], threshold=args.get("threshold", 0.88))
+        return {"buyers_before": len(args["buyers"]),
+                "buyers_after": len(merged),
+                "merged": merged, "merges": report}
     if name == "size_info":
         return sizes.info(args["size"])
     raise ValueError(f"unknown tool: {name}")
@@ -252,6 +270,11 @@ _SELF_CHECK_ARGS = {
                     "categories": ["TBR"], "sizes": ["12R22.5"],
                     "certs_required": [], "description": "truck tyres",
                     "contacts": []}]},
+    "dedupe_buyers": {"buyers": [
+        {"name": "Example Buyer Ltd", "country": "Nigeria",
+         "contacts": []},
+        {"name": "EXAMPLE BUYER", "country": "Nigeria",
+         "contacts": []}]},
     "size_info": {"size": "12R22.5"},
 }
 

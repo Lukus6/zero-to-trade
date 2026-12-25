@@ -12,12 +12,15 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from tradekit import dedup  # noqa: E402
 
 
-def b(name, country="Kenya", email=None, phone=None):
+def b(name, country="Kenya", email=None, phone=None, website=None):
     contacts = []
     if email:
         contacts.append({"type": "email", "value": email, "source": "web"})
     if phone:
         contacts.append({"type": "phone", "value": phone, "source": "fair"})
+    if website:
+        contacts.append({"type": "website", "value": website,
+                         "source": "web"})
     return {"name": name, "country": country, "contacts": contacts}
 
 
@@ -43,6 +46,21 @@ PAIRS = [
     (b("Dar Tyre Centre", "Tanzania"), b("Dar Truck Parts", "Tanzania"), False),
     (b("Apapa Wheels Ltd", "Nigeria"), b("Apapa Tyre Depot", "Nigeria"), False),
     (b("Santos Pneus", "Brazil"), b("Santos Pneus Comercio", "Brazil"), False),
+    # Hard cases added 2026-12-25: each one is a merge a looser rule
+    # would get wrong, or a spelling variant a stricter one misses.
+    (b("Al-Noor Tyres Ltd", "UAE"), b("Al Noor Tyres", "UAE"), True),
+    (b("Rhein Reifen GmbH", "Germany"), b("Rhein Reifen", "Germany"), True),
+    (b("KTP East Africa", website="https://www.kilima.example/about"),
+     b("Kilima Truck Parts", website="kilima.example"), True),
+    (b("Alpha Tyres", phone="1234567"),
+     b("Beta Motors", "Uganda", phone="1234567"), False),
+    (b("Alpha Tyres", email="alpha@outlook" + ".com"),
+     b("Beta Tyres", email="beta@outlook" + ".com"), False),
+    (b("Kilima Truck Part", "Kenya"),
+     b("Kilima Truck Parts", "Tanzania"), False),
+    (b("Global Trading Ltd", "Kenya"),
+     b("Global Trading LLC", "Uganda"), False),
+    (b("Mombasa Tyre Centre"), b("Mombasa Truck Centre"), False),
 ]
 
 

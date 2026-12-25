@@ -45,6 +45,10 @@ FREE_MAIL = {
     "163.com", "qq.com", "mail.ru", "proton.me", "icloud.com",
 }
 LIST_FIELDS = ("categories", "sizes", "certs_required")
+# Sequential filler numbers pass the repeated-digit check above but
+# identify nobody; sample exports are full of them.
+_PLACEHOLDER_PHONES = {"1234567", "12345678", "123456789",
+                       "1234567890", "0123456789", "9876543210"}
 
 
 def normalize_name(name):
@@ -79,7 +83,8 @@ def _phones(buyer):
             # Placeholder numbers (0000000, 1111111, 1234567) sit in
             # half the sample lists ever exported. They identify
             # nobody, and merging on them collapses the whole list.
-            if len(digits) >= 7 and len(set(digits)) > 2:
+            if len(digits) >= 7 and len(set(digits)) > 2 \
+                    and digits not in _PLACEHOLDER_PHONES:
                 out.add(digits)
     return out
 

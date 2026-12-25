@@ -41,7 +41,11 @@ test or a runnable eval in this repo, not at a description of one.
 | Explainable scoring, two implementations | [`tradekit/signals.py`](tradekit/signals.py) and its JavaScript port in [`docs/signal.html`](docs/signal.html) agree on a 146-case generated grid ([`tests/test_signal_parity.py`](tests/test_signal_parity.py)); [`eval/signal_eval.py`](eval/signal_eval.py) checks determinism, monotone decay, ablation and weight sensitivity |
 | MCP / API design | [`tradekit/mcp.py`](tradekit/mcp.py): read-only tools, inline JSON instead of file paths so the server cannot read disk, argument validation, `--self-check` |
 | Domain modelling from real trade work | certificate hard gate, CIF insurance at 110% as a division, container geometry calibrated by past loads, first-touch drafts that never quote ([`ARCHITECTURE.md`](ARCHITECTURE.md) explains each call and its cost) |
-| Engineering hygiene | 179 tests, CI on Python 3.10-3.13, stdlib-only import check, privacy scan for real emails/phones, `--json` and exit codes on every command |
+| Engineering hygiene | 183 tests, CI on Python 3.10-3.13, stdlib-only import check, privacy scan for real emails/phones, `--json` and exit codes on every command |
+
+One-page summary with current numbers and their limits:
+[docs/evidence.md](docs/evidence.md) (generated from the code by
+`eval/evidence.py`; a test fails if it goes stale).
 
 Architecture, design decisions and their trade-offs:
 [ARCHITECTURE.md](ARCHITECTURE.md). Developing:
@@ -141,7 +145,7 @@ more differently named records counts as a switchboard, not a
 buyer. Merging unions the list fields, keeps the other spellings
 under `aliases`, and prints field conflicts (country, type, price
 band) for a human to settle instead of overwriting them.
-`eval/dedup_eval.py` scores 16 hand-labelled synthetic pairs
+`eval/dedup_eval.py` scores 24 hand-labelled synthetic pairs
 (precision 1.00, recall 1.00 on 2026-12-21); the pairs are made
 up, so that shows the rules behave as written, not accuracy on a
 real list.
@@ -297,7 +301,7 @@ output, never silent.
 
 The same tools can also be called by an AI client: `check_inquiry`,
 `suggest_hs_code`, `quote_ladder`, `plan_load`, `match_buyers`,
-`size_info`. Point any MCP client at that command. Three boundaries
+`dedupe_buyers`, `size_info`. Point any MCP client at that command. Three boundaries
 are deliberate: every tool is read-only, buyer matching takes the
 profile and buyer list inline as JSON instead of file paths so the
 server cannot be used to read files off disk, and arguments are

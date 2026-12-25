@@ -38,7 +38,8 @@ class TestMcp(unittest.TestCase):
         names = {t["name"] for t in tools}
         self.assertEqual(names, {"check_inquiry", "suggest_hs_code",
                                  "quote_ladder", "plan_load",
-                                 "match_buyers", "size_info"})
+                                 "match_buyers", "dedupe_buyers",
+                                 "size_info"})
         for t in tools:
             self.assertEqual(t["inputSchema"]["type"], "object")
             self.assertTrue(t["inputSchema"]["required"])
@@ -124,3 +125,26 @@ class TestMcp(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestMcpDedupe(unittest.TestCase):
+    def test_dedupe_merges_and_reports_source_indices(self):
+        r = rpc("tools/call", {"name": "dedupe_buyers", "arguments": {
+            "buyers": [
+                {"name": "Example Buyer Ltd", "country": "Nigeria",
+                 "contacts": []},
+                {"name": "EXAMPLE BUYER", "country": "Nigeria",
+                 "contacts": []},
+                {"name": "Other Motors", "country": "Kenya",
+                 "contacts": []}]}})
+        self.assertFalse(r["result"]["isError"])
+        data = r["result"]["structuredContent"]
+        self.assertEqual(data["buyers_before"], 3)
+        self.assertEqual(data["buyers_after"], 2)
+        self.assertEqual(len(data["merges"]), 1)
+        self.assertEqual(data["merges"][0]["source_indices"], [0, 1])
+
+    def test_dedupe_threshold_out_of_range_is_an_error(self):
+        r = rpc("tools/call", {"name": "dedupe_buyers", "arguments": {
+            "buyers": [], "threshold": 1.5}})
+        self.assertTrue(r["result"]["isError"])

@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.16.0 - 2026-12-25
+
+The MCP server now exposes `dedupe_buyers` (7 read-only tools):
+buyer records go in inline, the merged list and one report entry
+per merge come back, with `source_indices` so a merge can be
+undone by hand. `docs/evidence.md` is a one-page summary whose
+numbers (version, command count, test count, MCP tools, eval
+scores with their limits) are generated from the code by
+`eval/evidence.py`; a test fails when the committed page differs
+from a fresh render, so the page cannot quietly go stale. The
+dedupe eval grows from 16 to 24 hand-labelled synthetic pairs
+(hard negatives: same name in different countries, placeholder
+phones, free-mail domains, generic-only names), and sequential
+placeholder numbers such as 1234567 no longer count as identity
+evidence. 4 new tests, 183 total.
+
 ## 0.15.0 - 2026-12-24
 
 `dedupe` reports are now reversible by hand: each merged group

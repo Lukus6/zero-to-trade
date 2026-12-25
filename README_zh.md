@@ -36,7 +36,7 @@
 | 可解释评分、双实现对拍 | [`tradekit/signals.py`](tradekit/signals.py) 与 [`docs/signal.html`](docs/signal.html) 里的 JS 移植版，在 146 个生成用例上逐项一致（[`tests/test_signal_parity.py`](tests/test_signal_parity.py)）；[`eval/signal_eval.py`](eval/signal_eval.py) 查确定性、衰减单调性、消融和权重敏感性 |
 | MCP / 接口设计 | [`tradekit/mcp.py`](tradekit/mcp.py)：只读工具、参数内联 JSON 不给文件路径（服务器读不了磁盘）、参数校验、`--self-check` 自检 |
 | 从真业务长出来的领域建模 | 证书硬门槛、CIF 按 110% 投保的除法、装柜几何用历史装柜校准、首触绝不报价（每条判断和代价写在 [`ARCHITECTURE.md`](ARCHITECTURE.md)） |
-| 工程习惯 | 179 项测试、CI 跑 Python 3.10-3.13、只用标准库的导入检查、真实邮箱/手机号隐私扫描、每条命令都有 `--json` 和退出码约定 |
+| 工程习惯 | 183 项测试、CI 跑 Python 3.10-3.13、只用标准库的导入检查、真实邮箱/手机号隐私扫描、每条命令都有 `--json` 和退出码约定 |
 
 架构与设计取舍：[ARCHITECTURE.md](ARCHITECTURE.md)。
 开发说明：[CONTRIBUTING.md](CONTRIBUTING.md)。
@@ -96,7 +96,7 @@
     $ python -m tradekit dedupe buyers.json --out buyers.clean.json
     30 records in, 30 buyers out, 0 duplicate group(s) merged
 
-合并条件卡得很死：邮箱域名相同、电话相同、去掉法律后缀和标点后名字完全一致、或同国家名字高度相似。同名不同国家不只凭名字合并，+000 0000 0000 这类占位号码不算身份，同一个电话被三家以上不同名字的记录共用时算总机、不算一家。合并时列表字段取并集，其他写法留作 `aliases`，国家、类型、价格带对不上的地方打印出来让人定，不悄悄覆盖。`eval/dedup_eval.py` 用 16 对手工标注的合成样本打分（2026-12-21 精确率 1.00、召回率 1.00）；样本是编的，只能说明规则按写的那样跑，不是真实名单上的准确率。
+合并条件卡得很死：邮箱域名相同、电话相同、去掉法律后缀和标点后名字完全一致、或同国家名字高度相似。同名不同国家不只凭名字合并，+000 0000 0000 这类占位号码不算身份，同一个电话被三家以上不同名字的记录共用时算总机、不算一家。合并时列表字段取并集，其他写法留作 `aliases`，国家、类型、价格带对不上的地方打印出来让人定，不悄悄覆盖。`eval/dedup_eval.py` 用 24 对手工标注的合成样本打分（2026-12-21 精确率 1.00、召回率 1.00）；样本是编的，只能说明规则按写的那样跑，不是真实名单上的准确率。
 
 ## inquiry：买家问了什么，还缺什么
 
@@ -200,7 +200,8 @@
     $ python -m tradekit mcp
 
 同一套工具也能被 AI 客户端调用：`check_inquiry`、`suggest_hs_code`、
-`quote_ladder`、`plan_load`、`match_buyers`、`size_info`，把客户端
+`quote_ladder`、`plan_load`、`match_buyers`、`dedupe_buyers`、
+`size_info`，把客户端
 指向这个命令就行。三条边界是故意定的：每个工具都只读；买家匹配的
 数据直接以 JSON 传入、不读文件路径，服务端读不到磁盘上的文件；入参
 先校验（类型、长度、范围）再执行。
