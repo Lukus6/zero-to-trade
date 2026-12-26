@@ -1,0 +1,857 @@
+[
+ {
+  "name": "Example Buyer 01 (fictional)",
+  "country": "Tanzania",
+  "categories": [
+   "TBR"
+  ],
+  "sizes": [
+   "195/65R15"
+  ],
+  "typical_order_containers": 1,
+  "price_band": "mid",
+  "type": "distributor",
+  "won": false
+ },
+ {
+  "name": "Example Buyer 02 (fictional)",
+  "country": "Chile",
+  "categories": [
+   "TBR"
+  ],
+  "sizes": [
+   "315/80R22.5",
+   "12R22.5"
+  ],
+  "typical_order_containers": 2,
+  "price_band": "budget",
+  "type": "distributor",
+  "won": false
+ },
+ {
+  "name": "Example Buyer 03 (fictional)",
+  "country": "Kenya",
+  "categories": [
+   "TBR"
+  ],
+  "sizes": [
+   "195/65R15"
+  ],
+  "typical_order_containers": 9,
+  "price_band": "mid",
+  "type": "fleet",
+  "won": false
+ },
+ {
+  "name": "Example Buyer 04 (fictional)",
+  "country": "Chile",
+  "categories": [
+   "TBR"
+  ],
+  "sizes": [
+   "195/65R15"
+  ],
+  "typical_order_containers": 1,
+  "price_band": "budget",
+  "type": "fleet",
+  "won": true
+ },
+ {
+  "name": "Example Buyer 05 (fictional)",
+  "country": "Chile",
+  "categories": [
+   "TBR"
+  ],
+  "sizes": [
+   "195/65R15"
+  ],
+  "typical_order_containers": 2,
+  "price_band": "premium",
+  "type": "fleet",
+  "won": false
+ },
+ {
+  "name": "Example Buyer 06 (fictional)",
+  "country": "Tanzania",
+  "categories": [
+   "TBR"
+  ],
+  "sizes": [
+   "195/65R15"
+  ],
+  "typical_order_containers": 1,
+  "price_band": "budget",
+  "type": "importer",
+  "won": true
+ },
+ {
+  "name": "Example Buyer 07 (fictional)",
+  "country": "Peru",
+  "categories": [
+   "TBR"
+  ],
+  "sizes": [
+   "315/80R22.5",
+   "12R22.5"
+  ],
+  "typical_order_containers": 1,
+  "price_band": "budget",
+  "type": "importer",
+  "won": false
+ },
+ {
+  "name": "Example Buyer 08 (fictional)",
+  "country": "Tanzania",
+  "categories": [
+   "TBR"
+  ],
+  "sizes": [
+   "315/80R22.5",
+   "12R22.5"
+  ],
+  "typical_order_containers": 4,
+  "price_band": "budget",
+  "type": "fleet",
+  "won": false
+ },
+ {
+  "name": "Example Buyer 09 (fictional)",
+  "country": "Chile",
+  "categories": [
+   "TBR"
+  ],
+  "sizes": [
+   "195/65R15"
+  ],
+  "typical_order_containers": 4,
+  "price_band": "premium",
+  "type": "fleet",
+  "won": false
+ },
+ {
+  "name": "Example Buyer 10 (fictional)",
+  "country": "Tanzania",
+  "categories": [
+   "TBR"
+  ],
+  "sizes": [
+   "195/65R15"
+  ],
+  "typical_order_containers": 9,
+  "price_band": "budget",
+  "type": "importer",
+  "won": true
+ },
+ {
+  "name": "Example Buyer 11 (fictional)",
+  "country": "Chile",
+  "categories": [
+   "TBR"
+  ],
+  "sizes": [
+   "195/65R15"
+  ],
+  "typical_order_containers": 4,
+  "price_band": "mid",
+  "type": "distributor",
+  "won": true
+ },
+ {
+  "name": "Example Buyer 12 (fictional)",
+  "country": "Tanzania",
+  "categories": [
+   "TBR"
+  ],
+  "sizes": [
+   "315/80R22.5",
+   "12R22.5"
+  ],
+  "typical_order_containers": 4,
+  "price_band": "premium",
+  "type": "importer",
+  "won": true
+ },
+ {
+  "name": "Example Buyer 13 (fictional)",
+  "country": "Peru",
+  "categories": [
+   "TBR"
+  ],
+  "sizes": [
+   "12R22.5"
+  ],
+  "typical_order_containers": 1,
+  "price_band": "premium",
+  "type": "distributor",
+  "won": true
+ },
+ {
+  "name": "Example Buyer 14 (fictional)",
+  "country": "Tanzania",
+  "categories": [
+   "TBR"
+  ],
+  "sizes": [
+   "12R22.5"
+  ],
+  "typical_order_containers": 2,
+  "price_band": "mid",
+  "type": "importer",
+  "won": false
+ },
+ {
+  "name": "Example Buyer 15 (fictional)",
+  "country": "Kenya",
+  "categories": [
+   "TBR"
+  ],
+  "sizes": [
+   "12R22.5"
+  ],
+  "typical_order_containers": 2,
+  "price_band": "mid",
+  "type": "distributor",
+  "won": false
+ },
+ {
+  "name": "Example Buyer 16 (fictional)",
+  "country": "Chile",
+  "categories": [
+   "TBR"
+  ],
+  "sizes": [
+   "315/80R22.5",
+   "12R22.5"
+  ],
+  "typical_order_containers": 9,
+  "price_band": "budget",
+  "type": "importer",
+  "won": false
+ },
+ {
+  "name": "Example Buyer 17 (fictional)",
+  "country": "Kenya",
+  "categories": [
+   "TBR"
+  ],
+  "sizes": [
+   "315/80R22.5",
+   "12R22.5"
+  ],
+  "typical_order_containers": 4,
+  "price_band": "budget",
+  "type": "importer",
+  "won": true
+ },
+ {
+  "name": "Example Buyer 18 (fictional)",
+  "country": "Chile",
+  "categories": [
+   "TBR"
+  ],
+  "sizes": [
+   "195/65R15"
+  ],
+  "typical_order_containers": 2,
+  "price_band": "mid",
+  "type": "distributor",
+  "won": true
+ },
+ {
+  "name": "Example Buyer 19 (fictional)",
+  "country": "Kenya",
+  "categories": [
+   "TBR"
+  ],
+  "sizes": [
+   "12R22.5"
+  ],
+  "typical_order_containers": 4,
+  "price_band": "mid",
+  "type": "fleet",
+  "won": false
+ },
+ {
+  "name": "Example Buyer 20 (fictional)",
+  "country": "Kenya",
+  "categories": [
+   "TBR"
+  ],
+  "sizes": [
+   "195/65R15"
+  ],
+  "typical_order_containers": 4,
+  "price_band": "premium",
+  "type": "distributor",
+  "won": true
+ },
+ {
+  "name": "Example Buyer 21 (fictional)",
+  "country": "Peru",
+  "categories": [
+   "TBR"
+  ],
+  "sizes": [
+   "12R22.5"
+  ],
+  "typical_order_containers": 9,
+  "price_band": "premium",
+  "type": "importer",
+  "won": true
+ },
+ {
+  "name": "Example Buyer 22 (fictional)",
+  "country": "Kenya",
+  "categories": [
+   "TBR"
+  ],
+  "sizes": [
+   "315/80R22.5",
+   "12R22.5"
+  ],
+  "typical_order_containers": 4,
+  "price_band": "premium",
+  "type": "distributor",
+  "won": false
+ },
+ {
+  "name": "Example Buyer 23 (fictional)",
+  "country": "Peru",
+  "categories": [
+   "TBR"
+  ],
+  "sizes": [
+   "195/65R15"
+  ],
+  "typical_order_containers": 4,
+  "price_band": "budget",
+  "type": "fleet",
+  "won": true
+ },
+ {
+  "name": "Example Buyer 24 (fictional)",
+  "country": "Kenya",
+  "categories": [
+   "TBR"
+  ],
+  "sizes": [
+   "195/65R15"
+  ],
+  "typical_order_containers": 1,
+  "price_band": "premium",
+  "type": "fleet",
+  "won": false
+ },
+ {
+  "name": "Example Buyer 25 (fictional)",
+  "country": "Peru",
+  "categories": [
+   "TBR"
+  ],
+  "sizes": [
+   "195/65R15"
+  ],
+  "typical_order_containers": 4,
+  "price_band": "mid",
+  "type": "importer",
+  "won": false
+ },
+ {
+  "name": "Example Buyer 26 (fictional)",
+  "country": "Kenya",
+  "categories": [
+   "TBR"
+  ],
+  "sizes": [
+   "315/80R22.5",
+   "12R22.5"
+  ],
+  "typical_order_containers": 1,
+  "price_band": "mid",
+  "type": "importer",
+  "won": true
+ },
+ {
+  "name": "Example Buyer 27 (fictional)",
+  "country": "Tanzania",
+  "categories": [
+   "TBR"
+  ],
+  "sizes": [
+   "12R22.5"
+  ],
+  "typical_order_containers": 4,
+  "price_band": "budget",
+  "type": "fleet",
+  "won": true
+ },
+ {
+  "name": "Example Buyer 28 (fictional)",
+  "country": "Chile",
+  "categories": [
+   "TBR"
+  ],
+  "sizes": [
+   "315/80R22.5",
+   "12R22.5"
+  ],
+  "typical_order_containers": 4,
+  "price_band": "mid",
+  "type": "importer",
+  "won": false
+ },
+ {
+  "name": "Example Buyer 29 (fictional)",
+  "country": "Peru",
+  "categories": [
+   "TBR"
+  ],
+  "sizes": [
+   "195/65R15"
+  ],
+  "typical_order_containers": 2,
+  "price_band": "premium",
+  "type": "fleet",
+  "won": false
+ },
+ {
+  "name": "Example Buyer 30 (fictional)",
+  "country": "Chile",
+  "categories": [
+   "TBR"
+  ],
+  "sizes": [
+   "315/80R22.5",
+   "12R22.5"
+  ],
+  "typical_order_containers": 9,
+  "price_band": "mid",
+  "type": "distributor",
+  "won": true
+ },
+ {
+  "name": "Example Buyer 31 (fictional)",
+  "country": "Peru",
+  "categories": [
+   "TBR"
+  ],
+  "sizes": [
+   "195/65R15"
+  ],
+  "typical_order_containers": 9,
+  "price_band": "mid",
+  "type": "importer",
+  "won": false
+ },
+ {
+  "name": "Example Buyer 32 (fictional)",
+  "country": "Kenya",
+  "categories": [
+   "TBR"
+  ],
+  "sizes": [
+   "195/65R15"
+  ],
+  "typical_order_containers": 9,
+  "price_band": "budget",
+  "type": "distributor",
+  "won": false
+ },
+ {
+  "name": "Example Buyer 33 (fictional)",
+  "country": "Chile",
+  "categories": [
+   "TBR"
+  ],
+  "sizes": [
+   "315/80R22.5",
+   "12R22.5"
+  ],
+  "typical_order_containers": 2,
+  "price_band": "budget",
+  "type": "importer",
+  "won": true
+ },
+ {
+  "name": "Example Buyer 34 (fictional)",
+  "country": "Kenya",
+  "categories": [
+   "TBR"
+  ],
+  "sizes": [
+   "315/80R22.5",
+   "12R22.5"
+  ],
+  "typical_order_containers": 2,
+  "price_band": "budget",
+  "type": "distributor",
+  "won": true
+ },
+ {
+  "name": "Example Buyer 35 (fictional)",
+  "country": "Kenya",
+  "categories": [
+   "TBR"
+  ],
+  "sizes": [
+   "315/80R22.5",
+   "12R22.5"
+  ],
+  "typical_order_containers": 2,
+  "price_band": "mid",
+  "type": "distributor",
+  "won": true
+ },
+ {
+  "name": "Example Buyer 36 (fictional)",
+  "country": "Chile",
+  "categories": [
+   "TBR"
+  ],
+  "sizes": [
+   "195/65R15"
+  ],
+  "typical_order_containers": 4,
+  "price_band": "budget",
+  "type": "importer",
+  "won": true
+ },
+ {
+  "name": "Example Buyer 37 (fictional)",
+  "country": "Kenya",
+  "categories": [
+   "TBR"
+  ],
+  "sizes": [
+   "195/65R15"
+  ],
+  "typical_order_containers": 4,
+  "price_band": "mid",
+  "type": "distributor",
+  "won": true
+ },
+ {
+  "name": "Example Buyer 38 (fictional)",
+  "country": "Tanzania",
+  "categories": [
+   "TBR"
+  ],
+  "sizes": [
+   "315/80R22.5",
+   "12R22.5"
+  ],
+  "typical_order_containers": 1,
+  "price_band": "premium",
+  "type": "distributor",
+  "won": true
+ },
+ {
+  "name": "Example Buyer 39 (fictional)",
+  "country": "Tanzania",
+  "categories": [
+   "TBR"
+  ],
+  "sizes": [
+   "12R22.5"
+  ],
+  "typical_order_containers": 2,
+  "price_band": "mid",
+  "type": "distributor",
+  "won": false
+ },
+ {
+  "name": "Example Buyer 40 (fictional)",
+  "country": "Peru",
+  "categories": [
+   "TBR"
+  ],
+  "sizes": [
+   "12R22.5"
+  ],
+  "typical_order_containers": 2,
+  "price_band": "premium",
+  "type": "importer",
+  "won": false
+ },
+ {
+  "name": "Example Buyer 41 (fictional)",
+  "country": "Peru",
+  "categories": [
+   "TBR"
+  ],
+  "sizes": [
+   "12R22.5"
+  ],
+  "typical_order_containers": 4,
+  "price_band": "mid",
+  "type": "fleet",
+  "won": false
+ },
+ {
+  "name": "Example Buyer 42 (fictional)",
+  "country": "Tanzania",
+  "categories": [
+   "TBR"
+  ],
+  "sizes": [
+   "12R22.5"
+  ],
+  "typical_order_containers": 1,
+  "price_band": "premium",
+  "type": "fleet",
+  "won": false
+ },
+ {
+  "name": "Example Buyer 43 (fictional)",
+  "country": "Tanzania",
+  "categories": [
+   "TBR"
+  ],
+  "sizes": [
+   "12R22.5"
+  ],
+  "typical_order_containers": 1,
+  "price_band": "premium",
+  "type": "fleet",
+  "won": false
+ },
+ {
+  "name": "Example Buyer 44 (fictional)",
+  "country": "Peru",
+  "categories": [
+   "TBR"
+  ],
+  "sizes": [
+   "195/65R15"
+  ],
+  "typical_order_containers": 2,
+  "price_band": "mid",
+  "type": "importer",
+  "won": true
+ },
+ {
+  "name": "Example Buyer 45 (fictional)",
+  "country": "Tanzania",
+  "categories": [
+   "TBR"
+  ],
+  "sizes": [
+   "195/65R15"
+  ],
+  "typical_order_containers": 9,
+  "price_band": "budget",
+  "type": "fleet",
+  "won": false
+ },
+ {
+  "name": "Example Buyer 46 (fictional)",
+  "country": "Chile",
+  "categories": [
+   "TBR"
+  ],
+  "sizes": [
+   "195/65R15"
+  ],
+  "typical_order_containers": 2,
+  "price_band": "mid",
+  "type": "importer",
+  "won": true
+ },
+ {
+  "name": "Example Buyer 47 (fictional)",
+  "country": "Peru",
+  "categories": [
+   "TBR"
+  ],
+  "sizes": [
+   "12R22.5"
+  ],
+  "typical_order_containers": 4,
+  "price_band": "budget",
+  "type": "distributor",
+  "won": true
+ },
+ {
+  "name": "Example Buyer 48 (fictional)",
+  "country": "Tanzania",
+  "categories": [
+   "TBR"
+  ],
+  "sizes": [
+   "12R22.5"
+  ],
+  "typical_order_containers": 1,
+  "price_band": "mid",
+  "type": "importer",
+  "won": false
+ },
+ {
+  "name": "Example Buyer 49 (fictional)",
+  "country": "Peru",
+  "categories": [
+   "TBR"
+  ],
+  "sizes": [
+   "315/80R22.5",
+   "12R22.5"
+  ],
+  "typical_order_containers": 9,
+  "price_band": "mid",
+  "type": "fleet",
+  "won": true
+ },
+ {
+  "name": "Example Buyer 50 (fictional)",
+  "country": "Kenya",
+  "categories": [
+   "TBR"
+  ],
+  "sizes": [
+   "195/65R15"
+  ],
+  "typical_order_containers": 2,
+  "price_band": "budget",
+  "type": "distributor",
+  "won": true
+ },
+ {
+  "name": "Example Buyer 51 (fictional)",
+  "country": "Kenya",
+  "categories": [
+   "TBR"
+  ],
+  "sizes": [
+   "12R22.5"
+  ],
+  "typical_order_containers": 9,
+  "price_band": "mid",
+  "type": "importer",
+  "won": true
+ },
+ {
+  "name": "Example Buyer 52 (fictional)",
+  "country": "Chile",
+  "categories": [
+   "TBR"
+  ],
+  "sizes": [
+   "12R22.5"
+  ],
+  "typical_order_containers": 1,
+  "price_band": "budget",
+  "type": "fleet",
+  "won": true
+ },
+ {
+  "name": "Example Buyer 53 (fictional)",
+  "country": "Tanzania",
+  "categories": [
+   "TBR"
+  ],
+  "sizes": [
+   "12R22.5"
+  ],
+  "typical_order_containers": 4,
+  "price_band": "premium",
+  "type": "importer",
+  "won": false
+ },
+ {
+  "name": "Example Buyer 54 (fictional)",
+  "country": "Chile",
+  "categories": [
+   "TBR"
+  ],
+  "sizes": [
+   "195/65R15"
+  ],
+  "typical_order_containers": 4,
+  "price_band": "budget",
+  "type": "importer",
+  "won": true
+ },
+ {
+  "name": "Example Buyer 55 (fictional)",
+  "country": "Kenya",
+  "categories": [
+   "TBR"
+  ],
+  "sizes": [
+   "12R22.5"
+  ],
+  "typical_order_containers": 4,
+  "price_band": "budget",
+  "type": "importer",
+  "won": true
+ },
+ {
+  "name": "Example Buyer 56 (fictional)",
+  "country": "Chile",
+  "categories": [
+   "TBR"
+  ],
+  "sizes": [
+   "195/65R15"
+  ],
+  "typical_order_containers": 9,
+  "price_band": "premium",
+  "type": "fleet",
+  "won": false
+ },
+ {
+  "name": "Example Buyer 57 (fictional)",
+  "country": "Kenya",
+  "categories": [
+   "TBR"
+  ],
+  "sizes": [
+   "195/65R15"
+  ],
+  "typical_order_containers": 1,
+  "price_band": "budget",
+  "type": "importer",
+  "won": false
+ },
+ {
+  "name": "Example Buyer 58 (fictional)",
+  "country": "Kenya",
+  "categories": [
+   "TBR"
+  ],
+  "sizes": [
+   "12R22.5"
+  ],
+  "typical_order_containers": 2,
+  "price_band": "premium",
+  "type": "importer",
+  "won": true
+ },
+ {
+  "name": "Example Buyer 59 (fictional)",
+  "country": "Chile",
+  "categories": [
+   "TBR"
+  ],
+  "sizes": [
+   "195/65R15"
+  ],
+  "typical_order_containers": 1,
+  "price_band": "mid",
+  "type": "importer",
+  "won": true
+ },
+ {
+  "name": "Example Buyer 60 (fictional)",
+  "country": "Tanzania",
+  "categories": [
+   "TBR"
+  ],
+  "sizes": [
+   "12R22.5"
+  ],
+  "typical_order_containers": 9,
+  "price_band": "mid",
+  "type": "fleet",
+  "won": false
+ }
+]

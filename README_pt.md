@@ -33,6 +33,8 @@ Contatos só aparecem quando vêm com fonte (site da empresa, lista de expositor
 
 `--mode rules` (padrão) usa os campos estruturados, `--mode bm25` só a descrição em texto livre do comprador, `--mode hybrid` mistura os dois. Veja os números abaixo antes de trocar.
 
+Os pesos de pontuação podem ser reajustados com `--history` a partir de compradores anteriores marcados como ganhos ou perdidos; os filtros rígidos não mudam e abaixo de 20 linhas úteis ficam os valores padrão.
+
 ## inquiry: o que perguntaram e o que falta
 
     $ echo "hi, price for 12R22.5 one container to Lagos" | python -m tradekit inquiry

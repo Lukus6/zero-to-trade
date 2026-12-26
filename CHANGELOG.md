@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.17.0 - 2026-12-26
+
+`match` can refit its soft-score weights from won/lost history:
+`--history history.json` runs a small logistic regression (stdlib
+only) pulled toward the hand-set defaults, prints 5-fold
+cross-validated AUC for default vs learned weights, and ranks with
+the learned ones; `--weights-out` saves them, `--weights` reuses
+them. Hard gates do not move, gated-out rows do not train, and
+under 20 usable rows the defaults stay with the reason printed.
+Weights are capped at 50 points per feature and validated, so a
+typo in a weights file stops the run instead of quietly ranking on
+half a score. `eval/weights_eval.py` checks the mechanism on two
+synthetic populations (held-out AUC 0.606 to 0.797 where the
+defaults are wrong on purpose, 0.687 to 0.686 where they are
+right); no real history exists yet, and RESULTS.md says so.
+Certificate notes in the web version corrected against official
+sources: Morocco tyres are VoC destination control, not CMIM;
+Malaysia new truck tyres take an E-mark/DOT/MS mark, SIRIM
+approval is for used tyres; Algeria and Ethiopia wording fixed;
+Indonesia, South Africa and Pakistan entries made specific.
+11 new tests, 194 total.
+
 ## 0.16.0 - 2026-12-25
 
 The MCP server now exposes `dedupe_buyers` (7 read-only tools):

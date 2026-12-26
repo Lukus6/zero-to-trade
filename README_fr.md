@@ -33,6 +33,8 @@ Les contacts ne sont affichés que s'ils ont une source (site de l'entreprise, l
 
 `--mode rules` (par défaut) utilise les champs structurés, `--mode bm25` seulement la description libre de l'acheteur, `--mode hybrid` mélange les deux. Regardez les chiffres plus bas avant de changer.
 
+Les poids de score peuvent être réajustés avec `--history` à partir d'anciens acheteurs marqués gagnés ou perdus ; les filtres durs ne bougent pas et sous 20 lignes utilisables les valeurs par défaut restent.
+
 ## inquiry : ce qu'ils ont demandé, ce qui manque
 
     $ echo "hi, price for 12R22.5 one container to Lagos" | python -m tradekit inquiry

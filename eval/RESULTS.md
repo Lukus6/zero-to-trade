@@ -89,3 +89,23 @@ on the exact hand-picked weights. Throughput on the eval machine:
 about 122k buyers/sec, standard library only. The web and CLI
 engines agree on all 146 parity-grid cases
 (`tests/test_signal_parity.py`).
+
+## Learned score weights (offline, 2026-12-26)
+
+`python eval/weights_eval.py`. No real won/lost history exists yet
+(zero real users), so this is synthetic and checks the mechanism,
+not accuracy on real deals. Two seeded populations of fictional
+buyers, train 300 rows, test 1,000 rows from a different seed.
+
+In a world where deals close on price band and buyer type and
+target market means nothing, the default weights are wrong on
+purpose: held-out AUC 0.606 default, 0.797 learned. In a world
+where deals close in proportion to the default score itself,
+held-out AUC is 0.687 default, 0.686 learned: refitting does not
+lose anything worth naming when the defaults were already right.
+The fit is logistic regression pulled toward the defaults, hard
+gates unchanged, gated-out rows excluded from training, and under
+20 usable rows the defaults stay. What this does not show: whether
+any real seller's history is large or clean enough to beat the
+defaults. The 5-fold CV AUC printed by `match --history` is the
+number to watch on real data.

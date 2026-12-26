@@ -33,6 +33,8 @@ Python 3.10 以上、標準ライブラリのみ、ネットワーク接続な�
 
 `--mode rules`（デフォルト）は構造化フィールドを使い、`--mode bm25` はバイヤーの自由記述テキストだけを使い、`--mode hybrid` は両方を混ぜます。切り替える前に下の数値を見てください。
 
+スコアの重みは、成約・失注を付けた過去のバイヤー履歴から `--history` で再調整できます。ハードゲートは変わらず、使える行が20未満ならデフォルトのままです。
+
 ## inquiry: 何を聞かれたか、何が足りないか
 
     $ echo "hi, price for 12R22.5 one container to Lagos" | python -m tradekit inquiry

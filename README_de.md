@@ -33,6 +33,8 @@ Kontakte werden nur angezeigt, wenn sie eine Quelle haben (Firmenwebsite, Ausste
 
 `--mode rules` (Standard) nutzt die strukturierten Felder, `--mode bm25` nur die Freitextbeschreibung des Käufers, `--mode hybrid` mischt beides. Schau dir vor dem Umschalten die Zahlen weiter unten an.
 
+Die Punktgewichte lassen sich mit `--history` aus früheren Käufern mit gewonnen/verloren neu fitten; die harten Gates bleiben, und unter 20 nutzbaren Zeilen bleiben die Standardwerte.
+
 ## inquiry: was gefragt wurde und was fehlt
 
     $ echo "hi, price for 12R22.5 one container to Lagos" | python -m tradekit inquiry

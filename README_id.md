@@ -33,6 +33,8 @@ Kontak hanya ditampilkan kalau ada sumbernya (situs perusahaan, daftar peserta p
 
 `--mode rules` (bawaan) memakai kolom terstruktur, `--mode bm25` hanya memakai deskripsi teks bebas pembeli, `--mode hybrid` mencampur keduanya. Lihat angka di bawah sebelum mengganti mode.
 
+Bobot skor bisa disesuaikan ulang dengan `--history` dari pembeli lama yang ditandai menang atau kalah; gerbang keras tidak berubah, dan di bawah 20 baris yang bisa dipakai bobot bawaan tetap dipakai.
+
 ## inquiry: apa yang ditanyakan, apa yang kurang
 
     $ echo "hi, price for 12R22.5 one container to Lagos" | python -m tradekit inquiry

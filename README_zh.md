@@ -36,7 +36,7 @@
 | 可解释评分、双实现对拍 | [`tradekit/signals.py`](tradekit/signals.py) 与 [`docs/signal.html`](docs/signal.html) 里的 JS 移植版，在 146 个生成用例上逐项一致（[`tests/test_signal_parity.py`](tests/test_signal_parity.py)）；[`eval/signal_eval.py`](eval/signal_eval.py) 查确定性、衰减单调性、消融和权重敏感性 |
 | MCP / 接口设计 | [`tradekit/mcp.py`](tradekit/mcp.py)：只读工具、参数内联 JSON 不给文件路径（服务器读不了磁盘）、参数校验、`--self-check` 自检 |
 | 从真业务长出来的领域建模 | 证书硬门槛、CIF 按 110% 投保的除法、装柜几何用历史装柜校准、首触绝不报价（每条判断和代价写在 [`ARCHITECTURE.md`](ARCHITECTURE.md)） |
-| 工程习惯 | 183 项测试、CI 跑 Python 3.10-3.13、只用标准库的导入检查、真实邮箱/手机号隐私扫描、每条命令都有 `--json` 和退出码约定 |
+| 工程习惯 | 194 项测试、CI 跑 Python 3.10-3.13、只用标准库的导入检查、真实邮箱/手机号隐私扫描、每条命令都有 `--json` 和退出码约定 |
 
 架构与设计取舍：[ARCHITECTURE.md](ARCHITECTURE.md)。
 开发说明：[CONTRIBUTING.md](CONTRIBUTING.md)。
@@ -88,6 +88,8 @@
 联系方式只有带来源（公司官网、展商名录）时才显示。标记为个人信息的、没有来源的、从 GitHub 拿来的，一律丢掉。工具本身不爬数据，买家名单要你自己准备。
 
 `--mode rules`（默认）用结构化字段。另外还有 `--mode bm25` 和 `--mode hybrid`；下面的评测说明纯文本搜索更差，所以它们只是对照组，不是推荐用法。
+
+软分权重（目标市场 25、规格重合 30、起订量 10、产能 10、价格档 15、客户类型 10）是手定的默认值。如果你留了标好成交/没成交的历史客户，`--history history.json` 会先用这份记录重拟合权重再排序：一个往默认值拉的小型逻辑回归，历史太薄时摆不动名单。硬门槛不动，被门槛排除的行不参与训练；可用行少于 20 时保留默认值并说明原因。运行会打印默认与学出权重的 5 折交叉验证 AUC，测的是拟合没见过的行；`--weights-out` 保存学出的权重，`--weights` 以后复用。`data/history.example.json` 是一份虚构的 60 行历史，可以先拿它试；`eval/weights_eval.py` 在合成人群上验这个机制（细节和边界见 eval/RESULTS.md）。
 
 ## dedupe：同一家客户，不同写法
 

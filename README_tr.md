@@ -33,6 +33,8 @@ Sertifikalar kesin bir eleme kriteridir. Alıcı SONCAP veya INMETRO istiyor ve 
 
 `--mode rules` (varsayılan) yapılandırılmış alanları, `--mode bm25` yalnızca alıcının serbest metin açıklamasını kullanır, `--mode hybrid` ikisini karıştırır. Değiştirmeden önce aşağıdaki sayılara bak.
 
+Puan ağırlıkları, kazanıldı/kaybedildi işaretli eski alıcılardan `--history` ile yeniden ayarlanabilir; sert kapılar değişmez ve 20 kullanılabilir satırın altında varsayılanlar kalır.
+
 ## inquiry: ne sordular, ne eksik
 
     $ echo "hi, price for 12R22.5 one container to Lagos" | python -m tradekit inquiry

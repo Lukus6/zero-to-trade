@@ -33,6 +33,8 @@ Python 3.10 이상, 표준 라이브러리만 사용, 네트워크 연결 없음
 
 `--mode rules`(기본값)는 구조화된 필드를, `--mode bm25`는 바이어의 자유 텍스트 설명만, `--mode hybrid`는 둘을 섞어서 씁니다. 바꾸기 전에 아래 수치를 먼저 보세요.
 
+점수 가중치는 성사/실패로 표시한 과거 바이어 기록으로 `--history`를 써서 다시 맞출 수 있습니다. 하드 게이트는 그대로이고, 쓸 수 있는 행이 20개 미만이면 기본값이 유지됩니다.
+
 ## inquiry: 무엇을 물었고 무엇이 빠졌나
 
     $ echo "hi, price for 12R22.5 one container to Lagos" | python -m tradekit inquiry

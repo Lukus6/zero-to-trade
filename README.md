@@ -41,7 +41,7 @@ test or a runnable eval in this repo, not at a description of one.
 | Explainable scoring, two implementations | [`tradekit/signals.py`](tradekit/signals.py) and its JavaScript port in [`docs/signal.html`](docs/signal.html) agree on a 146-case generated grid ([`tests/test_signal_parity.py`](tests/test_signal_parity.py)); [`eval/signal_eval.py`](eval/signal_eval.py) checks determinism, monotone decay, ablation and weight sensitivity |
 | MCP / API design | [`tradekit/mcp.py`](tradekit/mcp.py): read-only tools, inline JSON instead of file paths so the server cannot read disk, argument validation, `--self-check` |
 | Domain modelling from real trade work | certificate hard gate, CIF insurance at 110% as a division, container geometry calibrated by past loads, first-touch drafts that never quote ([`ARCHITECTURE.md`](ARCHITECTURE.md) explains each call and its cost) |
-| Engineering hygiene | 183 tests, CI on Python 3.10-3.13, stdlib-only import check, privacy scan for real emails/phones, `--json` and exit codes on every command |
+| Engineering hygiene | 194 tests, CI on Python 3.10-3.13, stdlib-only import check, privacy scan for real emails/phones, `--json` and exit codes on every command |
 
 One-page summary with current numbers and their limits:
 [docs/evidence.md](docs/evidence.md) (generated from the code by
@@ -125,6 +125,20 @@ the buyer list.
 `--mode rules` (default) uses the structured fields. There are also
 `--mode bm25` and `--mode hybrid`; the eval below shows text search on
 its own is worse, so they stay as a comparison, not a recommendation.
+
+The soft-score weights (target market 25, size overlap 30, MOQ 10,
+capacity 10, price band 15, buyer type 10) are hand-set defaults. If
+you keep past buyers marked won or lost, `--history history.json`
+refits them from that record before ranking: a small logistic
+regression pulled toward the defaults, so a thin history cannot swing
+the list. The hard gates do not move, gated-out rows do not train the
+fit, and with fewer than 20 usable rows the defaults stay and the run
+says why. It prints 5-fold cross-validated AUC for default vs learned
+weights, measured on rows the fit did not see; `--weights-out` saves
+the learned weights and `--weights` reuses them later. A fictional
+60-row history ships in `data/history.example.json` so the flags can
+be tried; `eval/weights_eval.py` checks the mechanism on synthetic
+populations (details and limits in eval/RESULTS.md).
 
 ## dedupe: same buyer, different spellings
 

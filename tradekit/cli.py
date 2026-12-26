@@ -14,7 +14,38 @@ def _json(path):
 def cmd_match(a):
     seller = _json(a.profile)
     data = _json(a.buyers)
-    rows = buyers.rank(seller, data, mode=a.mode, top=a.top)
+    weights = None
+    if a.history and a.weights:
+        print("error: --history and --weights are alternatives; "
+              "pick one", file=sys.stderr)
+        return 2
+    if a.weights:
+        weights = buyers.check_weights(_json(a.weights))
+    if a.history:
+        log = sys.stderr if a.json else sys.stdout
+        report = buyers.learn_weights(seller, _json(a.history))
+        weights = report["weights"]
+        print(f"weights from history: {report['n']} usable rows "
+              f"({report['won']} won, {report['lost']} lost, "
+              f"{report['gated_out']} gated out)", file=log)
+        if report["fallback"]:
+            print("  " + report["fallback"], file=log)
+        else:
+            print("  learned: " + ", ".join(
+                f"{k} {v:g}" for k, v in weights.items()), file=log)
+            print(f"  5-fold CV AUC: default "
+                  f"{report['cv_auc_default']}, learned "
+                  f"{report['cv_auc_learned']} (rows the fit did not see)", file=log)
+        if a.weights_out:
+            with open(a.weights_out, "w", encoding="utf-8") as f:
+                json.dump(weights, f, indent=2)
+                f.write("\n")
+            print(f"  wrote {a.weights_out}", file=log)
+    elif a.weights_out:
+        print("error: --weights-out needs --history", file=sys.stderr)
+        return 2
+    rows = buyers.rank(seller, data, mode=a.mode, top=a.top,
+                       weights=weights)
     if a.json:
         print(json.dumps(rows, indent=2, ensure_ascii=False))
         return
@@ -302,6 +333,14 @@ def build_parser():
     m.add_argument("profile")
     m.add_argument("buyers")
     m.add_argument("--mode", default="rules", choices=["rules", "bm25", "hybrid"])
+    m.add_argument("--history",
+                   help="JSON list of past buyers with \"won\": true/false; "
+                        "refit the score weights from it before ranking")
+    m.add_argument("--weights",
+                   help="JSON object of score weights saved earlier "
+                        "(feature -> points)")
+    m.add_argument("--weights-out",
+                   help="with --history: save the learned weights here")
     m.add_argument("--top", type=int, default=10)
     m.add_argument("--json", action="store_true")
     m.set_defaults(fn=cmd_match)
