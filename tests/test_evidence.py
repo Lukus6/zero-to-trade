@@ -22,6 +22,15 @@ class EvidencePageTest(unittest.TestCase):
             committed = f.read()
         self.assertEqual(committed, _evidence().render())
 
+    def test_committed_html_matches_fresh_render(self):
+        with open(os.path.join(ROOT, "docs", "evidence.html"),
+                  encoding="utf-8") as f:
+            committed = f.read()
+        fresh = _evidence().render_html()
+        self.assertEqual(committed, fresh)
+        self.assertIn("No real users yet", fresh)
+        self.assertNotIn("<script", fresh)
+
     def test_page_states_its_limits(self):
         page = _evidence().render()
         self.assertIn("training-set score", page)

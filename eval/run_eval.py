@@ -9,6 +9,7 @@ number. Floors sit just under the current scores; raising one is a
 import json
 import math
 import os
+import random
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -79,6 +80,61 @@ def eval_extract():
     return p, r, tp, fp, fn, misses, rows
 
 
+def eval_extract_by_field():
+    """Per-field precision/recall for inquiry extraction.
+
+    The headline score can hide which field is leaking; this breaks
+    tp/fp/fn out by field so a weak field (say, quantity) is visible
+    instead of averaged away. Field totals sum to the headline counts.
+    """
+    counts = {}
+    for line in open(os.path.join(ROOT, "data/inquiries.example.jsonl")):
+        row = json.loads(line)
+        got = _pairs(inquiry.extract(row["text"]))
+        want = _pairs(row["expected"])
+        for field, _val in got | want:
+            counts.setdefault(field, [0, 0, 0])
+        for field, _val in got & want:
+            counts[field][0] += 1
+        for field, _val in got - want:
+            counts[field][1] += 1
+        for field, _val in want - got:
+            counts[field][2] += 1
+    out = {}
+    for field in sorted(counts):
+        tp, fp, fn = counts[field]
+        out[field] = (tp / (tp + fp) if tp + fp else 0.0,
+                      tp / (tp + fn) if tp + fn else 0.0, tp, fp, fn)
+    return out
+
+
+def eval_match_shuffle_stable(seeds=(1, 7, 42)):
+    """Share of (profile, seed) runs whose rules-mode top 10 is
+    unchanged when the buyer list order is shuffled.
+
+    Ranking must not depend on input order; if it drifts, the same
+    list gives different answers on different days and nobody trusts
+    it. Returns 1.0 when every shuffled run matches the base order.
+    """
+    data = json.load(open(os.path.join(ROOT, "data/buyers.example.json")))
+    labels = json.load(open(os.path.join(ROOT, "eval/buyer_labels.json")))
+    stable = total = 0
+    for prof in labels:
+        if prof.startswith("_"):
+            continue
+        seller = json.load(open(os.path.join(ROOT, prof)))
+        base = [(r["name"], r["score"])
+                for r in buyers.rank(seller, data, mode="rules", top=10)]
+        for seed in seeds:
+            shuffled = list(data)
+            random.Random(seed).shuffle(shuffled)
+            got = [(r["name"], r["score"]) for r in
+                   buyers.rank(seller, shuffled, mode="rules", top=10)]
+            total += 1
+            stable += got == base
+    return stable / total if total else 0.0
+
+
 def metrics():
     """Headline numbers the baseline gate watches."""
     match = eval_match()
@@ -89,7 +145,8 @@ def metrics():
             "extract_precision": p,
             "extract_recall": r,
             "dedup_precision": dp,
-            "dedup_recall": dr}
+            "dedup_recall": dr,
+            "match_shuffle_stable": eval_match_shuffle_stable()}
 
 
 def check(m, baseline):
@@ -115,6 +172,12 @@ if __name__ == "__main__":
     print(f"  precision {p:.2f}  recall {r:.2f}  (tp {tp}, fp {fp}, fn {fn})")
     for kind, (field, val), text in misses:
         print(f"  {kind:<6} {field}={val!r}  <- {text}")
+    print("  by field:")
+    for field, (fp_, fr, ftp, ffp, ffn) in eval_extract_by_field().items():
+        print(f"    {field:<16} precision {fp_:.2f}  recall {fr:.2f}  "
+              f"(tp {ftp}, fp {ffp}, fn {ffn})")
+    print(f"\nmatch shuffle stability (rules top 10, 3 seeds x 2 profiles): "
+          f"{eval_match_shuffle_stable():.2f}")
     dp, dr, dtp, dfp, dfn, dtn = dedup_eval.scores()
     print(f"\ndedupe ({len(dedup_eval.PAIRS)} labelled synthetic pairs)")
     print(f"  precision {dp:.2f}  recall {dr:.2f}  "

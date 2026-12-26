@@ -5,5 +5,6 @@
   "extract_precision": 0.99,
   "extract_recall": 0.98,
   "dedup_precision": 0.99,
-  "dedup_recall": 0.99
+  "dedup_recall": 0.99,
+  "match_shuffle_stable": 1.0
 }

@@ -11,9 +11,9 @@ If a number here disagrees with the repo, the test suite fails.
 
 | | |
 |---|---|
-| Version | 0.17.0 |
+| Version | 0.18.0 |
 | Commands | 12: agent, dedupe, hs, inquiry, load, match, mcp, pi, query, quote, signal, size |
-| Tests | 194 (run: `python3 -m unittest discover -s tests`) |
+| Tests | 197 (run: `python3 -m unittest discover -s tests`) |
 | MCP tools | 7 read-only: check_inquiry, suggest_hs_code, quote_ladder, plan_load, match_buyers, dedupe_buyers, size_info |
 
 ## Evaluation numbers, with their limits

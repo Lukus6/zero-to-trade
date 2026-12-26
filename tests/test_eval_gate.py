@@ -21,6 +21,18 @@ class EvalGateTest(unittest.TestCase):
         self.assertEqual(len(fails), 1)
         self.assertIn("below floor", fails[0])
 
+    def test_field_counts_reconcile_with_headline(self):
+        _p, _r, tp, fp, fn, _misses, _rows = run_eval.eval_extract()
+        by_field = run_eval.eval_extract_by_field()
+        self.assertEqual(sum(v[2] for v in by_field.values()), tp)
+        self.assertEqual(sum(v[3] for v in by_field.values()), fp)
+        self.assertEqual(sum(v[4] for v in by_field.values()), fn)
+        # the one known miss is a quantity, and the field table says so
+        self.assertLess(by_field["quantity"][1], 1.0)
+
+    def test_match_top10_stable_under_shuffle(self):
+        self.assertEqual(run_eval.eval_match_shuffle_stable(), 1.0)
+
     def test_unmeasured_metric_fails_and_note_ignored(self):
         fails = run_eval.check({}, {"_note": "x", "match_rules_p_at_5": 1.0})
         self.assertEqual(fails, ["match_rules_p_at_5: not measured"])

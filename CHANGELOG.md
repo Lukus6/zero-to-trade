@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.18.0 - 2026-12-26
+
+Inquiry extraction now reports precision/recall per field in
+`eval/run_eval.py` (sizes, quantity, port, payment, incoterm,
+certificates, lead time, load index), with field counts reconciled
+against the headline by test; the one known miss shows up where it
+belongs, quantity recall 0.95, instead of hiding in the overall
+0.99. Buyer matching gains a shuffle-stability check: the rules-mode
+top 10 must be identical when the buyer list order is shuffled
+(3 seeds x 2 profiles, currently 1.00), and it joins the baseline
+gate in `eval/baseline.json` at a 1.0 floor. The one-page evidence
+summary also renders as standalone `docs/evidence.html` (no external
+assets) from the same measured numbers, checked by the same
+stale-page test. 3 new tests, 197 total.
+
 ## 0.17.0 - 2026-12-26
 
 `match` can refit its soft-score weights from won/lost history:

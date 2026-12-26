@@ -36,7 +36,7 @@
 | 可解释评分、双实现对拍 | [`tradekit/signals.py`](tradekit/signals.py) 与 [`docs/signal.html`](docs/signal.html) 里的 JS 移植版，在 146 个生成用例上逐项一致（[`tests/test_signal_parity.py`](tests/test_signal_parity.py)）；[`eval/signal_eval.py`](eval/signal_eval.py) 查确定性、衰减单调性、消融和权重敏感性 |
 | MCP / 接口设计 | [`tradekit/mcp.py`](tradekit/mcp.py)：只读工具、参数内联 JSON 不给文件路径（服务器读不了磁盘）、参数校验、`--self-check` 自检 |
 | 从真业务长出来的领域建模 | 证书硬门槛、CIF 按 110% 投保的除法、装柜几何用历史装柜校准、首触绝不报价（每条判断和代价写在 [`ARCHITECTURE.md`](ARCHITECTURE.md)） |
-| 工程习惯 | 194 项测试、CI 跑 Python 3.10-3.13、只用标准库的导入检查、真实邮箱/手机号隐私扫描、每条命令都有 `--json` 和退出码约定 |
+| 工程习惯 | 197 项测试、CI 跑 Python 3.10-3.13、只用标准库的导入检查、真实邮箱/手机号隐私扫描、每条命令都有 `--json` 和退出码约定 |
 
 架构与设计取舍：[ARCHITECTURE.md](ARCHITECTURE.md)。
 开发说明：[CONTRIBUTING.md](CONTRIBUTING.md)。
