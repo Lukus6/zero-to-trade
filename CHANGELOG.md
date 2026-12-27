@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.19.0 - 2026-12-27
+
+Inquiry extraction reads a bare container mention as one container:
+"we need 40 feet container mixed sizes" now yields `1x40GP`, where
+the number is the container size, not a count. A counted form is not
+double-counted, and "per 40HQ" stays a price basis, not a quantity.
+That closes the last labelled miss, so extraction on the 24 training
+inquiries is precision 1.00 / recall 1.00 (103/103) — a training-set
+score, still not held-out; the baseline recall floor rises to 0.99.
+The evidence page (md and HTML) now shows extraction precision and
+recall per field with tp/fp/fn, so a thin field is visible instead
+of averaged away. CLI help for all 12 commands is pinned by a
+snapshot test; changing help text means regenerating the snapshot
+on purpose. 6 new tests, 203 total.
+
 ## 0.18.0 - 2026-12-26
 
 Inquiry extraction now reports precision/recall per field in

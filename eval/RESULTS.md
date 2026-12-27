@@ -23,10 +23,14 @@ author; expect real data to score lower.
 ## Inquiry extraction (offline)
 
 24 inquiries in `data/inquiries.example.jsonl`, 103 labelled values,
-precision 1.00, recall 0.99 (102 of 103 found, no false values). The
-patterns were written while looking at these same inquiries, so this
-is a training score, not a held-out one. The remaining miss is
-"40 feet container" with no count.
+precision 1.00, recall 1.00 (103 of 103 found, no false values;
+2026-12-27). The patterns were written while looking at these same
+inquiries, so this is a training score, not a held-out one: 1.00
+here means the known cases are covered, not that new phrasings will
+be. The last miss was "40 feet container" with no count, fixed by
+treating a bare container mention as one container ("per 40HQ"
+stays a price basis, not a quantity). Per-field scores print with
+`python3 eval/run_eval.py` and on the evidence page.
 
 ## LLM pass (live, 2026-12-09)
 

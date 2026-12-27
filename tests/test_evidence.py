@@ -31,6 +31,13 @@ class EvidencePageTest(unittest.TestCase):
         self.assertIn("No real users yet", fresh)
         self.assertNotIn("<script", fresh)
 
+    def test_page_shows_extraction_by_field(self):
+        ev = _evidence()
+        for page in (ev.render(), ev.render_html()):
+            self.assertIn("quantity", page)
+            self.assertIn("load_index", page)
+            self.assertIn("proves little", page)
+
     def test_page_states_its_limits(self):
         page = _evidence().render()
         self.assertIn("training-set score", page)

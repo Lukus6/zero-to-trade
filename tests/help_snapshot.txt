@@ -1,0 +1,203 @@
+$ tradekit --help
+usage: tradekit [-h] [--version]
+                {match,inquiry,quote,load,pi,hs,size,query,mcp,agent,dedupe,signal}
+                ...
+
+positional arguments:
+  {match,inquiry,quote,load,pi,hs,size,query,mcp,agent,dedupe,signal}
+    match               rank buyers for your company profile
+    inquiry             score an inquiry and draft follow-up questions
+    quote               EXW/FOB/CFR/CIF ladder, or profit on a counter-offer
+    load                tyres per container
+    pi                  proforma invoice HTML from an order JSON
+    hs                  suggest an HS code for a tyre or tube
+    size                tyre size dimensions and nearest sizes
+    query               SQL analytics: funnel/channel/monthly/tiers/quality
+    mcp                 serve the tools over MCP (stdio)
+    agent               plan next steps for a client; optionally let a model
+                        propose actions, checked against the hard rules before
+                        anything runs
+    dedupe              merge duplicate buyer records (same company, different
+                        spellings)
+    signal              rank buyers by buying signal: recent event + named
+                        decision maker
+
+options:
+  -h, --help            show this help message and exit
+  --version             show program's version number and exit
+
+$ tradekit match --help
+usage: tradekit match [-h] [--mode {rules,bm25,hybrid}] [--history HISTORY]
+                      [--weights WEIGHTS] [--weights-out WEIGHTS_OUT]
+                      [--top TOP] [--json]
+                      profile buyers
+
+positional arguments:
+  profile
+  buyers
+
+options:
+  -h, --help            show this help message and exit
+  --mode {rules,bm25,hybrid}
+  --history HISTORY     JSON list of past buyers with "won": true/false; refit
+                        the score weights from it before ranking
+  --weights WEIGHTS     JSON object of score weights saved earlier (feature ->
+                        points)
+  --weights-out WEIGHTS_OUT
+                        with --history: save the learned weights here
+  --top TOP
+  --json
+
+$ tradekit inquiry --help
+usage: tradekit inquiry [-h] [--json] [--profile PROFILE] [file]
+
+positional arguments:
+  file
+
+options:
+  -h, --help         show this help message and exit
+  --json
+  --profile PROFILE  seller profile JSON; warn if the buyer names a
+                     certificate the profile does not hold
+
+$ tradekit quote --help
+usage: tradekit quote [-h] [--qty QTY] [--breakeven] [--exw EXW]
+                      [--offer OFFER] [--term TERM] [--cost COST]
+                      [--inland INLAND] [--port-fees PORT_FEES]
+                      [--freight FREIGHT] [--insurance INSURANCE] [--json]
+
+options:
+  -h, --help            show this help message and exit
+  --qty QTY             quantity (not needed with --breakeven)
+  --breakeven           with --offer/--cost: smallest qty that stops losing
+                        money at that price
+  --exw EXW             EXW unit price
+  --offer OFFER         buyer's counter price per unit
+  --term TERM
+  --cost COST           your unit cost (for --offer)
+  --inland INLAND       trucking to port, per shipment
+  --port-fees PORT_FEES
+                        THC, docs, customs, per shipment
+  --freight FREIGHT     ocean freight, per shipment
+  --insurance INSURANCE
+                        rate, e.g. 0.003
+  --json
+
+$ tradekit load --help
+usage: tradekit load [-h] [--kg KG] [--history HISTORY] [--json]
+                     size {20GP,40GP,40HQ,20gp,40gp,40hq}
+
+positional arguments:
+  size
+  {20GP,40GP,40HQ,20gp,40gp,40hq}
+
+options:
+  -h, --help            show this help message and exit
+  --kg KG               weight per tyre
+  --history HISTORY     JSON file of past loads
+  --json
+
+$ tradekit pi --help
+usage: tradekit pi [-h] [-o OUT] order
+
+positional arguments:
+  order
+
+options:
+  -h, --help         show this help message and exit
+  -o OUT, --out OUT
+
+$ tradekit hs --help
+usage: tradekit hs [-h] [--list] [--json] [description]
+
+positional arguments:
+  description
+
+options:
+  -h, --help   show this help message and exit
+  --list       print the whole table
+  --json
+
+$ tradekit size --help
+usage: tradekit size [-h] [--json] size
+
+positional arguments:
+  size
+
+options:
+  -h, --help  show this help message and exit
+  --json
+
+$ tradekit query --help
+usage: tradekit query [-h]
+                      [--report {all,funnel,channel,monthly,tiers,quality}]
+                      [--explain] [--json] [--csv] [--limit LIMIT]
+                      file
+
+positional arguments:
+  file                  JSON {buyers: [...], inquiries: [...]}
+
+options:
+  -h, --help            show this help message and exit
+  --report {all,funnel,channel,monthly,tiers,quality}
+  --explain             print EXPLAIN QUERY PLAN for the channel join
+  --json
+  --csv                 one report as CSV (needs --report, not all)
+  --limit LIMIT         show at most N rows per report; truncation is noted,
+                        never silent
+
+$ tradekit mcp --help
+usage: tradekit mcp [-h] [--self-check]
+
+options:
+  -h, --help    show this help message and exit
+  --self-check  run initialize, tools/list and one call per tool, print
+                ok/FAIL, then exit
+
+$ tradekit agent --help
+usage: tradekit agent [-h] [--rules] [--file FILE] [--profile PROFILE]
+                      [--context CONTEXT] [--memory MEMORY] [--live] [--json]
+                      [client]
+
+positional arguments:
+  client             client name (not needed with --rules)
+
+options:
+  -h, --help         show this help message and exit
+  --rules            print the six hard rules and exit
+  --file FILE        file holding the client's latest inquiry
+  --profile PROFILE  seller profile JSON (certificates held)
+  --context CONTEXT  JSON with floor_price, first_order, deposit_received,
+                     capacity_containers_month
+  --memory MEMORY    client memory JSON file, created if absent
+  --live             ask the model (DEEPSEEK_API_KEY from the environment);
+                     without it, rules only, offline
+  --json
+
+$ tradekit dedupe --help
+usage: tradekit dedupe [-h] [--out OUT] [--dry-run] [--threshold THRESHOLD]
+                       [--json]
+                       buyers
+
+positional arguments:
+  buyers                buyer list JSON
+
+options:
+  -h, --help            show this help message and exit
+  --out OUT             write the merged buyer list here
+  --dry-run             report merges only, write nothing
+  --threshold THRESHOLD
+                        name similarity needed to merge (default 0.88)
+  --json
+
+$ tradekit signal --help
+usage: tradekit signal [-h] [--top TOP] [--draft] [--json] file
+
+positional arguments:
+  file        JSON {seller: {...}, buyers: [...]}
+
+options:
+  -h, --help  show this help message and exit
+  --top TOP
+  --draft     also draft a first-touch message for #1
+  --json

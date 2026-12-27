@@ -25,6 +25,27 @@ class InquiryTest(unittest.TestCase):
         self.assertEqual(f["payment"], "L/C")
         self.assertEqual(f["quantity"], ["1x20GP"])
 
+    def test_bare_container_means_one(self):
+        # No count in front: the number is the container size.
+        self.assertEqual(
+            extract("we need 40 feet container mixed sizes 12R22.5")
+            ["quantity"], ["1x40GP"])
+        self.assertEqual(
+            extract("quote a 40ft HQ container CIF Mombasa")
+            ["quantity"], ["1x40HQ"])
+        self.assertEqual(
+            extract("one 20ft container please")["quantity"], ["1x20GP"])
+
+    def test_counted_container_not_double_counted(self):
+        self.assertEqual(extract("2x40HQ CIF Mombasa")["quantity"],
+                         ["2x40HQ"])
+        self.assertEqual(
+            extract("two 40ft containers")["quantity"], ["2x40GP"])
+
+    def test_per_container_is_price_basis_not_quantity(self):
+        self.assertNotIn("quantity",
+                         extract("best price per 40HQ container"))
+
     def test_hc_means_hq(self):
         self.assertEqual(extract("3 x 40 HC to Jebel Ali")["quantity"], ["3x40HQ"])
 

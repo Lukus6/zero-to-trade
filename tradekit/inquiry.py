@@ -25,6 +25,16 @@ _QTY = re.compile(
     r"(?:20|40)\s*'?\s*(?:GP|HC|HQ)|containers?|pcs|pieces|units|tyres|tires)",
     re.I)
 _WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5}
+# A container named with no count in front of it ("we need 40 feet
+# container mixed sizes", "a 40ft container") still means one
+# container. The counted form above cannot see it: there the number
+# is the container size, not the count. "per 40HQ" is a price basis,
+# not an order quantity, so that prefix is excluded at match time.
+_BARE_CONTAINER = re.compile(
+    r"\b(?:20|40)\s*'?\s*(?:ft\s*|feet\s*)?(?:GP|HC|HQ|DC)?\s*containers?\b|"
+    r"\b(?:20|40)\s*(?:GP|HC|HQ)\b", re.I)
+_COUNTED_PREFIX = re.compile(
+    r"(?:\d+|one|two|three|four|five|per)\s*x?\s*$", re.I)
 _PAY = [
     (r"\bL\s*/?\s*C\b(?=\s*(?:at|\d|$|,|\.))|\bL/C\b|letter of credit", "L/C"),
     (r"\bD\s*/\s*P\b", "D/P"),
@@ -119,6 +129,14 @@ def extract(text):
         if before.endswith(("R", "/", ".")):
             continue
         v = _container_qty(int(n), m.group("unit"))
+        if v not in qty:
+            qty.append(v)
+    for m in _BARE_CONTAINER.finditer(text):
+        # Already counted ("2x40HQ", "two 40ft containers") or a
+        # price basis ("per 40HQ"): not a separate one-container order.
+        if _COUNTED_PREFIX.search(text[:m.start()]):
+            continue
+        v = _container_qty(1, m.group(0))
         if v not in qty:
             qty.append(v)
     if qty:

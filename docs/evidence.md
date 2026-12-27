@@ -11,9 +11,9 @@ If a number here disagrees with the repo, the test suite fails.
 
 | | |
 |---|---|
-| Version | 0.18.0 |
+| Version | 0.19.0 |
 | Commands | 12: agent, dedupe, hs, inquiry, load, match, mcp, pi, query, quote, signal, size |
-| Tests | 197 (run: `python3 -m unittest discover -s tests`) |
+| Tests | 203 (run: `python3 -m unittest discover -s tests`) |
 | MCP tools | 7 read-only: check_inquiry, suggest_hs_code, quote_ladder, plan_load, match_buyers, dedupe_buyers, size_info |
 
 ## Evaluation numbers, with their limits
@@ -21,8 +21,22 @@ If a number here disagrees with the repo, the test suite fails.
 | Check | Score | What it does and does not prove |
 |---|---|---|
 | Buyer matching | P@5 1.00, nDCG@10 0.964 | 2 profiles x 30 fictional buyers, hand labels. Shows the ranking rules behave as written; not accuracy on a real list. |
-| Inquiry extraction | precision 1.00, recall 0.99 | 24 labelled inquiries the extractor was developed against, so this is a training-set score, not a held-out one. |
+| Inquiry extraction | precision 1.00, recall 1.00 | 24 labelled inquiries the extractor was developed against, so this is a training-set score, not a held-out one. |
 | Buyer dedupe | precision 1.00, recall 1.00 | 24 hand-labelled synthetic pairs, including hard negatives (same name, different country; placeholder phones; free-mail domains). Synthetic: proves the rules, not real-list accuracy. |
+
+Inquiry extraction by field (same 24 training inquiries; a field
+with few labelled values, like load_index, proves little):
+
+| Field | Precision | Recall | tp | fp | fn |
+|---|---|---|---|---|---|
+| certificates | 1.00 | 1.00 | 7 | 0 | 0 |
+| incoterm | 1.00 | 1.00 | 13 | 0 | 0 |
+| lead_time | 1.00 | 1.00 | 5 | 0 | 0 |
+| load_index | 1.00 | 1.00 | 2 | 0 | 0 |
+| payment | 1.00 | 1.00 | 13 | 0 | 0 |
+| port | 1.00 | 1.00 | 17 | 0 | 0 |
+| quantity | 1.00 | 1.00 | 21 | 0 | 0 |
+| sizes | 1.00 | 1.00 | 25 | 0 | 0 |
 
 Reproduce: `python3 eval/run_eval.py --check` scores all three and
 fails below the floors in `eval/baseline.json`.

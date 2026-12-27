@@ -23,9 +23,9 @@ network, sample data is fictional.</p>
 itself. If a number here disagrees with the repo, the test suite
 fails.</p>
 <table>
-<tr><th>Version</th><td>0.18.0</td></tr>
+<tr><th>Version</th><td>0.19.0</td></tr>
 <tr><th>Commands</th><td>12: agent, dedupe, hs, inquiry, load, match, mcp, pi, query, quote, signal, size</td></tr>
-<tr><th>Tests</th><td>197 (run: python3 -m unittest discover -s tests)</td></tr>
+<tr><th>Tests</th><td>203 (run: python3 -m unittest discover -s tests)</td></tr>
 <tr><th>MCP tools</th><td>7 read-only: check_inquiry, suggest_hs_code, quote_ladder, plan_load, match_buyers, dedupe_buyers, size_info</td></tr>
 </table>
 <h2>Evaluation numbers, with their limits</h2>
@@ -33,8 +33,22 @@ fails.</p>
 <tr><th>Check</th><th>Score</th>
 <th>What it does and does not prove</th></tr>
 <tr><td>Buyer matching</td><td>P@5 1.00, nDCG@10 0.964</td><td>2 profiles x 30 fictional buyers, hand labels. Shows the ranking rules behave as written; not accuracy on a real list.</td></tr>
-<tr><td>Inquiry extraction</td><td>precision 1.00, recall 0.99</td><td>24 labelled inquiries the extractor was developed against, so this is a training-set score, not a held-out one.</td></tr>
+<tr><td>Inquiry extraction</td><td>precision 1.00, recall 1.00</td><td>24 labelled inquiries the extractor was developed against, so this is a training-set score, not a held-out one.</td></tr>
 <tr><td>Buyer dedupe</td><td>precision 1.00, recall 1.00</td><td>24 hand-labelled synthetic pairs, including hard negatives (same name, different country; placeholder phones; free-mail domains). Synthetic: proves the rules, not real-list accuracy.</td></tr>
+</table>
+<p>Inquiry extraction by field (same 24 training inquiries; a field
+with few labelled values, like load_index, proves little):</p>
+<table>
+<tr><th>Field</th><th>Precision</th><th>Recall</th>
+<th>tp</th><th>fp</th><th>fn</th></tr>
+<tr><td>certificates</td><td>1.00</td><td>1.00</td><td>7</td><td>0</td><td>0</td></tr>
+<tr><td>incoterm</td><td>1.00</td><td>1.00</td><td>13</td><td>0</td><td>0</td></tr>
+<tr><td>lead_time</td><td>1.00</td><td>1.00</td><td>5</td><td>0</td><td>0</td></tr>
+<tr><td>load_index</td><td>1.00</td><td>1.00</td><td>2</td><td>0</td><td>0</td></tr>
+<tr><td>payment</td><td>1.00</td><td>1.00</td><td>13</td><td>0</td><td>0</td></tr>
+<tr><td>port</td><td>1.00</td><td>1.00</td><td>17</td><td>0</td><td>0</td></tr>
+<tr><td>quantity</td><td>1.00</td><td>1.00</td><td>21</td><td>0</td><td>0</td></tr>
+<tr><td>sizes</td><td>1.00</td><td>1.00</td><td>25</td><td>0</td><td>0</td></tr>
 </table>
 <p>Reproduce: <code>python3 eval/run_eval.py --check</code> scores
 all three and fails below the floors in

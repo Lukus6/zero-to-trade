@@ -42,6 +42,17 @@ def _test_count():
     return suite.countTestCases()
 
 
+def _field_rows(run_eval):
+    """Per-field extraction scores: (field, precision, recall, tp, fp, fn).
+
+    The headline number can hide a leaking field; the page shows
+    every field so a reader can see where extraction is thin.
+    """
+    return [(field, p, r, tp, fp, fn)
+            for field, (p, r, tp, fp, fn)
+            in run_eval.eval_extract_by_field().items()]
+
+
 def render():
     run_eval = _load("run_eval", os.path.join(ROOT, "eval", "run_eval.py"))
     dedup_eval = _load("dedup_eval",
@@ -49,6 +60,9 @@ def render():
     m = run_eval.metrics()
     commands = _commands()
     tools = [t["name"] for t in mcp.TOOLS]
+    field_rows = "\n".join(
+        f"| {field} | {p:.2f} | {r:.2f} | {tp} | {fp} | {fn} |"
+        for field, p, r, tp, fp, fn in _field_rows(run_eval))
     return f"""# zero-to-trade in one page
 
 Local tools for the daily work of exporting truck tyres: check an
@@ -74,6 +88,13 @@ If a number here disagrees with the repo, the test suite fails.
 | Buyer matching | P@5 {m["match_rules_p_at_5"]:.2f}, nDCG@10 {m["match_rules_ndcg10"]:.3f} | 2 profiles x 30 fictional buyers, hand labels. Shows the ranking rules behave as written; not accuracy on a real list. |
 | Inquiry extraction | precision {m["extract_precision"]:.2f}, recall {m["extract_recall"]:.2f} | 24 labelled inquiries the extractor was developed against, so this is a training-set score, not a held-out one. |
 | Buyer dedupe | precision {m["dedup_precision"]:.2f}, recall {m["dedup_recall"]:.2f} | {len(dedup_eval.PAIRS)} hand-labelled synthetic pairs, including hard negatives (same name, different country; placeholder phones; free-mail domains). Synthetic: proves the rules, not real-list accuracy. |
+
+Inquiry extraction by field (same 24 training inquiries; a field
+with few labelled values, like load_index, proves little):
+
+| Field | Precision | Recall | tp | fp | fn |
+|---|---|---|---|---|---|
+{field_rows}
 
 Reproduce: `python3 eval/run_eval.py --check` scores all three and
 fails below the floors in `eval/baseline.json`.
@@ -132,6 +153,10 @@ def render_html():
     score_rows = "\n".join(
         f"<tr><td>{esc(a)}</td><td>{esc(b)}</td><td>{esc(c)}</td></tr>"
         for a, b, c in scores)
+    field_rows = "\n".join(
+        f"<tr><td>{esc(field)}</td><td>{p:.2f}</td><td>{r:.2f}</td>"
+        f"<td>{tp}</td><td>{fp}</td><td>{fn}</td></tr>"
+        for field, p, r, tp, fp, fn in _field_rows(run_eval))
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -164,6 +189,13 @@ fails.</p>
 <tr><th>Check</th><th>Score</th>
 <th>What it does and does not prove</th></tr>
 {score_rows}
+</table>
+<p>Inquiry extraction by field (same 24 training inquiries; a field
+with few labelled values, like load_index, proves little):</p>
+<table>
+<tr><th>Field</th><th>Precision</th><th>Recall</th>
+<th>tp</th><th>fp</th><th>fn</th></tr>
+{field_rows}
 </table>
 <p>Reproduce: <code>python3 eval/run_eval.py --check</code> scores
 all three and fails below the floors in
