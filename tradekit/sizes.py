@@ -56,17 +56,30 @@ def dimensions(size):
     raise SizeError(f"no dimensions on file for {s}; add it to INCH_SIZES")
 
 
-def find_sizes(text):
-    """All tyre sizes mentioned in free text, normalised, in order, no dups."""
+def find_sizes_with_spans(text):
+    """Sizes in free text with where each was found.
+
+    Returns [{"value", "start", "end", "text"}] in order, no duplicate
+    values (first mention wins). text[start:end] is the raw mention,
+    which may differ from the normalised value ("315/80 r22.5").
+    """
     found = []
+    seen = set()
     for m in re.finditer(r"\d{3}\s*/\s*\d{2}\s*Z?R\s*\d{2}(?:\.5)?|\b\d{1,2}(?:\.\d{1,2})?\s*R\s*\d{2}(?:\.5)?", text, re.I):
         try:
             n = normalize(m.group(0))
         except SizeError:
             continue
-        if n not in found:
-            found.append(n)
+        if n not in seen:
+            seen.add(n)
+            found.append({"value": n, "start": m.start(), "end": m.end(),
+                          "text": m.group(0)})
     return found
+
+
+def find_sizes(text):
+    """All tyre sizes mentioned in free text, normalised, in order, no dups."""
+    return [s["value"] for s in find_sizes_with_spans(text)]
 
 
 def _rim(size):

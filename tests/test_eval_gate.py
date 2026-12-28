@@ -34,6 +34,25 @@ class EvalGateTest(unittest.TestCase):
     def test_match_top10_stable_under_shuffle(self):
         self.assertEqual(run_eval.eval_match_shuffle_stable(), 1.0)
 
+    def test_dataset_fingerprints_are_stable_and_sensitive(self):
+        fp = run_eval.dataset_fingerprints()
+        self.assertEqual(set(fp), {"match", "extract", "dedupe"})
+        for v in fp.values():
+            self.assertRegex(v, r"^[0-9a-f]{12}$")
+        self.assertEqual(fp, run_eval.dataset_fingerprints())
+        # one changed byte in the labelled data changes the print
+        self.assertNotEqual(run_eval._fingerprint([b"a"]),
+                            run_eval._fingerprint([b"b"]))
+        self.assertNotEqual(run_eval._fingerprint([b"ab", b"c"]),
+                            run_eval._fingerprint([b"a", b"bc"]))
+
+    def test_results_page_fingerprints_match_the_data(self):
+        with open(os.path.join(ROOT, "eval", "RESULTS.md"),
+                  encoding="utf-8") as f:
+            results = f.read()
+        for name, fp in run_eval.dataset_fingerprints().items():
+            self.assertIn(fp, results, name)
+
     def test_unmeasured_metric_fails_and_note_ignored(self):
         fails = run_eval.check({}, {"_note": "x", "match_rules_p_at_5": 1.0})
         self.assertEqual(fails, ["match_rules_p_at_5: not measured"])

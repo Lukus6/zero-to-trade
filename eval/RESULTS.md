@@ -1,5 +1,11 @@
 # Evaluation results
 
+Dataset fingerprints (sha256[:12] of the labelled inputs, printed by
+`python eval/run_eval.py`): match `be43bb6e2be6`, extract
+`9a0527a5a27a`, dedupe `8390671c0628`. If a fingerprint here no
+longer matches a fresh run, the labelled data changed after these
+numbers were written; a test checks that.
+
 Offline numbers rerun on 2026-12-16 with the code in this
 repository: `python eval/run_eval.py` and `python eval/agent_exam.py`.
 The live LLM extraction run is from 2026-12-09 and the live agent

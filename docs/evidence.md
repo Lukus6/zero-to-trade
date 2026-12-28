@@ -11,9 +11,9 @@ If a number here disagrees with the repo, the test suite fails.
 
 | | |
 |---|---|
-| Version | 0.19.0 |
+| Version | 0.20.0 |
 | Commands | 12: agent, dedupe, hs, inquiry, load, match, mcp, pi, query, quote, signal, size |
-| Tests | 203 (run: `python3 -m unittest discover -s tests`) |
+| Tests | 210 (run: `python3 -m unittest discover -s tests`) |
 | MCP tools | 7 read-only: check_inquiry, suggest_hs_code, quote_ladder, plan_load, match_buyers, dedupe_buyers, size_info |
 
 ## Evaluation numbers, with their limits
@@ -37,6 +37,11 @@ with few labelled values, like load_index, proves little):
 | port | 1.00 | 1.00 | 17 | 0 | 0 |
 | quantity | 1.00 | 1.00 | 21 | 0 | 0 |
 | sizes | 1.00 | 1.00 | 25 | 0 | 0 |
+
+Dataset fingerprints (sha256[:12] of the labelled inputs each score
+is computed from; a changed fingerprint means the exam changed, not
+just the code): match `be43bb6e2be6`, extract `9a0527a5a27a`,
+dedupe `8390671c0628`.
 
 Reproduce: `python3 eval/run_eval.py --check` scores all three and
 fails below the floors in `eval/baseline.json`.

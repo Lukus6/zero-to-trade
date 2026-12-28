@@ -38,6 +38,17 @@ class EvidencePageTest(unittest.TestCase):
             self.assertIn("load_index", page)
             self.assertIn("proves little", page)
 
+    def test_page_shows_dataset_fingerprints(self):
+        ev = _evidence()
+        spec = importlib.util.spec_from_file_location(
+            "run_eval", os.path.join(ROOT, "eval", "run_eval.py"))
+        run_eval = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(run_eval)
+        for page in (ev.render(), ev.render_html()):
+            self.assertIn("Dataset fingerprints", page)
+            for fp in run_eval.dataset_fingerprints().values():
+                self.assertIn(fp, page)
+
     def test_page_states_its_limits(self):
         page = _evidence().render()
         self.assertIn("training-set score", page)

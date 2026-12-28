@@ -1,6 +1,6 @@
 import unittest
 
-from tradekit.inquiry import check, extract, reply_draft
+from tradekit.inquiry import check, extract, extract_spans, reply_draft
 
 
 class InquiryTest(unittest.TestCase):
@@ -75,6 +75,30 @@ class InquiryTest(unittest.TestCase):
 
     def test_no_certificate_no_field(self):
         self.assertNotIn("certificates", extract("quote 12R22.5 CIF Lagos"))
+
+    def test_spans_point_at_the_buyers_words(self):
+        text = ("Quote 2x40HQ 315/80 r22.5 152/148M CNF Mombasa, "
+                "SASO, 30% deposit, ship within 30 days")
+        r = check(text)
+        # spans cover exactly the extracted values, field by field
+        for field, value in r["fields"].items():
+            values = value if isinstance(value, list) else [value]
+            self.assertEqual([s["value"] for s in r["spans"][field]],
+                             values, field)
+            for s in r["spans"][field]:
+                self.assertEqual(text[s["start"]:s["end"]], s["text"],
+                                 field)
+        # normalised values still point at the raw mention
+        self.assertEqual(r["spans"]["incoterm"][0]["text"], "CNF")
+        self.assertEqual(r["fields"]["incoterm"], "CFR")
+        self.assertEqual(r["spans"]["sizes"][0]["text"], "315/80 r22.5")
+
+    def test_bare_container_span_is_the_mention(self):
+        text = "we need 40 feet container mixed sizes 12R22.5"
+        spans = extract_spans(text)
+        self.assertEqual(spans["quantity"][0]["value"], "1x40GP")
+        self.assertEqual(spans["quantity"][0]["text"],
+                         "40 feet container")
 
     def test_complete_has_no_draft(self):
         self.assertIsNone(reply_draft("2x40HQ 12R22.5 FOB Lagos TT shipment within 10 days"))

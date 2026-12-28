@@ -32,11 +32,11 @@
 | 能力 | 证据 |
 |---|---|
 | 带硬护栏的 AI Agent | [`tradekit/agent.py`](tradekit/agent.py)：模型提案先过六条业务硬规则才执行，被拦的提案带字段级判定差；[`eval/agent_exam.py`](eval/agent_exam.py) 16 个场景打分（纯规则 16/16，脚本 mock 单独 11/16，加护栏 15/16） |
-| 会真失败的评测 | [`eval/run_eval.py --check`](eval/run_eval.py) 给买家匹配（规则版 P@5 1.00、nDCG@10 0.964，对照 BM25 0.70/0.708）和询盘抽取（precision 1.00、recall 0.99）设了下限，低于下限直接报错；局限写在数字旁边 |
+| 会真失败的评测 | [`eval/run_eval.py --check`](eval/run_eval.py) 给买家匹配（规则版 P@5 1.00、nDCG@10 0.964，对照 BM25 0.70/0.708）和询盘抽取（precision 1.00、recall 1.00，训练集）设了下限，低于下限直接报错；局限写在数字旁边 |
 | 可解释评分、双实现对拍 | [`tradekit/signals.py`](tradekit/signals.py) 与 [`docs/signal.html`](docs/signal.html) 里的 JS 移植版，在 146 个生成用例上逐项一致（[`tests/test_signal_parity.py`](tests/test_signal_parity.py)）；[`eval/signal_eval.py`](eval/signal_eval.py) 查确定性、衰减单调性、消融和权重敏感性 |
 | MCP / 接口设计 | [`tradekit/mcp.py`](tradekit/mcp.py)：只读工具、参数内联 JSON 不给文件路径（服务器读不了磁盘）、参数校验、`--self-check` 自检 |
 | 从真业务长出来的领域建模 | 证书硬门槛、CIF 按 110% 投保的除法、装柜几何用历史装柜校准、首触绝不报价（每条判断和代价写在 [`ARCHITECTURE.md`](ARCHITECTURE.md)） |
-| 工程习惯 | 203 项测试、CI 跑 Python 3.10-3.13、只用标准库的导入检查、真实邮箱/手机号隐私扫描、每条命令都有 `--json` 和退出码约定 |
+| 工程习惯 | 210 项测试、CI 跑 Python 3.10-3.13、只用标准库的导入检查、真实邮箱/手机号隐私扫描、每条命令都有 `--json` 和退出码约定 |
 
 架构与设计取舍：[ARCHITECTURE.md](ARCHITECTURE.md)。
 开发说明：[CONTRIBUTING.md](CONTRIBUTING.md)。
@@ -253,7 +253,7 @@ agent 按客户所处阶段排下一步：记忆文件存每个客户的阶段�
 
 说明：规则和标注是同一个人写的，规则有主场优势。单靠文本检索明显更差，按 10% 混进去只在分数打平时起作用。
 
-询盘抽取：24 条按买家口吻写的询盘，共 103 个标注值，精确率 1.00，召回率 0.99。这些在写抽取用的正则时也用过，所以这算训练集成绩，不是留出集成绩。唯一漏掉的是没写数量的 "40 feet container"。
+询盘抽取：24 条按买家口吻写的询盘，共 103 个标注值，精确率 1.00，召回率 1.00。这些在写抽取用的正则时也用过，所以这算训练集成绩，不是留出集成绩。
 
 `eval/llm_extract.py` 里有一个可选的 LLM 步骤：模型填字段，返回的每个值都必须能在原文里找到，找不到就丢弃。在最初 20 条询盘上它没比正则强（详见 [eval/RESULTS.md](eval/RESULTS.md)），所以默认关闭。
 

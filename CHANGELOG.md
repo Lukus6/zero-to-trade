@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.20.0 - 2026-12-28
+
+Inquiry extraction now carries provenance: `check()` (and so
+`inquiry --json` and the MCP `check_inquiry` tool) adds `spans`,
+the exact slice of the buyer's text each value came from, so a
+normalised value ("CNF" -> "CFR", "40 feet container" -> "1x40GP")
+still points at the words actually written; a test slices the
+original text at every span and compares. The three eval datasets
+get content fingerprints (sha256[:12] of the labelled inputs):
+printed by `eval/run_eval.py`, shown on the evidence page (md and
+HTML), and pinned in `eval/RESULTS.md` by test, so a score that
+moves because the exam changed is visible as such. Relative links
+and heading anchors in README.md and README_zh.md are checked by
+test, so an evidence link cannot quietly rot. Stale extraction
+recall in both READMEs corrected to the current training-set
+1.00. 7 new tests, 210 total.
+
 ## 0.19.0 - 2026-12-27
 
 Inquiry extraction reads a bare container mention as one container:

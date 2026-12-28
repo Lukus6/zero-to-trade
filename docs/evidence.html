@@ -23,9 +23,9 @@ network, sample data is fictional.</p>
 itself. If a number here disagrees with the repo, the test suite
 fails.</p>
 <table>
-<tr><th>Version</th><td>0.19.0</td></tr>
+<tr><th>Version</th><td>0.20.0</td></tr>
 <tr><th>Commands</th><td>12: agent, dedupe, hs, inquiry, load, match, mcp, pi, query, quote, signal, size</td></tr>
-<tr><th>Tests</th><td>203 (run: python3 -m unittest discover -s tests)</td></tr>
+<tr><th>Tests</th><td>210 (run: python3 -m unittest discover -s tests)</td></tr>
 <tr><th>MCP tools</th><td>7 read-only: check_inquiry, suggest_hs_code, quote_ladder, plan_load, match_buyers, dedupe_buyers, size_info</td></tr>
 </table>
 <h2>Evaluation numbers, with their limits</h2>
@@ -50,6 +50,11 @@ with few labelled values, like load_index, proves little):</p>
 <tr><td>quantity</td><td>1.00</td><td>1.00</td><td>21</td><td>0</td><td>0</td></tr>
 <tr><td>sizes</td><td>1.00</td><td>1.00</td><td>25</td><td>0</td><td>0</td></tr>
 </table>
+<p>Dataset fingerprints (sha256[:12] of the labelled inputs each
+score is computed from; a changed fingerprint means the exam
+changed, not just the code): match <code>be43bb6e2be6</code>,
+extract <code>9a0527a5a27a</code>, dedupe
+<code>8390671c0628</code>.</p>
 <p>Reproduce: <code>python3 eval/run_eval.py --check</code> scores
 all three and fails below the floors in
 <code>eval/baseline.json</code>.

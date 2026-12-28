@@ -6,7 +6,7 @@ rough "how quotable is this" number, not a probability.
 """
 import re
 
-from .sizes import find_sizes
+from .sizes import find_sizes_with_spans
 
 PORTS = [
     "Mombasa", "Dar es Salaam", "Lagos", "Apapa", "Tema", "Lome", "Cotonou",
@@ -95,31 +95,50 @@ def _container_qty(n, unit):
     return f"{n} pcs"
 
 
-def extract(text):
-    out = {}
-    sizes = find_sizes(text)
-    if sizes:
-        out["sizes"] = sizes
+def _span(text, value, m):
+    return {"value": value, "start": m.start(), "end": m.end(),
+            "text": text[m.start():m.end()]}
+
+
+def _extract_with_spans(text):
+    """extract() plus provenance: for every value, the exact slice of
+    the original text it came from. A normalised value ("CNF" ->
+    "CFR", "40 feet container" -> "1x40GP") still points at the words
+    the buyer actually wrote, so a human can check it in seconds."""
+    out, spans = {}, {}
+
+    def put(field, value, m):
+        out[field] = value
+        spans[field] = [_span(text, value, m)]
+
+    def put_list(field, pairs):
+        # pairs: [(value, match)] already deduped by value, in order
+        if pairs:
+            out[field] = [v for v, _ in pairs]
+            spans[field] = [_span(text, v, m) for v, m in pairs]
+
+    size_spans = find_sizes_with_spans(text)
+    if size_spans:
+        out["sizes"] = [s["value"] for s in size_spans]
+        spans["sizes"] = size_spans
     load_index = []
     for m in _LOAD_INDEX.finditer(text):
         if m.group(1):
             v = f"{m.group(1)}/{m.group(2)}{m.group(3)}"
         else:
             v = f"{m.group(4)}{m.group(5)}"
-        if v not in load_index:
-            load_index.append(v)
-    if load_index:
-        out["load_index"] = load_index
-    certs = []
+        if v not in [x for x, _ in load_index]:
+            load_index.append((v, m))
+    put_list("load_index", load_index)
     hits = []
     for pat, label, flags in _CERTS:
         for m in re.finditer(pat, text, flags):
-            hits.append((m.start(), label))
-    for _, label in sorted(hits):
-        if label not in certs:
-            certs.append(label)
-    if certs:
-        out["certificates"] = certs
+            hits.append((m.start(), label, m))
+    certs = []
+    for _, label, m in sorted(hits, key=lambda h: h[0]):
+        if label not in [x for x, _ in certs]:
+            certs.append((label, m))
+    put_list("certificates", certs)
     qty = []
     for m in _QTY.finditer(text):
         n = m.group("n").lower()
@@ -129,35 +148,52 @@ def extract(text):
         if before.endswith(("R", "/", ".")):
             continue
         v = _container_qty(int(n), m.group("unit"))
-        if v not in qty:
-            qty.append(v)
+        if v not in [x for x, _ in qty]:
+            qty.append((v, m))
     for m in _BARE_CONTAINER.finditer(text):
         # Already counted ("2x40HQ", "two 40ft containers") or a
         # price basis ("per 40HQ"): not a separate one-container order.
         if _COUNTED_PREFIX.search(text[:m.start()]):
             continue
         v = _container_qty(1, m.group(0))
-        if v not in qty:
-            qty.append(v)
-    if qty:
-        out["quantity"] = qty
+        if v not in [x for x, _ in qty]:
+            qty.append((v, m))
+    put_list("quantity", qty)
     low = text.lower()
     for p in PORTS:
-        if re.search(r"\b" + re.escape(p.lower()) + r"\b", low):
-            out["port"] = p
+        m = re.search(r"\b" + re.escape(p.lower()) + r"\b", low)
+        if m:
+            put("port", p, m)
             break
     for t in INCOTERMS:
-        if re.search(r"(?<![A-Za-z])" + re.escape(t) + r"(?![A-Za-z])", text, re.I if t != "CNF" else 0):
-            out["incoterm"] = {"CNF": "CFR", "C&F": "CFR"}.get(t.upper(), t.upper())
+        m = re.search(r"(?<![A-Za-z])" + re.escape(t) + r"(?![A-Za-z])",
+                      text, re.I if t != "CNF" else 0)
+        if m:
+            put("incoterm", {"CNF": "CFR", "C&F": "CFR"}.get(t.upper(),
+                                                             t.upper()), m)
             break
     for pat, label in _PAY:
-        if re.search(pat, text, re.I):
-            out["payment"] = label
+        m = re.search(pat, text, re.I)
+        if m:
+            put("payment", label, m)
             break
     m = _LEAD.search(text)
     if m:
-        out["lead_time"] = m.group(0).strip()
-    return out
+        put("lead_time", m.group(0).strip(), m)
+    return out, spans
+
+
+def extract(text):
+    return _extract_with_spans(text)[0]
+
+
+def extract_spans(text):
+    """Provenance for extract(): {field: [{value, start, end, text}]}.
+
+    text[start:end] always equals the span's own "text" entry: the
+    buyer's words, before normalisation.
+    """
+    return _extract_with_spans(text)[1]
 
 
 def _norm_cert(name):
@@ -184,12 +220,13 @@ def certificate_gap(text, profile):
 
 
 def check(text, profile=None):
-    fields = extract(text)
+    fields, spans = _extract_with_spans(text)
     missing = [k for k in WEIGHTS if k not in fields]
     score = sum(w for k, w in WEIGHTS.items() if k in fields)
     out = {
         "score": score,
         "fields": fields,
+        "spans": spans,
         "missing": missing,
         "follow_up": [QUESTIONS[k] for k in missing],
     }

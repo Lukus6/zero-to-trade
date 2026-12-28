@@ -6,6 +6,7 @@ matching or extraction worse fails instead of just printing a smaller
 number. Floors sit just under the current scores; raising one is a
  deliberate edit to baseline.json, in the same commit as the improvement.
 """
+import hashlib
 import json
 import math
 import os
@@ -135,6 +136,38 @@ def eval_match_shuffle_stable(seeds=(1, 7, 42)):
     return stable / total if total else 0.0
 
 
+def _fingerprint(parts):
+    """Short content hash over labelled-data bytes. If a score moves
+    and the fingerprint moved too, the exam changed, not the code."""
+    h = hashlib.sha256()
+    for part in parts:
+        h.update(part)
+        h.update(b"\0")
+    return h.hexdigest()[:12]
+
+
+def _read(rel):
+    with open(os.path.join(ROOT, rel), "rb") as f:
+        return f.read()
+
+
+def dataset_fingerprints():
+    """One fingerprint per scored dataset, over exactly the labelled
+    inputs each score is computed from."""
+    labels = json.loads(_read("eval/buyer_labels.json"))
+    match_parts = [_read("data/buyers.example.json"),
+                   _read("eval/buyer_labels.json")]
+    match_parts += [_read(p) for p in sorted(labels)
+                    if not p.startswith("_")]
+    return {
+        "match": _fingerprint(match_parts),
+        "extract": _fingerprint([_read("data/inquiries.example.jsonl")]),
+        "dedupe": _fingerprint([json.dumps(
+            dedup_eval.PAIRS, sort_keys=True,
+            ensure_ascii=False).encode("utf-8")]),
+    }
+
+
 def metrics():
     """Headline numbers the baseline gate watches."""
     match = eval_match()
@@ -178,6 +211,10 @@ if __name__ == "__main__":
               f"(tp {ftp}, fp {ffp}, fn {ffn})")
     print(f"\nmatch shuffle stability (rules top 10, 3 seeds x 2 profiles): "
           f"{eval_match_shuffle_stable():.2f}")
+    fp = dataset_fingerprints()
+    print("\ndataset fingerprints (sha256[:12] of the labelled inputs; "
+          "a changed fingerprint means the exam changed):")
+    print("  " + ", ".join(f"{k} {v}" for k, v in fp.items()))
     dp, dr, dtp, dfp, dfn, dtn = dedup_eval.scores()
     print(f"\ndedupe ({len(dedup_eval.PAIRS)} labelled synthetic pairs)")
     print(f"  precision {dp:.2f}  recall {dr:.2f}  "

@@ -37,11 +37,11 @@ test or a runnable eval in this repo, not at a description of one.
 | Skill | Evidence |
 |---|---|
 | AI agent with hard guardrails | [`tradekit/agent.py`](tradekit/agent.py): model proposals validated against six business rules before running, blocked proposals carry a field-level verdict diff; [`eval/agent_exam.py`](eval/agent_exam.py) scores 16 scenarios (rules 16/16, scripted mock 11/16 alone, 15/16 with guardrails) |
-| Evaluation that can fail | [`eval/run_eval.py --check`](eval/run_eval.py) gates buyer matching (rules P@5 1.00, nDCG@10 0.964 vs BM25 0.70/0.708) and inquiry extraction (precision 1.00, recall 0.99) against floors in [`eval/baseline.json`](eval/baseline.json); caveats printed next to the numbers |
+| Evaluation that can fail | [`eval/run_eval.py --check`](eval/run_eval.py) gates buyer matching (rules P@5 1.00, nDCG@10 0.964 vs BM25 0.70/0.708) and inquiry extraction (precision 1.00, recall 1.00, training set) against floors in [`eval/baseline.json`](eval/baseline.json); caveats printed next to the numbers |
 | Explainable scoring, two implementations | [`tradekit/signals.py`](tradekit/signals.py) and its JavaScript port in [`docs/signal.html`](docs/signal.html) agree on a 146-case generated grid ([`tests/test_signal_parity.py`](tests/test_signal_parity.py)); [`eval/signal_eval.py`](eval/signal_eval.py) checks determinism, monotone decay, ablation and weight sensitivity |
 | MCP / API design | [`tradekit/mcp.py`](tradekit/mcp.py): read-only tools, inline JSON instead of file paths so the server cannot read disk, argument validation, `--self-check` |
 | Domain modelling from real trade work | certificate hard gate, CIF insurance at 110% as a division, container geometry calibrated by past loads, first-touch drafts that never quote ([`ARCHITECTURE.md`](ARCHITECTURE.md) explains each call and its cost) |
-| Engineering hygiene | 203 tests, CI on Python 3.10-3.13, stdlib-only import check, privacy scan for real emails/phones, `--json` and exit codes on every command |
+| Engineering hygiene | 210 tests, CI on Python 3.10-3.13, stdlib-only import check, privacy scan for real emails/phones, `--json` and exit codes on every command |
 
 One-page summary with current numbers and their limits:
 [docs/evidence.md](docs/evidence.md) / [docs/evidence.html](docs/evidence.html) (generated from the code by
@@ -190,6 +190,11 @@ after a size (`152/148M`, `160K`), and certificates the buyer names
 (SONCAP, INMETRO, GCC, SASO, ECE/E-mark, DOT and a few more), under
 the same names `match` uses for its certificate gate. "22.5 tires" is
 not read as a quantity.
+
+Every extracted value carries its provenance: `--json` output adds
+`spans`, the exact slice of the buyer's text each value came from
+(`CNF` normalised to `CFR` still points at the letters `CNF`), so a
+person can check any field against the original words in seconds.
 
 Pass `--profile data/profile.example.json` and it also compares the
 certificates the buyer names against the ones your profile holds,
@@ -380,9 +385,9 @@ home advantage. Text search on its own is clearly worse; mixing it in at
 10% only helps as a tie-breaker.
 
 Inquiry extraction, 24 inquiries written the way buyers write, 103
-labelled values: precision 1.00, recall 0.99. These were also used
+labelled values: precision 1.00, recall 1.00. These were also used
 while writing the patterns, so treat that as a training score, not a
-held-out one. The remaining miss is "40 feet container" with no count.
+held-out one.
 
 There is an optional LLM pass in `eval/llm_extract.py`: the model fills
 fields, then every value it returns has to be found in the original text

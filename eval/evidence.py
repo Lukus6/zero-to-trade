@@ -58,6 +58,7 @@ def render():
     dedup_eval = _load("dedup_eval",
                        os.path.join(ROOT, "eval", "dedup_eval.py"))
     m = run_eval.metrics()
+    fp = run_eval.dataset_fingerprints()
     commands = _commands()
     tools = [t["name"] for t in mcp.TOOLS]
     field_rows = "\n".join(
@@ -96,6 +97,11 @@ with few labelled values, like load_index, proves little):
 |---|---|---|---|---|---|
 {field_rows}
 
+Dataset fingerprints (sha256[:12] of the labelled inputs each score
+is computed from; a changed fingerprint means the exam changed, not
+just the code): match `{fp["match"]}`, extract `{fp["extract"]}`,
+dedupe `{fp["dedupe"]}`.
+
 Reproduce: `python3 eval/run_eval.py --check` scores all three and
 fails below the floors in `eval/baseline.json`.
 `python3 -m tradekit mcp --self-check` exercises every MCP tool.
@@ -119,6 +125,7 @@ def render_html():
     dedup_eval = _load("dedup_eval",
                        os.path.join(ROOT, "eval", "dedup_eval.py"))
     m = run_eval.metrics()
+    fp = run_eval.dataset_fingerprints()
     commands = _commands()
     tools = [t["name"] for t in mcp.TOOLS]
     esc = html.escape
@@ -197,6 +204,11 @@ with few labelled values, like load_index, proves little):</p>
 <th>tp</th><th>fp</th><th>fn</th></tr>
 {field_rows}
 </table>
+<p>Dataset fingerprints (sha256[:12] of the labelled inputs each
+score is computed from; a changed fingerprint means the exam
+changed, not just the code): match <code>{fp["match"]}</code>,
+extract <code>{fp["extract"]}</code>, dedupe
+<code>{fp["dedupe"]}</code>.</p>
 <p>Reproduce: <code>python3 eval/run_eval.py --check</code> scores
 all three and fails below the floors in
 <code>eval/baseline.json</code>.
