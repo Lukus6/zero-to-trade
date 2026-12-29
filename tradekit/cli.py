@@ -66,6 +66,10 @@ def cmd_match(a):
 
 
 def cmd_dedupe(a):
+    if not 0.5 <= a.threshold <= 1.0:
+        print("error: --threshold must be between 0.5 and 1.0",
+              file=sys.stderr)
+        return 2
     data = _json(a.buyers)
     merged, report = dedup.dedupe(data, threshold=a.threshold)
     if a.dry_run and a.out:
@@ -112,8 +116,13 @@ def cmd_inquiry(a):
               " -- quoting will not fix this")
     elif gap and gap["required"]:
         print("certificates ok: " + ", ".join(gap["required"]))
+    for c in r["conflicts"]:
+        print(f"conflict: {c['field']} mentions "
+              + " and ".join(c["values"])
+              + " -- confirm which one before quoting")
     if r["missing"]:
         print("missing: " + ", ".join(r["missing"]))
+    if r["missing"] or r["conflicts"]:
         print("\n" + inquiry.reply_draft(text))
 
 
@@ -468,6 +477,8 @@ def main(argv=None):
         p.error("quote needs --qty (or --breakeven)")
     if a.cmd == "agent" and not a.rules and not a.client:
         p.error("agent needs a client name (or --rules)")
+    if a.cmd == "hs" and not a.list and not a.description:
+        p.error("hs needs a description (or --list)")
     try:
         return a.fn(a) or 0
     except FileNotFoundError as e:

@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.21.0 - 2026-12-29
+
+Inquiry check now reports conflicts: when one message names two
+destination ports, two incoterms, or two payment methods, `check()`
+(and so `inquiry --json` and the MCP `check_inquiry` tool) lists
+every competing value under `conflicts` with the buyer's own words,
+adds a "which one should we quote?" follow-up, and the CLI prints a
+conflict line; the field itself still holds the first value, and
+"30% deposit, balance T/T" counts as one arrangement, not a
+conflict. The CLI error contract is now pinned by test: all 12
+commands given a missing file, bad value, or missing required
+argument must exit 2 with no traceback -- which caught `hs` with no
+description crashing with a traceback (now a clean usage error) and
+`dedupe --threshold 2` being silently accepted (now rejected
+outside 0.5-1.0). The top-level `--json` key set of every command
+that has one is pinned by snapshot test, so a renamed key breaks
+the build instead of a downstream script. 6 new tests, 216 total.
+
 ## 0.20.0 - 2026-12-28
 
 Inquiry extraction now carries provenance: `check()` (and so

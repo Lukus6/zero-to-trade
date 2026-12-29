@@ -43,6 +43,43 @@ class TestCliErrors(unittest.TestCase):
         with self.assertRaises(ValueError):
             load.plan("315/80R22.5", "40HQ", unit_kg=0)
 
+    def test_every_command_bad_input_exits_2_no_traceback(self):
+        # Scripts calling the CLI judge success by exit code. Every
+        # command, given a missing file / bad value / missing
+        # required argument, must exit 2 with a readable error --
+        # never a traceback, never exit 1, never silent success.
+        # argparse errors raise SystemExit(2); handled errors
+        # return 2. Both count, anything else fails here.
+        cases = [
+            ["match", "nope.json", "also-nope.json"],
+            ["inquiry", "nope.txt"],
+            ["quote", "--exw", "100"],               # no --qty
+            ["quote", "--exw", "abc", "--qty", "10"],
+            ["load", "notsize", "40HQ"],
+            ["load", "12R22.5", "BADBOX"],
+            ["pi", "nope.json"],
+            ["hs"],                                  # no description
+            ["size", "notsize"],
+            ["query", "nope.json"],
+            ["query", "data/query.example.json", "--csv", "--json"],
+            ["mcp", "--bogus-flag"],
+            ["agent"],                               # no client
+            ["dedupe", "nope.json"],
+            ["dedupe", "data/buyers.example.json", "--threshold", "2"],
+            ["signal", "nope.json"],
+        ]
+        for argv in cases:
+            with self.subTest(argv=argv):
+                out, err = io.StringIO(), io.StringIO()
+                try:
+                    with contextlib.redirect_stdout(out), \
+                            contextlib.redirect_stderr(err):
+                        code = cli.main(argv)
+                except SystemExit as e:
+                    code = e.code
+                self.assertEqual(code, 2)
+                self.assertNotIn("Traceback", err.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -103,6 +103,34 @@ class InquiryTest(unittest.TestCase):
     def test_complete_has_no_draft(self):
         self.assertIsNone(reply_draft("2x40HQ 12R22.5 FOB Lagos TT shipment within 10 days"))
 
+    def test_conflicting_port_term_payment_all_listed(self):
+        # Buyer changed their mind mid-email: first value stays the
+        # field, the rest must surface as conflicts, not vanish.
+        r = check("12R22.5 1x40HQ CIF Lagos, payment L/C at sight. "
+                  "Actually ship to Apapa, FOB is fine, we pay by T/T")
+        self.assertEqual(r["fields"]["port"], "Lagos")
+        by_field = {c["field"]: c["values"] for c in r["conflicts"]}
+        self.assertEqual(by_field, {
+            "port": ["Lagos", "Apapa"],
+            "incoterm": ["CIF", "FOB"],
+            "payment": ["L/C", "T/T"],
+        })
+        self.assertTrue(any("Lagos and Apapa" in q
+                            for q in r["follow_up"]))
+
+    def test_deposit_plus_tt_is_one_arrangement_not_conflict(self):
+        r = check("12R22.5 500 pcs CIF Lagos, 30% deposit balance "
+                  "T/T, ship within 20 days")
+        self.assertEqual(r["conflicts"], [])
+        self.assertEqual(r["fields"]["payment"], "T/T deposit")
+
+    def test_conflict_alone_still_drafts_a_question(self):
+        text = ("2x40HQ 12R22.5 CIF Lagos or Apapa, T/T, "
+                "shipment within 10 days")
+        self.assertEqual(check(text)["missing"], [])
+        draft = reply_draft(text)
+        self.assertIn("Lagos and Apapa", draft)
+
 
 if __name__ == "__main__":
     unittest.main()

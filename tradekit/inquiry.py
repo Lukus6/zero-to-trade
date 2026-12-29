@@ -159,32 +159,72 @@ def _extract_with_spans(text):
         if v not in [x for x, _ in qty]:
             qty.append((v, m))
     put_list("quantity", qty)
+    # Single-value fields: the first value found is the field value
+    # (unchanged behaviour), but every other distinct value is kept
+    # as a conflict. A buyer who changed their mind mid-email leaves
+    # two ports / two terms / two payment methods in one message;
+    # silently quoting the first is how wrong-port quotes happen.
+    conflicts = []
+
+    def put_single(field, pairs):
+        # pairs: [(value, match)] distinct values, in text order
+        if not pairs:
+            return
+        pairs = sorted(pairs, key=lambda p: p[1].start())
+        put(field, pairs[0][0], pairs[0][1])
+        if len(pairs) > 1:
+            conflicts.append({
+                "field": field,
+                "values": [v for v, _ in pairs],
+                "texts": [text[m.start():m.end()] for _, m in pairs],
+            })
+
     low = text.lower()
+    ports = []
     for p in PORTS:
         m = re.search(r"\b" + re.escape(p.lower()) + r"\b", low)
         if m:
-            put("port", p, m)
-            break
+            ports.append((p, m))
+    put_single("port", ports)
+    terms = []
     for t in INCOTERMS:
         m = re.search(r"(?<![A-Za-z])" + re.escape(t) + r"(?![A-Za-z])",
                       text, re.I if t != "CNF" else 0)
         if m:
-            put("incoterm", {"CNF": "CFR", "C&F": "CFR"}.get(t.upper(),
-                                                             t.upper()), m)
-            break
+            v = {"CNF": "CFR", "C&F": "CFR"}.get(t.upper(), t.upper())
+            if v not in [x for x, _ in terms]:
+                terms.append((v, m))
+    put_single("incoterm", terms)
+    pays = []
     for pat, label in _PAY:
         m = re.search(pat, text, re.I)
-        if m:
-            put("payment", label, m)
-            break
+        if m and label not in [x for x, _ in pays]:
+            pays.append((label, m))
+    # "30% deposit, balance by T/T" is one arrangement, not two:
+    # T/T deposit already implies T/T for the rest.
+    if {"T/T deposit", "T/T"} <= {v for v, _ in pays}:
+        pays = [(v, m) for v, m in pays if v != "T/T"]
+    put_single("payment", pays)
     m = _LEAD.search(text)
     if m:
         put("lead_time", m.group(0).strip(), m)
-    return out, spans
+    return out, spans, conflicts
 
 
 def extract(text):
     return _extract_with_spans(text)[0]
+
+
+def conflicts(text):
+    """Distinct values competing for one single-value field.
+
+    [{"field": "port", "values": ["Lagos", "Apapa"],
+      "texts": ["Lagos", "Apapa"]}] -- values in text order, texts
+    are the buyer's own words. Empty when nothing competes. The
+    field itself still holds the first value; this list is the
+    warning that the first value may not be the one meant.
+    """
+    return _extract_with_spans(text)[2]
 
 
 def extract_spans(text):
@@ -220,15 +260,21 @@ def certificate_gap(text, profile):
 
 
 def check(text, profile=None):
-    fields, spans = _extract_with_spans(text)
+    fields, spans, conflict_list = _extract_with_spans(text)
     missing = [k for k in WEIGHTS if k not in fields]
     score = sum(w for k, w in WEIGHTS.items() if k in fields)
+    follow_up = [QUESTIONS[k] for k in missing]
+    for c in conflict_list:
+        follow_up.append(
+            f"Your message mentions both {' and '.join(c['values'])} "
+            f"for {c['field']}; which one should we quote?")
     out = {
         "score": score,
         "fields": fields,
         "spans": spans,
+        "conflicts": conflict_list,
         "missing": missing,
-        "follow_up": [QUESTIONS[k] for k in missing],
+        "follow_up": follow_up,
     }
     if profile is not None:
         out["certificate_gap"] = certificate_gap(text, profile)
@@ -237,7 +283,7 @@ def check(text, profile=None):
 
 def reply_draft(text, name="there"):
     r = check(text)
-    if not r["missing"]:
+    if not r["missing"] and not r["conflicts"]:
         return None
     lines = [f"Hi {name},", "",
              "Thanks for the inquiry. To get you an exact price I need a few details:"]
