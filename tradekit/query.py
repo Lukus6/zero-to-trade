@@ -178,6 +178,18 @@ def explain(con):
 REPORTS = {"funnel": funnel, "channel": channel, "monthly": monthly,
            "tiers": tiers, "quality": quality}
 
+# Column order of each list report, so an empty report still has a
+# known shape (and a CSV header) instead of collapsing to nothing.
+COLUMNS = {
+    "funnel": ["stage", "n", "pct_of_total"],
+    "channel": ["channel", "buyers", "inquiries", "quoted_plus", "won",
+                "win_pct", "won_usd", "win_rank"],
+    "monthly": ["month", "inquiries", "won", "won_usd",
+                "inquiries_delta", "inquiries_mom_pct"],
+    "tiers": ["name", "country", "channel", "inquiries", "won",
+              "won_usd", "tier", "won_rank", "quartile"],
+}
+
 
 def truncate(result, limit):
     """Cap each list report at limit rows.
@@ -216,7 +228,7 @@ def report(data, name="all", limit=None):
     return truncate(full, limit)[0]
 
 
-def to_csv(rows):
+def to_csv(rows, columns=None):
     """One report as CSV text, for pasting into a spreadsheet or weekly.
 
     List reports (funnel/channel/monthly/tiers) keep their column order;
@@ -233,4 +245,6 @@ def to_csv(rows):
         w.writerow(list(rows[0]))
         for row in rows:
             w.writerow(["" if row[k] is None else row[k] for k in rows[0]])
+    elif columns:
+        w.writerow(columns)
     return buf.getvalue()

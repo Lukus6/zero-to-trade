@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.22.0 - 2026-12-30
+
+Errors now honour --json: in JSON mode every CLI error -- handled,
+usage, or bad argument type -- prints {"error": "..."} on stdout and
+still exits 2, so a script parsing stdout never chokes on plain text;
+text mode is unchanged. MCP calls get whole-call bounds on top of the
+per-field caps: arguments over 4,000,000 chars serialised, or nested
+deeper than 32 levels, are a plain tool error naming the limit, never
+a silent truncation -- a nested profile or buyer row can no longer
+smuggle an unbounded payload past the field checks. The query reports
+pin their empty-data shapes by test (empty buyers and inquiries return
+empty lists and zeroed quality counts), and an empty report exported
+to CSV now carries its header row. 5 new tests, 221 total.
+
 ## 0.21.0 - 2026-12-29
 
 Inquiry check now reports conflicts: when one message names two

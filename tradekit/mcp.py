@@ -28,6 +28,13 @@ SUPPORTED_PROTOCOLS = ("2024-11-05", "2025-03-26", "2025-06-18",
                        "2025-11-25")
 DEFAULT_PROTOCOL = "2025-06-18"
 
+# Per-field caps are in the schemas; these two bound the whole call, so
+# a nested object (profile, buyer rows) cannot smuggle in an unbounded
+# payload or nesting depth past the field checks. Over the cap is a
+# plain error naming the limit, never a silent truncation.
+MAX_ARGUMENT_CHARS = 4_000_000
+MAX_ARGUMENT_DEPTH = 32
+
 
 def _tool(name, description, properties, required):
     return {
@@ -169,6 +176,26 @@ def validate(name, args):
             raise KeyError(field)
     for field, value in args.items():
         _check_value(field, value, schema["properties"][field])
+    _check_size(args)
+
+
+def _check_size(args):
+    stack = [(args, 0)]
+    while stack:
+        value, depth = stack.pop()
+        if depth > MAX_ARGUMENT_DEPTH:
+            raise ValueError(
+                f"arguments nested too deep (max {MAX_ARGUMENT_DEPTH} "
+                "levels)")
+        if isinstance(value, dict):
+            stack.extend((v, depth + 1) for v in value.values())
+        elif isinstance(value, list):
+            stack.extend((v, depth + 1) for v in value)
+    size = len(json.dumps(args, ensure_ascii=False))
+    if size > MAX_ARGUMENT_CHARS:
+        raise ValueError(
+            f"arguments too large ({size} chars, max "
+            f"{MAX_ARGUMENT_CHARS}); split the list and call again")
 
 
 def call_tool(name, args):

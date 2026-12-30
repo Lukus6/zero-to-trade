@@ -99,6 +99,33 @@ class TestQuery(unittest.TestCase):
 
     def test_to_csv_empty(self):
         self.assertEqual(query.to_csv([]), "")
+        self.assertEqual(
+            query.to_csv([], query.COLUMNS["funnel"]),
+            "stage,n,pct_of_total\n")
+
+    def test_empty_data_report_shapes(self):
+        # Day one the list is empty; every report must still return
+        # its pinned shape instead of crashing the pipeline.
+        r = query.report({"buyers": [], "inquiries": []})
+        self.assertEqual(r["funnel"], [])
+        self.assertEqual(r["channel"], [])
+        self.assertEqual(r["monthly"], [])
+        self.assertEqual(r["tiers"], [])
+        self.assertEqual(len(r["quality"]), 8)
+        self.assertTrue(all(v == 0 for v in r["quality"].values()))
+
+    def test_buyers_without_inquiries_shapes(self):
+        r = query.report({"buyers": [{"id": 1, "name": "A",
+                                      "country": "KE",
+                                      "channel": "web"}],
+                          "inquiries": []})
+        self.assertEqual(r["funnel"], [])
+        self.assertEqual(r["channel"][0]["buyers"], 1)
+        self.assertIsNone(r["channel"][0]["win_pct"])
+        self.assertEqual(r["tiers"][0]["tier"], "D")
+        for name, cols in query.COLUMNS.items():
+            if r[name]:
+                self.assertEqual(list(r[name][0]), cols)
 
     def test_bad_input_shape(self):
         with self.assertRaises(ValueError):

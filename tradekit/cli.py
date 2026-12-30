@@ -6,6 +6,27 @@ import sys
 from . import __version__, agent, buyers, dedup, hs, inquiry, load, mcp, pi, query, quote, signals, sizes
 
 
+def _fail(json_mode, message):
+    """One error, exit 2. In --json mode the error is JSON on stdout,
+    so a script parsing stdout never chokes on plain text; otherwise
+    it is the usual one line on stderr."""
+    if json_mode:
+        print(json.dumps({"error": message}, ensure_ascii=False))
+    else:
+        print(f"error: {message}", file=sys.stderr)
+    return 2
+
+
+class _Parser(argparse.ArgumentParser):
+    json_errors = False
+
+    def error(self, message):
+        if self.json_errors:
+            print(json.dumps({"error": message}, ensure_ascii=False))
+            raise SystemExit(2)
+        super().error(message)
+
+
 def _json(path):
     with open(path, encoding="utf-8") as f:
         return json.load(f)
@@ -16,9 +37,8 @@ def cmd_match(a):
     data = _json(a.buyers)
     weights = None
     if a.history and a.weights:
-        print("error: --history and --weights are alternatives; "
-              "pick one", file=sys.stderr)
-        return 2
+        return _fail(a.json, "--history and --weights are "
+                     "alternatives; pick one")
     if a.weights:
         weights = buyers.check_weights(_json(a.weights))
     if a.history:
@@ -42,8 +62,7 @@ def cmd_match(a):
                 f.write("\n")
             print(f"  wrote {a.weights_out}", file=log)
     elif a.weights_out:
-        print("error: --weights-out needs --history", file=sys.stderr)
-        return 2
+        return _fail(a.json, "--weights-out needs --history")
     rows = buyers.rank(seller, data, mode=a.mode, top=a.top,
                        weights=weights)
     if a.json:
@@ -67,14 +86,11 @@ def cmd_match(a):
 
 def cmd_dedupe(a):
     if not 0.5 <= a.threshold <= 1.0:
-        print("error: --threshold must be between 0.5 and 1.0",
-              file=sys.stderr)
-        return 2
+        return _fail(a.json, "--threshold must be between 0.5 and 1.0")
     data = _json(a.buyers)
     merged, report = dedup.dedupe(data, threshold=a.threshold)
     if a.dry_run and a.out:
-        print("error: --dry-run writes nothing; drop --out", file=sys.stderr)
-        return 2
+        return _fail(a.json, "--dry-run writes nothing; drop --out")
     if a.out and not a.dry_run:
         with open(a.out, "w", encoding="utf-8") as f:
             json.dump(merged, f, indent=2, ensure_ascii=False)
@@ -243,7 +259,8 @@ def cmd_query(a):
         raise ValueError("--csv needs one report, e.g. --report channel")
     r, truncated = query.truncate(query.report(data, a.report), a.limit)
     if a.csv:
-        sys.stdout.write(query.to_csv(next(iter(r.values()))))
+        sys.stdout.write(query.to_csv(next(iter(r.values())),
+                                      query.COLUMNS.get(a.report)))
         for name, (shown, total) in truncated.items():
             print(f"note: {name} truncated to {shown} of {total} rows "
                   f"(--limit {a.limit})", file=sys.stderr)
@@ -332,11 +349,13 @@ def cmd_signal(a):
         print(signals.first_touch(rows[0], seller))
 
 
-def build_parser():
-    p = argparse.ArgumentParser(prog="tradekit")
+def build_parser(json_errors=False):
+    p = _Parser(prog="tradekit")
+    p.json_errors = json_errors
     p.add_argument("--version", action="version",
                    version=f"tradekit {__version__}")
-    sub = p.add_subparsers(dest="cmd", required=True)
+    sub = p.add_subparsers(dest="cmd", required=True,
+                           parser_class=_Parser)
 
     m = sub.add_parser("match", help="rank buyers for your company profile")
     m.add_argument("profile")
@@ -463,37 +482,43 @@ def build_parser():
     sg.add_argument("--json", action="store_true")
     sg.set_defaults(fn=cmd_signal)
 
+    for sub_parser in sub.choices.values():
+        sub_parser.json_errors = json_errors
     return p
 
 
 def main(argv=None):
-    p = build_parser()
+    argv = list(sys.argv[1:] if argv is None else argv)
+    json_mode = "--json" in argv
+    p = build_parser(json_mode)
     a = p.parse_args(argv)
+
+    def usage(message):
+        if json_mode:
+            return _fail(True, message)
+        p.error(message)  # exits 2
+
     if a.cmd == "quote" and a.offer is None and a.exw is None:
-        p.error("quote needs --exw or --offer")
+        return usage("quote needs --exw or --offer")
     if a.cmd == "quote" and a.breakeven and a.offer is None:
-        p.error("--breakeven needs --offer and --cost")
+        return usage("--breakeven needs --offer and --cost")
     if a.cmd == "quote" and not a.breakeven and a.qty is None:
-        p.error("quote needs --qty (or --breakeven)")
+        return usage("quote needs --qty (or --breakeven)")
     if a.cmd == "agent" and not a.rules and not a.client:
-        p.error("agent needs a client name (or --rules)")
+        return usage("agent needs a client name (or --rules)")
     if a.cmd == "hs" and not a.list and not a.description:
-        p.error("hs needs a description (or --list)")
+        return usage("hs needs a description (or --list)")
     try:
         return a.fn(a) or 0
     except FileNotFoundError as e:
-        print(f"error: no such file: {e.filename}", file=sys.stderr)
-        return 2
+        return _fail(json_mode, f"no such file: {e.filename}")
     except json.JSONDecodeError as e:
-        print(f"error: not valid JSON ({e.msg}, line {e.lineno})",
-              file=sys.stderr)
-        return 2
+        return _fail(json_mode,
+                     f"not valid JSON ({e.msg}, line {e.lineno})")
     except KeyError as e:
-        print(f"error: missing field: {e.args[0]}", file=sys.stderr)
-        return 2
+        return _fail(json_mode, f"missing field: {e.args[0]}")
     except (ValueError, OSError) as e:
-        print(f"error: {e}", file=sys.stderr)
-        return 2
+        return _fail(json_mode, str(e))
 
 
 if __name__ == "__main__":

@@ -122,6 +122,28 @@ class TestMcp(unittest.TestCase):
         self.assertEqual(lines[0]["result"], {})
         self.assertEqual(lines[1]["error"]["code"], -32700)
 
+    def test_oversized_nested_arguments_rejected_with_limit(self):
+        # Field caps alone cannot bound a nested object: a profile
+        # carrying megabytes, or nesting past the depth cap, must be
+        # a plain tool error naming the limit -- not a hang, not a
+        # silent truncation.
+        r = rpc("tools/call", {"name": "match_buyers", "arguments": {
+            "profile": {"notes": "x" * (mcp.MAX_ARGUMENT_CHARS + 1)},
+            "buyers": []}})
+        self.assertTrue(r["result"]["isError"])
+        self.assertIn("too large", r["result"]["content"][0]["text"])
+        self.assertIn(str(mcp.MAX_ARGUMENT_CHARS),
+                      r["result"]["content"][0]["text"])
+        deep, cur = {}, None
+        cur = deep
+        for _ in range(mcp.MAX_ARGUMENT_DEPTH + 5):
+            cur["a"] = {}
+            cur = cur["a"]
+        with self.assertRaises(ValueError) as cm:
+            mcp.call_tool("match_buyers",
+                          {"profile": deep, "buyers": []})
+        self.assertIn("too deep", str(cm.exception))
+
 
 if __name__ == "__main__":
     unittest.main()
